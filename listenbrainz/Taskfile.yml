@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+
+version: '3'
+
+dotenv: ['.env', '{{.ENV}}/.env', '{{.HOME}}/.env']
+
+vars:
+  GREETING: Hello, world!
+
+tasks:
+  default:
+    desc: Print a greeting message
+    cmds:
+      - echo "{{.GREETING}}"
+    silent: true
+
+  clone-listenbrainz-server:
+    cmds:
+      - git clone https://github.com/metabrainz/listenbrainz-server.git
+
+  copy-server-configs:
+    dir: listenbrainz-server
+    cmds:
+      - cp listenbrainz/config.py.sample listenbrainz/config.py
+
+  copy-spark-configs:
+    dir: listenbrainz-server
+    cmds:
+      - cp listenbrainz_spark/config.py.sample listenbrainz_spark/config.py
+
+  cold-start:
+    desc: Run the listenbrainz stack (server and spark) from cold
+    dir: listenbrainz-server
+    cmds:
+      - ./develop.sh build 
+      - ./develop.sh up	
+      - ./develop.sh manage init_db --create-db 
+      - ./develop.sh manage init_ts_db --create-db 
+      - ./develop.sh spark build 
+      - ./develop.sh spark format 
+      - ./develop.sh spark up
+
+  start:
+    desc: Start the listenbrainz stack (server and spark)
+    dir: listenbrainz-server
+    cmds:
+      - ./develop.sh up	
+      - ./develop.sh spark up
+
+  rebuild:
+    desc: Rebuild the listenbrainz stack (server and spark)
+    dir: listenbrainz-server
+    cmds:
+      - ./develop.sh build
+      - ./develop.sh spark build
+
+  spark-run-job:
+    desc: Run a spark job
+    dir: listenbrainz-server
+    vars:
+      JOB: '{{.JOB | default ""}}'
+      ARGS: '{{.ARGS | default ""}}'
+    cmds:
+      - './develop.sh spark run spark_reader python manage.py spark {{.JOB}} {{.ARGS}}'
