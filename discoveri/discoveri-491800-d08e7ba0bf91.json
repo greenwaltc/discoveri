@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "discoveri-491800",
+  "private_key_id": "d08e7ba0bf91152f30e7e38cd4424320560c580d",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCY+HB56+YEtx5t\nYRiikN8rmtCaT7FIKvLxmHHgC0ydBScpTigw4HScnb1fL+sz6LDP1GmodUa2+9P8\nWxss4jqLeanClE4UpTZWjM8KRug3llM63xXsLTKQNIhwlILDS4Or5yeiCwYac7Gf\nBlPP3F546qk0NSV4qiY5bj8pKT/QrPoBrR5zj6EZ53NxAhcXGQS7rlzSNZ5YbWHb\nnS1EkPsIuP14lVhwQEzJsNqdfIwJCXcTZMyRbJo1n7i4r/0vlsoCO49uUoqMV+3z\nhoUR5ikwP25Q9vW82w2YiGo378QFoysXrRjoqnAWD8+0xta4cjDkvFUKafrR/k86\nkQ1DrGD9AgMBAAECggEAJX+lhuXCnb5MCbEnKlbMNnK9l05Y3aGVq47cv3jVn5pP\nRstfg9fKDkiGzyo+hJuSmGfwPLj/DEVAapjk2QReKKm66TWUzG/Rmbbr3A+Uxmel\n4IUmaR6NShduqPZm9bvxu7avGwSLyvk4fgy9h/Nz/z07HE648FL5itORTSRM/fjA\nR+jeEwxnBVMqEDuK+Bg5rP51/rWQVNAYiqvVIhj0uf+C6Y6MHiKbjmebRHrCAntS\n7hIGTBDOCczO3QqCIUZeSUNLlD4wDpVtHMOB1t98J+3xJasCy8WwBOnpUNR8B365\nUHFIaSQFcgUq45rxd+uA2qD7qMYWfZc5IqDy0KCc2wKBgQDJ+6QYT9uSJ74aeLdY\nr+7OF0hNYFnJvkh9qTOiViea0L5OSZMwVMpNkrXtvDgRl+DprCq9VcKIZRmswrkO\n+2QO86X99No028ZCYOCS9rnHaq7ZhBXnsVLT1bIzsTQ//OI+1O5lavbkZd8IPBR4\nOUVor/KOAg1wLpkgc3Sr1Y4SbwKBgQDB4UFkusX1weZuZ18c9zZLsEKKurYm7lpA\nU9ZjY+nF5i6qOhFbDD1YhV5hIXPL9+vfyaQBAHshz7ahFKxD8cIYRfTODtB9MhZK\nyj4jFWRP/3RHpn9qR2hDiRMIR5440H/1uzXQ3Cnqa3ZLyhgekZR9Nw++ELUWO2Ct\ndB0AwLGJUwKBgQCtopEPgV8dhuLK+OmM6Tlem+9A7UpivxysQg+sR2omkbp3rJJG\n4y1CgJO7OqnsnebwmlvnhdkEzfzDYmYaNgxvOg+BgMMw25nVKFkGnelZQCHtxbnb\nArpUdwmJnJVxSKDqKLyEHO7/q3+PIa7rJzi+5Tqbz7HjtXtXxUkQCzbmKwKBgB2c\nIlmY8MzUvTWVUgBhfQhYNgFr/I+7jUsPwslRJA3WVsAmuCnYl7HiRIS/EClRhtOZ\nvxNsGGIUkAbP2nNSA9ujK30g5BSKxr7LXmwLQ1O4ZvDea802dKUD1UVJcs+ogDJu\nUgzA4yHrIZj3l3FruGrbMutLL+ziSqSS/C72PucDAoGAEXLXlwt+Ra6U3R90x9Oa\nFRe1u57q+WJH1MqvQPtha3sRSO6m20hQmkYN0U6McRm92gjPNeTuBmPRoOl13I1i\nYgfGeZ12ctEBmUh4kSMupXjOGdj/SGFL9dqtyKp3A0U/ChxyzNNfYhmZEm2WQv/P\n6xFtt/orungzFVNcqjXsAJ4=\n-----END PRIVATE KEY-----\n",
+  "client_email": "gcs-rw@discoveri-491800.iam.gserviceaccount.com",
+  "client_id": "118052209527005053254",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/gcs-rw%40discoveri-491800.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
