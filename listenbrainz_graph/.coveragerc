@@ -1,0 +1,13 @@
+[run]
+branch = True
+source =
+    app
+    scripts
+omit =
+    */__pycache__/*
+    tests/*
+
+[report]
+show_missing = True
+skip_covered = False
+precision = 2

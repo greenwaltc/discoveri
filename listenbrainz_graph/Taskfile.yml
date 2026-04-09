@@ -1,0 +1,98 @@
+version: "3"
+
+vars:
+  PYTHON: ./.venv/bin/python
+  PIP: ./.venv/bin/pip
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list
+
+  install:
+    desc: Install Python dependencies into the local virtualenv
+    cmds:
+      - "{{.PIP}} install -r requirements.txt"
+
+  verify:
+    desc: Run syntax checks and the offline unit test suite
+    cmds:
+      - task compile
+      - task test
+
+  verify-all:
+    desc: Run syntax checks, tests, and coverage reporting
+    cmds:
+      - task compile
+      - task coverage
+
+  test:
+    desc: Run the offline unit test suite
+    cmds:
+      - "{{.PYTHON}} -m unittest discover -s tests -v"
+
+  test-fast:
+    desc: Run the offline unit test suite with default verbosity
+    cmds:
+      - "{{.PYTHON}} -m unittest discover -s tests"
+
+  coverage:
+    desc: Run the test suite under coverage and print a line-by-line report
+    cmds:
+      - "{{.PYTHON}} -m coverage erase"
+      - "{{.PYTHON}} -m coverage run -m unittest discover -s tests -v"
+      - "{{.PYTHON}} -m coverage report -m"
+
+  coverage-html:
+    desc: Run coverage and write an HTML report to htmlcov/
+    cmds:
+      - "{{.PYTHON}} -m coverage erase"
+      - "{{.PYTHON}} -m coverage run -m unittest discover -s tests -v"
+      - "{{.PYTHON}} -m coverage html"
+
+  profile-test:
+    desc: Profile the test suite and print cumulative hot spots
+    cmds:
+      - "{{.PYTHON}} -m cProfile -s cumulative -m unittest discover -s tests"
+
+  profile-test-file:
+    desc: Save a profiler snapshot of the test suite to logs/test-suite.prof
+    cmds:
+      - "mkdir -p logs"
+      - "{{.PYTHON}} -m cProfile -o logs/test-suite.prof -m unittest discover -s tests"
+
+  fetch-once:
+    desc: Fetch similar artists once for a MusicBrainz artist MBID
+    cmds:
+      - "{{.PYTHON}} scripts/fetch_artist_once.py {{.CLI_ARGS}}"
+
+  fetch-once-verify:
+    desc: Fetch similar artists once and verify in-memory persistence and retrieval
+    cmds:
+      - "{{.PYTHON}} scripts/fetch_artist_once.py --persist-in-memory {{.CLI_ARGS}}"
+
+  run-worker:
+    desc: Run the main crawler worker loop against the configured database backend
+    cmds:
+      - "{{.PYTHON}} main.py {{.CLI_ARGS}}"
+
+  run-worker-once:
+    desc: Claim and process at most one due crawl job
+    cmds:
+      - "{{.PYTHON}} main.py --once {{.CLI_ARGS}}"
+
+  search-artist:
+    desc: Search MusicBrainz for artist MBIDs by name substring
+    cmds:
+      - "{{.PYTHON}} scripts/search_artist_mbids.py {{.CLI_ARGS}}"
+
+  map-artist-seeds:
+    desc: Incrementally map seed artist names to MusicBrainz MBIDs in data/artist_mbids.jsonl
+    cmds:
+      - "{{.PYTHON}} scripts/map_artist_seed_names_to_mbids.py {{.CLI_ARGS}}"
+
+  compile:
+    desc: Syntax-check the Python modules in app, scripts, and tests
+    cmds:
+      - "{{.PYTHON}} -m py_compile main.py app/*.py scripts/*.py tests/*.py"
