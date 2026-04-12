@@ -37,6 +37,7 @@ def make_settings() -> Settings:
         queue_claim_timeout_seconds=300.0,
         refresh_interval_seconds=3600.0,
         refresh_job_priority=0.5,
+        crawl_queue_pending_limit=10000,
         db_host="db.example",
         db_port=5432,
         db_name="listenbrainz_graph",

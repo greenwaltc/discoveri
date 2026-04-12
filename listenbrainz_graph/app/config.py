@@ -51,6 +51,7 @@ class Settings:
     queue_claim_timeout_seconds: float
     refresh_interval_seconds: float
     refresh_job_priority: float
+    crawl_queue_pending_limit: int
     db_host: str
     db_port: int
     db_name: str
@@ -81,7 +82,8 @@ def load_settings(env_file: str | Path | None = None) -> Settings:
     return Settings(
         app_env=os.getenv("APP_ENV", "development"),
         log_level=os.getenv("LOG_LEVEL", "INFO"),
-        database_backend=os.getenv("DATABASE_BACKEND", "sqlite_memory"),
+        # database_backend=os.getenv("DATABASE_BACKEND", "sqlite_memory"),
+        database_backend=os.getenv("DATABASE_BACKEND", "postgres"),
         listenbrainz_base_url=os.getenv(
             "LISTENBRAINZ_BASE_URL",
             "https://labs.api.listenbrainz.org",
@@ -119,11 +121,17 @@ def load_settings(env_file: str | Path | None = None) -> Settings:
             os.getenv("REFRESH_JOB_PRIORITY"),
             0.5,
         ),
+        crawl_queue_pending_limit=_as_int(
+            os.getenv("CRAWL_QUEUE_PENDING_LIMIT"),
+            10000,
+        ),
         db_host=os.getenv("DB_HOST", "127.0.0.1"),
         db_port=_as_int(os.getenv("DB_PORT"), 5432),
-        db_name=os.getenv("DB_NAME", "listenbrainz_graph"),
-        db_user=os.getenv("DB_USER", "postgres"),
-        db_password=os.getenv("DB_PASSWORD", ""),
+        db_name=os.getenv("DB_NAME", "discoveri_listenbrainz_graph"),
+        # db_user=os.getenv("DB_USER", "postgres"),
+        # db_password=os.getenv("DB_PASSWORD", ""),
+        db_user=os.getenv("DB_USER", "local_test"),
+        db_password=os.getenv("DB_PASSWORD", "local_test"),
         db_sslmode=os.getenv("DB_SSLMODE", "prefer"),
     )
 

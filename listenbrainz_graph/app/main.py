@@ -85,9 +85,7 @@ def main() -> int:
 
         # TODO: We could potentially run multiple workers in parallel here, but for now we'll just run one.
 
-        # TODO: For local smoke testing, populate the in-memory database with several crawl jobs (Artist MBIDs obtained from MusicBrainz) and then run the worker as normal.
-        #    - This will allow us to test the full end-to-end flow of fetching similar artists from ListenBrainz and normalizing the response, without needing to set up a separate job producer or queue system.
-        #    Artists and their MBIDs are found in the file `data/artist_mbids.jsonl`.
+        seed_artist_jobs(connection)
 
         worker = CrawlWorker(connection, settings=settings)
         if args.once:

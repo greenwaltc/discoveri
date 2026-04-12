@@ -348,3 +348,59 @@ class RepositoryIntegrationTestCase(unittest.TestCase):
         self.assertEqual(run["http_status"], 200)
         self.assertEqual(run["response_fingerprint"], "abc123")
         self.assertIsNotNone(run["finished_at"])
+
+    def test_crawl_queue_repository_respects_pending_limit(self) -> None:
+        import os
+        import app.config as config
+
+        # Set limit to 2
+        old_limit = os.environ.get('CRAWL_QUEUE_PENDING_LIMIT')
+        os.environ['CRAWL_QUEUE_PENDING_LIMIT'] = '2'
+        config.get_settings.cache_clear()
+
+        try:
+            # Upsert artists
+            self.artist_repository.upsert_artist(self.source_artist)
+            self.artist_repository.upsert_artist(self.neighbor_one)
+            self.artist_repository.upsert_artist(self.neighbor_two)
+
+            # Enqueue first two jobs
+            self.queue_repository.enqueue_artist(
+                self.source_artist,
+                job_type=DISCOVERY_JOB_TYPE.EXPLORATION,
+                priority=1.0,
+            )
+            self.queue_repository.enqueue_artist(
+                self.neighbor_one,
+                job_type=DISCOVERY_JOB_TYPE.EXPLORATION,
+                priority=1.0,
+            )
+            self.connection.commit()
+
+            # Verify 2 pending jobs
+            with db.open_cursor(self.connection) as cursor:
+                cursor.execute("SELECT COUNT(*) FROM crawl_queue WHERE status = 'pending'")
+                self.assertEqual(cursor.fetchone()[0], 2)
+
+            # Try to enqueue third job, should be rejected
+            self.queue_repository.enqueue_artist(
+                self.neighbor_two,
+                job_type=DISCOVERY_JOB_TYPE.EXPLORATION,
+                priority=1.0,
+            )
+            self.connection.commit()
+
+            # Still 2 pending jobs
+            with db.open_cursor(self.connection) as cursor:
+                cursor.execute("SELECT COUNT(*) FROM crawl_queue WHERE status = 'pending'")
+                self.assertEqual(cursor.fetchone()[0], 2)
+
+            # Verify the third artist was not queued
+            jobs = self.queue_repository.list_jobs_for_artist(self.neighbor_two)
+            self.assertEqual(len(jobs), 0)
+        finally:
+            if old_limit is not None:
+                os.environ['CRAWL_QUEUE_PENDING_LIMIT'] = old_limit
+            else:
+                os.environ.pop('CRAWL_QUEUE_PENDING_LIMIT', None)
+            config.get_settings.cache_clear()

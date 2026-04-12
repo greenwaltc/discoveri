@@ -414,49 +414,85 @@ class CrawlQueueRepository:
         run_after: datetime | None = None,
     ) -> None:
         """Insert or refresh a crawl job for an artist."""
+        from app.config import get_settings
+        settings = get_settings()
         payload_json = json.dumps(payload or {}, sort_keys=True)
         scheduled_run_after = run_after or datetime.now(UTC)
 
         with db.open_cursor(self.connection) as cursor:
-            if db.is_sqlite_connection(self.connection):
-                sqlite_run_after = _format_sqlite_timestamp(scheduled_run_after)
+            # Acquire advisory lock for concurrency safety on PostgreSQL
+            if not db.is_sqlite_connection(self.connection):
+                cursor.execute("SELECT pg_advisory_lock(12345)")
+
+            try:
+                # Check pending job count limit
                 cursor.execute(
-                    """
-                    SELECT id, priority, payload
-                    FROM crawl_queue
-                    WHERE artist_mbid = ?
-                      AND job_type = ?
-                      AND status IN ('pending', 'claimed')
-                    ORDER BY id ASC
-                    LIMIT 1
-                    """,
-                    (str(artist_mbid), job_type.value),
+                    "SELECT COUNT(*) FROM crawl_queue WHERE status = 'pending'"
                 )
                 row = cursor.fetchone()
-                if row is not None:
-                    merged_payload = json.loads(row["payload"] or "{}")
-                    merged_payload.update(payload or {})
+                pending_count = row[0] if db.is_sqlite_connection(self.connection) else row['count']
+                if pending_count >= settings.crawl_queue_pending_limit:
+                    return  # Limit reached, skip enqueueing
+
+                if db.is_sqlite_connection(self.connection):
+                    sqlite_run_after = _format_sqlite_timestamp(scheduled_run_after)
                     cursor.execute(
                         """
-                        UPDATE crawl_queue
-                        SET
-                            priority = MAX(priority, ?),
-                            payload = ?,
-                            run_after = CASE
-                                WHEN run_after <= ? THEN run_after
-                                ELSE ?
-                            END,
-                            updated_at = CURRENT_TIMESTAMP
-                        WHERE id = ?
+                        SELECT id, priority, payload
+                        FROM crawl_queue
+                        WHERE artist_mbid = ?
+                          AND job_type = ?
+                          AND status IN ('pending', 'claimed')
+                        ORDER BY id ASC
+                        LIMIT 1
                         """,
-                        (
-                            priority,
-                            json.dumps(merged_payload, sort_keys=True),
-                            sqlite_run_after,
-                            sqlite_run_after,
-                            row["id"],
-                        ),
+                        (str(artist_mbid), job_type.value),
                     )
+                    row = cursor.fetchone()
+                    if row is not None:
+                        merged_payload = json.loads(row["payload"] or "{}")
+                        merged_payload.update(payload or {})
+                        cursor.execute(
+                            """
+                            UPDATE crawl_queue
+                            SET
+                                priority = MAX(priority, ?),
+                                payload = ?,
+                                run_after = CASE
+                                    WHEN run_after <= ? THEN run_after
+                                    ELSE ?
+                                END,
+                                updated_at = CURRENT_TIMESTAMP
+                            WHERE id = ?
+                            """,
+                            (
+                                priority,
+                                json.dumps(merged_payload, sort_keys=True),
+                                sqlite_run_after,
+                                sqlite_run_after,
+                                row["id"],
+                            ),
+                        )
+                    else:
+                        cursor.execute(
+                            """
+                            INSERT INTO crawl_queue (
+                                artist_mbid,
+                                job_type,
+                                priority,
+                                run_after,
+                                payload
+                            )
+                            VALUES (?, ?, ?, ?, ?)
+                            """,
+                            (
+                                str(artist_mbid),
+                                job_type.value,
+                                priority,
+                                sqlite_run_after,
+                                payload_json,
+                            ),
+                        )
                 else:
                     cursor.execute(
                         """
@@ -467,68 +503,52 @@ class CrawlQueueRepository:
                             run_after,
                             payload
                         )
-                        VALUES (?, ?, ?, ?, ?)
+                        VALUES (%s, %s, %s, %s, %s::jsonb)
+                        ON CONFLICT (artist_mbid, job_type)
+                            WHERE status IN ('pending', 'claimed')
+                        DO UPDATE SET
+                            priority = GREATEST(crawl_queue.priority, EXCLUDED.priority),
+                            run_after = LEAST(crawl_queue.run_after, EXCLUDED.run_after),
+                            payload = crawl_queue.payload || EXCLUDED.payload,
+                            updated_at = NOW()
                         """,
                         (
-                            str(artist_mbid),
-                            job_type.value,
+                            artist_mbid,
+                            job_type,
                             priority,
-                            sqlite_run_after,
+                            scheduled_run_after,
                             payload_json,
                         ),
                     )
-            else:
-                cursor.execute(
-                    """
-                    INSERT INTO crawl_queue (
-                        artist_mbid,
-                        job_type,
-                        priority,
-                        run_after,
-                        payload
-                    )
-                    VALUES (%s, %s, %s, %s, %s::jsonb)
-                    ON CONFLICT (artist_mbid, job_type)
-                        WHERE status IN ('pending', 'claimed')
-                    DO UPDATE SET
-                        priority = GREATEST(crawl_queue.priority, EXCLUDED.priority),
-                        run_after = LEAST(crawl_queue.run_after, EXCLUDED.run_after),
-                        payload = crawl_queue.payload || EXCLUDED.payload,
-                        updated_at = NOW()
-                    """,
-                    (
-                        artist_mbid,
-                        job_type,
-                        priority,
-                        scheduled_run_after,
-                        payload_json,
-                    ),
-                )
 
-            if db.is_sqlite_connection(self.connection):
-                cursor.execute(
-                    """
-                    UPDATE artists
-                    SET
-                        crawl_status = 'queued',
-                        priority_score = MAX(priority_score, ?),
-                        updated_at = CURRENT_TIMESTAMP
-                    WHERE artist_mbid = ?
-                    """,
-                    (priority, str(artist_mbid)),
-                )
-            else:
-                cursor.execute(
-                    """
-                    UPDATE artists
-                    SET
-                        crawl_status = 'queued',
-                        priority_score = GREATEST(priority_score, %s),
-                        updated_at = NOW()
-                    WHERE artist_mbid = %s
-                    """,
-                    (priority, artist_mbid),
-                )
+                if db.is_sqlite_connection(self.connection):
+                    cursor.execute(
+                        """
+                        UPDATE artists
+                        SET
+                            crawl_status = 'queued',
+                            priority_score = MAX(priority_score, ?),
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE artist_mbid = ?
+                        """,
+                        (priority, str(artist_mbid)),
+                    )
+                else:
+                    cursor.execute(
+                        """
+                        UPDATE artists
+                        SET
+                            crawl_status = 'queued',
+                            priority_score = GREATEST(priority_score, %s),
+                            updated_at = NOW()
+                        WHERE artist_mbid = %s
+                        """,
+                        (priority, artist_mbid),
+                    )
+            finally:
+                # Release advisory lock
+                if not db.is_sqlite_connection(self.connection):
+                    cursor.execute("SELECT pg_advisory_unlock(12345)")
 
     def list_jobs_for_artist(self, artist_mbid: UUID) -> list[dict[str, Any]]:
         """Return all queued jobs for one artist."""

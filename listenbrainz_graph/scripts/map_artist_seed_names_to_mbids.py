@@ -137,6 +137,7 @@ def map_artist_seed_names_incrementally(
         "written": 0,
     }
 
+    # TODO: skip if artist_mbid is not returned from MusicBrainz search results, to avoid repeated failed lookups for unmapped artists
     for artist_name in artist_names:
         if artist_name in existing_mappings:
             summary["skipped"] += 1

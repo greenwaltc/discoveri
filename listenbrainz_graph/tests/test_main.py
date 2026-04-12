@@ -28,6 +28,7 @@ def make_settings() -> Settings:
         queue_claim_timeout_seconds=300.0,
         refresh_interval_seconds=3600.0,
         refresh_job_priority=0.5,
+        crawl_queue_pending_limit=10000,
         db_host="db.example",
         db_port=5432,
         db_name="listenbrainz_graph",
@@ -45,6 +46,8 @@ class AppMainTestCase(unittest.TestCase):
         self.assertFalse(args.once)
 
     def test_main_runs_once_when_requested(self) -> None:
+        import app.config as config
+        config.get_settings.cache_clear()
         connection = MagicMock()
         settings = make_settings()
         worker = MagicMock()
@@ -54,6 +57,7 @@ class AppMainTestCase(unittest.TestCase):
             patch("app.main.get_settings", return_value=settings),
             patch("app.main.db.connect_runtime", return_value=connection),
             patch("app.main.CrawlWorker", return_value=worker),
+            patch("app.main.seed_artist_jobs"),
         ):
             result = app_main.main()
 
@@ -62,6 +66,8 @@ class AppMainTestCase(unittest.TestCase):
         connection.close.assert_called_once_with()
 
     def test_main_runs_forever_by_default(self) -> None:
+        import app.config as config
+        config.get_settings.cache_clear()
         connection = MagicMock()
         settings = make_settings()
         worker = MagicMock()
@@ -71,6 +77,7 @@ class AppMainTestCase(unittest.TestCase):
             patch("app.main.get_settings", return_value=settings),
             patch("app.main.db.connect_runtime", return_value=connection),
             patch("app.main.CrawlWorker", return_value=worker),
+            patch("app.main.seed_artist_jobs"),
         ):
             result = app_main.main()
 
