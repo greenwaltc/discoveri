@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import time
 from datetime import UTC, datetime
 from typing import Any
@@ -9,8 +10,11 @@ from uuid import UUID
 
 import requests
 
+from app import metrics
 from app.config import Settings, get_settings
 from app.models import SimilarArtist, SimilarArtistsResponse
+
+_logger = logging.getLogger(__name__)
 
 
 DEFAULT_SIMILAR_ARTIST_ALGORITHM = (
@@ -46,18 +50,32 @@ class ListenBrainzAPIClient:
 
         for attempt in range(1, self.settings.request_max_retries + 1):
             try:
+                t0 = time.monotonic()
                 payload = self._get_similar_artists(artist_mbid, algorithm=algorithm)
-                return self._normalize_response(
+                latency = time.monotonic() - t0
+                result = self._normalize_response(
                     artist_mbid,
                     payload,
                     algorithm=algorithm,
                 )
+                metrics.record_fetch_success(latency_seconds=latency)
+                return result
             except (requests.RequestException, ValueError) as exc:
                 last_error = exc
                 if attempt >= self.settings.request_max_retries:
                     break
                 time.sleep(self.settings.request_backoff_seconds * attempt)
 
+        metrics.record_fetch_failure()
+        if last_error is not None:
+            _logger.warning(
+                "listenbrainz_similar_artists_exhausted_retries artist_mbid=%s "
+                "max_attempts=%s error=%s",
+                artist_mbid,
+                self.settings.request_max_retries,
+                last_error,
+                exc_info=last_error,
+            )
         raise ListenBrainzAPIError(
             f"Failed to fetch similar artists for {artist_mbid}"
         ) from last_error
@@ -77,23 +95,56 @@ class ListenBrainzAPIClient:
         *,
         algorithm: str,
     ) -> dict[str, Any] | list[Any]:
+        metrics.record_fetch_attempt()
         self._respect_rate_limit()
-        response = self.session.get(
-            f"{self.settings.listenbrainz_base_url}/similar-artists/json",
-            params={
-                "artist_mbids": str(artist_mbid),
-                "algorithm": algorithm,
-            },
-            headers={
-                "Accept": "application/json",
-            },
-            timeout=self.settings.request_timeout_seconds,
-        )
-        response.raise_for_status()
-        payload = response.json()
-        if not isinstance(payload, (dict, list)):
-            raise ValueError("Unexpected API payload type")
-        return payload
+        t0 = time.monotonic()
+        url = f"{self.settings.listenbrainz_base_url}/similar-artists/json"
+        try:
+            response = self.session.get(
+                url,
+                params={
+                    "artist_mbids": str(artist_mbid),
+                    "algorithm": algorithm,
+                },
+                headers={
+                    "Accept": "application/json",
+                },
+                timeout=self.settings.request_timeout_seconds,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            if not isinstance(payload, (dict, list)):
+                raise ValueError("Unexpected API payload type")
+            elapsed = time.monotonic() - t0
+            _logger.info(
+                "listenbrainz_similar_artists_ok artist_mbid=%s http_status=%s "
+                "latency_ms=%.1f path=/similar-artists/json",
+                artist_mbid,
+                response.status_code,
+                elapsed * 1000.0,
+            )
+            return payload
+        except requests.Timeout as exc:
+            elapsed = time.monotonic() - t0
+            _logger.warning(
+                "listenbrainz_similar_artists_timeout artist_mbid=%s latency_ms=%.1f",
+                artist_mbid,
+                elapsed * 1000.0,
+                exc_info=True,
+            )
+            raise exc
+        except requests.RequestException as exc:
+            elapsed = time.monotonic() - t0
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            _logger.warning(
+                "listenbrainz_similar_artists_http_error artist_mbid=%s "
+                "http_status=%s latency_ms=%.1f",
+                artist_mbid,
+                status,
+                elapsed * 1000.0,
+                exc_info=True,
+            )
+            raise exc
 
     def _normalize_response(
         self,

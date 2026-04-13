@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+import tempfile
 from unittest.mock import MagicMock, patch
 from uuid import UUID
 
@@ -17,6 +18,8 @@ def make_settings() -> Settings:
     return Settings(
         app_env="test",
         log_level="DEBUG",
+        log_file=Path(tempfile.gettempdir()) / "listenbrainz_graph_main_test.log",
+        log_format="text",
         database_backend="sqlite_memory",
         listenbrainz_base_url="https://example.test",
         request_timeout_seconds=5.0,
@@ -55,6 +58,7 @@ class AppMainTestCase(unittest.TestCase):
         with (
             patch("sys.argv", ["main.py", "--once"]),
             patch("app.main.get_settings", return_value=settings),
+            patch("app.main.setup_logging"),
             patch("app.main.db.connect_runtime", return_value=connection),
             patch("app.main.CrawlWorker", return_value=worker),
             patch("app.main.seed_artist_jobs"),
@@ -75,6 +79,7 @@ class AppMainTestCase(unittest.TestCase):
         with (
             patch("sys.argv", ["main.py"]),
             patch("app.main.get_settings", return_value=settings),
+            patch("app.main.setup_logging"),
             patch("app.main.db.connect_runtime", return_value=connection),
             patch("app.main.CrawlWorker", return_value=worker),
             patch("app.main.seed_artist_jobs"),

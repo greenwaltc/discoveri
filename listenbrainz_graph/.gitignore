@@ -9,7 +9,7 @@ venv/
 ENV/
 env/
 
-# Environment and secrets (see app/config.py — DEFAULT_ENV_FILE)
+# Environment and secrets (see app/config.py — repo-root .env resolution)
 .env
 .env.*
 !.env.example

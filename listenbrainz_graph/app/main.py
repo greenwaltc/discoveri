@@ -3,14 +3,18 @@ from __future__ import annotations
 import argparse
 from contextlib import closing
 import json
+import logging
 from pathlib import Path
 from uuid import UUID
 
 from app import db
 from app.config import get_settings
+from app.logging_config import setup_logging
 from app.worker import CrawlWorker
 from app.repositories import ArtistRepository, CrawlQueueRepository
 from app.types import DISCOVERY_JOB_TYPE
+
+_logger = logging.getLogger(__name__)
 
 
 def parse_args() -> argparse.Namespace:
@@ -38,6 +42,7 @@ def seed_artist_jobs(connection: db.Connection, data_file: str = "data/artist_mb
     """
     data_path = Path(data_file)
     if not data_path.exists():
+        _logger.debug("seed_artist_jobs skipped missing_file path=%s", data_path)
         return
     
     artist_repo = ArtistRepository(connection)
@@ -71,13 +76,21 @@ def seed_artist_jobs(connection: db.Connection, data_file: str = "data/artist_mb
         job_type=DISCOVERY_JOB_TYPE.EXPLORATION,
         priority=1.0,
     )
-    
+
+    _logger.info(
+        "seed_artist_jobs completed path=%s mbids_in_file=%s already_known_artists=%s",
+        data_path,
+        len(artist_mbids_to_seed),
+        len(existing_artists),
+    )
+
     connection.commit()
 
 def main() -> int:
     """Run the configured worker either once or as a long-lived loop."""
     args = parse_args()
     settings = get_settings()
+    setup_logging(settings)
 
     with closing(db.connect_runtime(settings)) as connection:
 

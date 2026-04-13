@@ -2,13 +2,14 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from dataclasses import dataclass
+import logging
 from typing import Any
 from uuid import UUID
-from app.types import DISCOVERY_JOB_TYPE
 
 import psycopg
 
 from app import db
+from app import metrics
 from app.api import fingerprint_response
 from app.models import SimilarArtist, SimilarArtistsResponse
 from app.repositories import (
@@ -17,6 +18,9 @@ from app.repositories import (
     FetchRunRepository,
     SimilarityEdgeRepository,
 )
+from app.types import DISCOVERY_JOB_TYPE
+
+_logger = logging.getLogger(__name__)
 
 
 DEFAULT_RETIRE_AFTER_MISSES = 2
@@ -233,7 +237,7 @@ def reconcile_similar_artists_response(
             response_fingerprint=fingerprint_response(response.raw_payload),
         )
 
-    return ReconciliationResult(
+    result = ReconciliationResult(
         artist_mbid=response.artist_mbid,
         fetch_run_id=fetch_run_id,
         neighbor_count=len(prepared_neighbors),
@@ -246,6 +250,24 @@ def reconcile_similar_artists_response(
         missing_edge_mbids=classification.missing_edge_mbids,
         retired_edge_mbids=retired_edge_mbids,
     )
+    metrics.record_reconcile()
+    _logger.info(
+        "reconcile_succeeded artist_mbid=%s fetch_run_id=%s neighbors=%s "
+        "new_edges=%s unchanged=%s changed=%s missing=%s retired=%s "
+        "discovered=%s enqueued=%s source_changed=%s",
+        response.artist_mbid,
+        fetch_run_id,
+        result.neighbor_count,
+        len(result.new_edge_mbids),
+        len(result.unchanged_edge_mbids),
+        len(result.changed_edge_mbids),
+        len(result.missing_edge_mbids),
+        len(result.retired_edge_mbids),
+        len(result.discovered_artist_mbids),
+        len(result.enqueued_artist_mbids),
+        result.source_artist_changed,
+    )
+    return result
 
 
 def _edge_matches(existing_edge: dict[str, Any], fetched_neighbor: dict[str, Any]) -> bool:

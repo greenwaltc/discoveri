@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import sqlite3
+import tempfile
 import unittest
 from unittest.mock import MagicMock, mock_open, patch
 
@@ -15,6 +16,8 @@ def make_settings() -> Settings:
     return Settings(
         app_env="test",
         log_level="DEBUG",
+        log_file=Path(tempfile.gettempdir()) / "listenbrainz_graph_db_test.log",
+        log_format="text",
         database_backend="postgres",
         listenbrainz_base_url="https://example.test",
         request_timeout_seconds=5.0,

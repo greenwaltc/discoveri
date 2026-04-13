@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from datetime import UTC, datetime
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import ANY, MagicMock, patch
 from uuid import UUID
@@ -14,6 +16,7 @@ from app.config import Settings
 from app.models import CrawlJobRecord, SimilarArtist, SimilarArtistsResponse
 from app.repositories import ArtistRepository, CrawlQueueRepository
 from app.types import DISCOVERY_JOB_TYPE
+from app.logging_config import reset_logging_configuration_for_tests
 from app.worker import (
     CrawlWorker,
     WorkerIterationResult,
@@ -26,6 +29,8 @@ def make_settings() -> Settings:
     return Settings(
         app_env="test",
         log_level="DEBUG",
+        log_file=Path(tempfile.gettempdir()) / "listenbrainz_graph_worker_test.log",
+        log_format="text",
         database_backend="sqlite_memory",
         listenbrainz_base_url="https://example.test",
         request_timeout_seconds=5.0,
@@ -282,6 +287,7 @@ class FakeFailureAPIClient:
 
 class CrawlWorkerIntegrationTestCase(unittest.TestCase):
     def setUp(self) -> None:
+        reset_logging_configuration_for_tests()
         self.connection = db.create_in_memory_connection()
         self.settings = make_settings()
         self.artist_repository = ArtistRepository(self.connection)

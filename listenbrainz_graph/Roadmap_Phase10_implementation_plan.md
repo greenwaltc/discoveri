@@ -33,7 +33,7 @@ This document splits **Phase 10** from [Roadmap.md](Roadmap.md) into two parts a
 
 ### Step 1 — Clarify scope and defaults
 
-- **Logging:** stdlib `logging` only; structured text or optional JSON format via env (optional in Part A).
+- **Logging:** stdlib `logging` only; **default log format is JSON** (observability-friendly); set `LOG_FORMAT=text` for human-readable lines. Configuration is loaded from **repository-root `.env`** when that file exists (then process environment), with `override=False` so pre-set environment variables still win.
 - **Metrics:** (a) **in-process counters** in `app/metrics.py`; (b) **SQL-backed** aggregates and **daily rollups** in `scripts/inspect_metrics.py`.
 - **Out of scope for Part A:** OTel, Prometheus scrape endpoints, push gateways, distributed tracing (reserved for **Part B**).
 
@@ -89,7 +89,7 @@ Add structured, high-signal log lines (avoid secrets and full API bodies):
 
 - **Create** [`.env.example`](.env.example) at the repo root (it does not exist yet) documenting at least:
   - Existing vars from [app/config.py](app/config.py) that affect runtime.
-  - **New / logging:** e.g. `LOG_LEVEL`, `LOG_FILE` (default under `logs/`), optional `LOG_FORMAT`.
+  - **New / logging:** e.g. `LOG_LEVEL`, `LOG_FILE` (default under `logs/`), `LOG_FORMAT` (default **`json`** in application code; `.env.example` documents both).
   - Any **metrics script** toggles if added (e.g. database DSN reuse via existing env).
 - **Update** `.env.example` whenever new logging or metrics-related env vars are added in Part A.
 
@@ -128,3 +128,18 @@ Add structured, high-signal log lines (avoid secrets and full API bodies):
 
 - Part A deliberately avoids a long-lived metrics HTTP server unless you add a minimal admin port later; **inspection is pull-based** via `inspect_metrics.py` plus logs.
 - Truncating the log file on each main start matches **debuggability per run**; use the system journal or external aggregation if you need cross-restart log history on the server.
+
+---
+
+## Part A implementation verification (cross-check)
+
+| Plan item | Status |
+|-----------|--------|
+| Dual logging (stderr + `logs/` file), truncate on process start | Implemented in `app/logging_config.py`; wired from `app/main.py` and `scripts/fetch_artist_once.py` / `scripts/inspect_metrics.py`. |
+| `Settings.log_level`, `LOG_FILE`, default **`LOG_FORMAT=json`** | `app/config.py`; JSON lines use ISO-8601 `ts` (UTC). |
+| `.env` when present | `load_dotenv` on **repo-root `.env`** if it exists, else cwd `.env`, else no file (no-op); `override=False`. |
+| Instrument worker, API, reconcile, DB connect failures | `app/worker.py`, `app/api.py`, `app/reconcile.py`, `app/db.py`. API logs exhausted retries with attempt count. |
+| `app/metrics.py` + hooks; **deferred** 1-minute snapshot | Counters + TODO in `app/metrics.py`. |
+| `scripts/inspect_metrics.py` + daily rollups | `app/inspect_metrics.py` + script; optional queue “now vs 24h” **not** implemented (documented in `inspect_metrics` module doc). |
+| `.env.example` | Present and aligned with config. |
+| Automated tests | `tests/test_logging_config.py`, `tests/test_inspect_metrics.py`, `tests/test_metrics.py`, config tests. |

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+import itertools
 import unittest
 from unittest import mock
 from uuid import UUID
@@ -13,6 +15,9 @@ from app.api import (
     fingerprint_response,
     serialize_similar_artists_response,
 )
+from pathlib import Path
+import tempfile
+
 from app.config import Settings
 
 
@@ -53,6 +58,8 @@ def make_settings() -> Settings:
     return Settings(
         app_env="test",
         log_level="DEBUG",
+        log_file=Path(tempfile.gettempdir()) / "listenbrainz_graph_api_test.log",
+        log_format="text",
         database_backend="sqlite_memory",
         listenbrainz_base_url="https://labs.api.listenbrainz.org",
         request_timeout_seconds=5.0,
@@ -75,6 +82,11 @@ def make_settings() -> Settings:
 
 
 class APIClientTestCase(unittest.TestCase):
+    def setUp(self) -> None:
+        from app import metrics
+
+        metrics.reset()
+
     def test_fetch_similar_artists_normalizes_payload(self) -> None:
         artist_mbid = UUID("4d5447d7-c61c-4120-ba1b-d7f471d385b9")
         neighbor_mbid = UUID("2c3e3f1c-b0f3-4f21-a816-bfc5d84e0af0")
@@ -132,29 +144,7 @@ class APIClientTestCase(unittest.TestCase):
 
     def test_fetch_similar_artists_with_zero_retries_fails_immediately(self) -> None:
         artist_mbid = UUID("4d5447d7-c61c-4120-ba1b-d7f471d385b9")
-        base = make_settings()
-        settings = Settings(
-            app_env=base.app_env,
-            log_level=base.log_level,
-            database_backend=base.database_backend,
-            listenbrainz_base_url=base.listenbrainz_base_url,
-            request_timeout_seconds=base.request_timeout_seconds,
-            request_max_retries=0,
-            request_backoff_seconds=base.request_backoff_seconds,
-            request_min_interval_seconds=base.request_min_interval_seconds,
-            worker_id=base.worker_id,
-            poll_interval_seconds=base.poll_interval_seconds,
-            queue_claim_timeout_seconds=base.queue_claim_timeout_seconds,
-            refresh_interval_seconds=base.refresh_interval_seconds,
-            refresh_job_priority=base.refresh_job_priority,
-            crawl_queue_pending_limit=base.crawl_queue_pending_limit,
-            db_host=base.db_host,
-            db_port=base.db_port,
-            db_name=base.db_name,
-            db_user=base.db_user,
-            db_password=base.db_password,
-            db_sslmode=base.db_sslmode,
-        )
+        settings = replace(make_settings(), request_max_retries=0)
         client = ListenBrainzAPIClient(settings=settings, session=FakeSession([]))
 
         with self.assertRaises(ListenBrainzAPIError) as exc:
@@ -164,29 +154,7 @@ class APIClientTestCase(unittest.TestCase):
 
     def test_fetch_similar_artists_raises_for_invalid_payload_type(self) -> None:
         artist_mbid = UUID("4d5447d7-c61c-4120-ba1b-d7f471d385b9")
-        base = make_settings()
-        settings = Settings(
-            app_env=base.app_env,
-            log_level=base.log_level,
-            database_backend=base.database_backend,
-            listenbrainz_base_url=base.listenbrainz_base_url,
-            request_timeout_seconds=base.request_timeout_seconds,
-            request_max_retries=1,
-            request_backoff_seconds=base.request_backoff_seconds,
-            request_min_interval_seconds=base.request_min_interval_seconds,
-            worker_id=base.worker_id,
-            poll_interval_seconds=base.poll_interval_seconds,
-            queue_claim_timeout_seconds=base.queue_claim_timeout_seconds,
-            refresh_interval_seconds=base.refresh_interval_seconds,
-            refresh_job_priority=base.refresh_job_priority,
-            crawl_queue_pending_limit=base.crawl_queue_pending_limit,
-            db_host=base.db_host,
-            db_port=base.db_port,
-            db_name=base.db_name,
-            db_user=base.db_user,
-            db_password=base.db_password,
-            db_sslmode=base.db_sslmode,
-        )
+        settings = replace(make_settings(), request_max_retries=1)
         session = FakeSession([FakeResponse("unexpected")])
         client = ListenBrainzAPIClient(settings=settings, session=session)
 
@@ -196,29 +164,7 @@ class APIClientTestCase(unittest.TestCase):
     def test_fetch_similar_artists_respects_minimum_request_interval(self) -> None:
         artist_mbid = UUID("4d5447d7-c61c-4120-ba1b-d7f471d385b9")
         neighbor_mbid = UUID("2c3e3f1c-b0f3-4f21-a816-bfc5d84e0af0")
-        settings = make_settings()
-        settings = Settings(
-            app_env=settings.app_env,
-            log_level=settings.log_level,
-            database_backend=settings.database_backend,
-            listenbrainz_base_url=settings.listenbrainz_base_url,
-            request_timeout_seconds=settings.request_timeout_seconds,
-            request_max_retries=settings.request_max_retries,
-            request_backoff_seconds=settings.request_backoff_seconds,
-            request_min_interval_seconds=1.5,
-            worker_id=settings.worker_id,
-            poll_interval_seconds=settings.poll_interval_seconds,
-            queue_claim_timeout_seconds=settings.queue_claim_timeout_seconds,
-            refresh_interval_seconds=settings.refresh_interval_seconds,
-            refresh_job_priority=settings.refresh_job_priority,
-            crawl_queue_pending_limit=settings.crawl_queue_pending_limit,
-            db_host=settings.db_host,
-            db_port=settings.db_port,
-            db_name=settings.db_name,
-            db_user=settings.db_user,
-            db_password=settings.db_password,
-            db_sslmode=settings.db_sslmode,
-        )
+        settings = replace(make_settings(), request_min_interval_seconds=1.5)
         session = FakeSession(
             [
                 FakeResponse(
@@ -231,12 +177,15 @@ class APIClientTestCase(unittest.TestCase):
         )
         client = ListenBrainzAPIClient(settings=settings, session=session)
 
-        with mock.patch("app.api.time.monotonic", side_effect=[10.0, 10.0, 10.2, 11.7]):
+        mono_seq = iter(itertools.count(10.0, 0.05))
+        with mock.patch("app.api.time.monotonic", side_effect=lambda: next(mono_seq)):
             with mock.patch("app.api.time.sleep") as sleep_mock:
                 client.fetch_similar_artists(artist_mbid)
                 client.fetch_similar_artists(artist_mbid)
 
-        sleep_mock.assert_called_once_with(1.5)
+        sleep_mock.assert_called_once()
+        waited, = sleep_mock.call_args[0]
+        self.assertAlmostEqual(waited, 1.5, delta=0.3)
         self.assertEqual(len(session.calls), 2)
 
     def test_normalize_response_skips_invalid_neighbor_rows(self) -> None:

@@ -8,7 +8,23 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 
-DEFAULT_ENV_FILE = ".env"
+def _resolve_env_file_path(env_file: str | Path | None) -> Path:
+    """Pick the dotenv file to load.
+
+    When ``env_file`` is omitted: use ``<repo_root>/.env`` if that file exists,
+    otherwise ``<cwd>/.env`` if that exists, otherwise ``<repo_root>/.env`` as
+    the path passed to :func:`dotenv.load_dotenv` (which no-ops when missing).
+    """
+    if env_file is not None:
+        return Path(env_file).expanduser()
+    repo_root = Path(__file__).resolve().parent.parent
+    root_dotenv = repo_root / ".env"
+    if root_dotenv.is_file():
+        return root_dotenv
+    cwd_dotenv = Path.cwd() / ".env"
+    if cwd_dotenv.is_file():
+        return cwd_dotenv
+    return root_dotenv
 
 
 def _as_bool(value: str | None, default: bool) -> bool:
@@ -40,6 +56,8 @@ def _as_float(value: str | None, default: float) -> float:
 class Settings:
     app_env: str
     log_level: str
+    log_file: Path
+    log_format: str
     database_backend: str
     listenbrainz_base_url: str
     request_timeout_seconds: float
@@ -75,13 +93,26 @@ class Settings:
 
 
 def load_settings(env_file: str | Path | None = None) -> Settings:
-    """Load application settings from environment variables and an optional env file."""
-    selected_env_file = Path(env_file or DEFAULT_ENV_FILE)
+    """Load settings from the process environment, optionally populated from a ``.env`` file.
+
+    If ``env_file`` is ``None``, loads ``<repository_root>/.env`` when that file
+    exists (so settings match the project file even if the process cwd is
+    elsewhere); otherwise tries the current working directory's ``.env``.
+    Uses :func:`dotenv.load_dotenv` with ``override=False`` so variables already
+    set in the environment (e.g. by systemd or the shell) take precedence over
+    the file.
+    """
+    selected_env_file = _resolve_env_file_path(env_file)
     load_dotenv(selected_env_file, override=False)
+
+    log_format_raw = (os.getenv("LOG_FORMAT") or "json").strip().lower()
+    log_format = log_format_raw if log_format_raw in {"text", "json"} else "json"
 
     return Settings(
         app_env=os.getenv("APP_ENV", "development"),
         log_level=os.getenv("LOG_LEVEL", "INFO"),
+        log_file=Path(os.getenv("LOG_FILE", "logs/app.log")),
+        log_format=log_format,
         # database_backend=os.getenv("DATABASE_BACKEND", "sqlite_memory"),
         database_backend=os.getenv("DATABASE_BACKEND", "postgres"),
         listenbrainz_base_url=os.getenv(

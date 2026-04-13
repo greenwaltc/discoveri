@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+import logging
 from pathlib import Path
 import re
 import sqlite3
@@ -11,6 +12,8 @@ from psycopg.rows import dict_row
 
 from app.config import Settings, get_settings
 
+_logger = logging.getLogger(__name__)
+
 
 SCHEMA_PATH = Path(__file__).resolve().parents[1] / "sql" / "001_init.sql"
 
@@ -18,11 +21,22 @@ SCHEMA_PATH = Path(__file__).resolve().parents[1] / "sql" / "001_init.sql"
 def connect(settings: Settings | None = None) -> psycopg.Connection:
     """Create a PostgreSQL connection using the configured application settings."""
     active_settings = settings or get_settings()
-    return psycopg.connect(
-        active_settings.database_dsn,
-        autocommit=False,
-        row_factory=dict_row,
-    )
+    try:
+        return psycopg.connect(
+            active_settings.database_dsn,
+            autocommit=False,
+            row_factory=dict_row,
+        )
+    except Exception:
+        _logger.warning(
+            "PostgreSQL connection failed (host=%s port=%s dbname=%s user=%s)",
+            active_settings.db_host,
+            active_settings.db_port,
+            active_settings.db_name,
+            active_settings.db_user,
+            exc_info=True,
+        )
+        raise
 
 
 def connect_runtime(

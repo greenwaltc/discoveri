@@ -41,6 +41,8 @@ class ConfigTestCase(unittest.TestCase):
                     [
                         "APP_ENV=production",
                         "LOG_LEVEL=DEBUG",
+                        "LOG_FILE=logs/from_env_test.log",
+                        "LOG_FORMAT=text",
                         "DATABASE_BACKEND=postgres",
                         "LISTENBRAINZ_BASE_URL=https://example.test/",
                         "REQUEST_TIMEOUT_SECONDS=7.5",
@@ -66,6 +68,8 @@ class ConfigTestCase(unittest.TestCase):
             keys = [
                 "APP_ENV",
                 "LOG_LEVEL",
+                "LOG_FILE",
+                "LOG_FORMAT",
                 "DATABASE_BACKEND",
                 "LISTENBRAINZ_BASE_URL",
                 "REQUEST_TIMEOUT_SECONDS",
@@ -77,6 +81,7 @@ class ConfigTestCase(unittest.TestCase):
                 "QUEUE_CLAIM_TIMEOUT_SECONDS",
                 "REFRESH_INTERVAL_SECONDS",
                 "REFRESH_JOB_PRIORITY",
+                "CRAWL_QUEUE_PENDING_LIMIT",
                 "DB_HOST",
                 "DB_PORT",
                 "DB_NAME",
@@ -98,6 +103,8 @@ class ConfigTestCase(unittest.TestCase):
 
         self.assertEqual(settings.app_env, "production")
         self.assertEqual(settings.log_level, "DEBUG")
+        self.assertEqual(settings.log_file, Path("logs/from_env_test.log"))
+        self.assertEqual(settings.log_format, "text")
         self.assertEqual(settings.database_backend, "postgres")
         self.assertEqual(settings.listenbrainz_base_url, "https://example.test")
         self.assertEqual(settings.request_timeout_seconds, 7.5)
@@ -116,10 +123,29 @@ class ConfigTestCase(unittest.TestCase):
         self.assertEqual(settings.db_password, "secret")
         self.assertEqual(settings.db_sslmode, "require")
 
+    def test_load_settings_default_log_format_is_json_when_unset(self) -> None:
+        keys = ("LOG_FORMAT", "LOG_FILE")
+        original = {k: os.environ.get(k) for k in keys}
+        try:
+            for k in keys:
+                os.environ.pop(k, None)
+            settings = config.load_settings(
+                Path(__file__).resolve().parent / "nonexistent_env_file_xyz.env"
+            )
+        finally:
+            for k, v in original.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+        self.assertEqual(settings.log_format, "json")
+
     def test_database_dsn_omits_blank_password(self) -> None:
         settings = Settings(
             app_env="test",
             log_level="INFO",
+            log_file=Path("logs/app.log"),
+            log_format="text",
             database_backend="sqlite_memory",
             listenbrainz_base_url="https://labs.api.listenbrainz.org",
             request_timeout_seconds=10.0,
@@ -146,6 +172,8 @@ class ConfigTestCase(unittest.TestCase):
         settings = Settings(
             app_env="test",
             log_level="INFO",
+            log_file=Path("logs/app.log"),
+            log_format="text",
             database_backend="sqlite_memory",
             listenbrainz_base_url="https://labs.api.listenbrainz.org",
             request_timeout_seconds=10.0,

@@ -14,11 +14,13 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app.api import ListenBrainzAPIClient
 from app.api import ListenBrainzAPIError
+from app.config import get_settings
 from app.fetch_once import (
     DEFAULT_FETCH_ONCE_NEIGHBOR_LIMIT,
     fetch_once_json,
     fetch_once_with_in_memory_persistence_json,
 )
+from app.logging_config import setup_logging
 
 
 def parse_args() -> argparse.Namespace:
@@ -44,6 +46,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     """Run a one-shot fetch and print normalized neighbors as JSON."""
     args = parse_args()
+    setup_logging(get_settings())
     client = ListenBrainzAPIClient()
     try:
         if args.persist_in_memory:

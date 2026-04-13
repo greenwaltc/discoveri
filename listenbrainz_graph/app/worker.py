@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+import logging
 import time
 from typing import Any, Callable
 
@@ -9,12 +10,15 @@ import psycopg
 import requests
 
 from app import db
+from app import metrics
 from app.api import ListenBrainzAPIClient, ListenBrainzAPIError
 from app.config import Settings, get_settings
 from app.models import CrawlJobRecord
 from app.reconcile import ReconciliationResult, reconcile_similar_artists_response
 from app.repositories import ArtistRepository, CrawlQueueRepository, FetchRunRepository
 from app.types import DISCOVERY_JOB_TYPE
+
+_logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -56,7 +60,15 @@ class CrawlWorker:
             claim_timeout_seconds=self.settings.queue_claim_timeout_seconds,
         )
         if job is None:
+            metrics.record_idle_iteration()
+            _logger.debug("worker_idle queue had no due job")
             return WorkerIterationResult(status="idle")
+        _logger.info(
+            "worker_claimed_job job_id=%s artist_mbid=%s job_type=%s",
+            job.id,
+            job.artist_mbid,
+            job.job_type.value,
+        )
         return self.process_job(job)
 
     def run_forever(self) -> None:
@@ -92,6 +104,14 @@ class CrawlWorker:
                 )
                 self.artist_repository.mark_fetch_failed(job.artist_mbid)
 
+            metrics.record_job_failed()
+            _logger.warning(
+                "worker_job_failed job_id=%s artist_mbid=%s fetch_run_id=%s error=%s",
+                job.id,
+                job.artist_mbid,
+                fetch_run_id,
+                error_message,
+            )
             return WorkerIterationResult(
                 status="failed",
                 job_id=job.id,
@@ -100,6 +120,19 @@ class CrawlWorker:
                 error_message=error_message,
             )
 
+        metrics.record_job_completed()
+        rr = reconciliation_result
+        _logger.info(
+            "worker_job_completed job_id=%s artist_mbid=%s fetch_run_id=%s "
+            "neighbors=%s enqueued=%s new_edges=%s changed_edges=%s",
+            job.id,
+            job.artist_mbid,
+            fetch_run_id,
+            rr.neighbor_count,
+            len(rr.enqueued_artist_mbids),
+            len(rr.new_edge_mbids),
+            len(rr.changed_edge_mbids),
+        )
         return WorkerIterationResult(
             status="completed",
             job_id=job.id,
