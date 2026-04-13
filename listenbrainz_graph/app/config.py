@@ -98,11 +98,11 @@ def load_settings(env_file: str | Path | None = None) -> Settings:
         ),
         request_backoff_seconds=_as_float(
             os.getenv("REQUEST_BACKOFF_SECONDS"),
-            1.0,
+            0.5,
         ),
         request_min_interval_seconds=_as_float(
             os.getenv("REQUEST_MIN_INTERVAL_SECONDS"),
-            1.0,
+            0.5,
         ),
         worker_id=os.getenv("WORKER_ID", "worker-1"),
         poll_interval_seconds=_as_float(
@@ -123,7 +123,7 @@ def load_settings(env_file: str | Path | None = None) -> Settings:
         ),
         crawl_queue_pending_limit=_as_int(
             os.getenv("CRAWL_QUEUE_PENDING_LIMIT"),
-            10000,
+            1000000,
         ),
         db_host=os.getenv("DB_HOST", "127.0.0.1"),
         db_port=_as_int(os.getenv("DB_PORT"), 5432),
