@@ -69,7 +69,7 @@ Add structured, high-signal log lines (avoid secrets and full API bodies):
 
 - Maintain **in-process counters** (and optionally simple latency stats), e.g. fetch attempts/successes/failures, jobs completed/failed, reconcile invocations.
 - Expose small functions: `record_fetch_latency(...)`, `inc_*`, etc., called from worker/API/reconcile boundaries.
-- **Deferred (implement later, not in initial Part A merge):** an optional **periodic INFO log line** summarizing in-process metric counters on a **1-minute** interval (e.g. background timer or “every N idle iterations with wall-clock guard”). **Document this hook** in code (TODO or ticket) so Part A can ship without the timer first; add the 1-minute snapshot when ready.
+- **Periodic snapshot:** `app.metrics.maybe_log_periodic_counter_snapshot` emits an **INFO** line at most once per **60 seconds** (monotonic), with cumulative counters as JSON in the log message. `app.worker.CrawlWorker` calls it after each `run_forever` iteration (busy and idle).
 
 ---
 
@@ -106,10 +106,10 @@ Add structured, high-signal log lines (avoid secrets and full API bodies):
 
 1. Logging bootstrap (dual handler, truncate-on-start file) + wire from `app/main.py`.
 2. Worker + API client instrumentation.
-3. `app/metrics.py` hooks (without the 1-minute snapshot timer until follow-up).
+3. `app/metrics.py` hooks and the 1-minute counter snapshot.
 4. `scripts/inspect_metrics.py` + daily rollup SQL.
 5. Reconcile / optional DB logs + tests + `.env.example`.
-6. Add the **1-minute** optional counter snapshot log (Step 4 deferred item).
+6. **1-minute** counter snapshot log — done (see Step 4).
 
 ---
 
@@ -139,7 +139,7 @@ Add structured, high-signal log lines (avoid secrets and full API bodies):
 | `Settings.log_level`, `LOG_FILE`, default **`LOG_FORMAT=json`** | `app/config.py`; JSON lines use ISO-8601 `ts` (UTC). |
 | `.env` when present | `load_dotenv` on **repo-root `.env`** if it exists, else cwd `.env`, else no file (no-op); `override=False`. |
 | Instrument worker, API, reconcile, DB connect failures | `app/worker.py`, `app/api.py`, `app/reconcile.py`, `app/db.py`. API logs exhausted retries with attempt count. |
-| `app/metrics.py` + hooks; **deferred** 1-minute snapshot | Counters + TODO in `app/metrics.py`. |
+| `app/metrics.py` + hooks; 1-minute snapshot | Counters + `maybe_log_periodic_counter_snapshot` (wired from `CrawlWorker.run_forever`). |
 | `scripts/inspect_metrics.py` + daily rollups | `app/inspect_metrics.py` + script; optional queue “now vs 24h” **not** implemented (documented in `inspect_metrics` module doc). |
 | `.env.example` | Present and aligned with config. |
 | Automated tests | `tests/test_logging_config.py`, `tests/test_inspect_metrics.py`, `tests/test_metrics.py`, config tests. |

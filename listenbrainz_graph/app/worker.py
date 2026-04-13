@@ -75,6 +75,7 @@ class CrawlWorker:
         """Run the worker loop continuously, sleeping only when the queue is idle."""
         while True:
             result = self.run_once()
+            metrics.maybe_log_periodic_counter_snapshot(_logger)
             if result.status == "idle":
                 self.sleep_fn(self.settings.poll_interval_seconds)
 

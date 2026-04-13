@@ -3,16 +3,20 @@
 These counters reset on process restart. For persisted KPIs and daily rollups,
 use ``scripts/inspect_metrics.py`` (SQL against the database).
 
-TODO(Phase 10 follow-up): optional periodic INFO log line every 1 minute
-summarizing counter snapshots (e.g. background timer or wall-clock guard in the
-worker idle loop). Not implemented in the initial Part A merge.
+The worker calls :func:`maybe_log_periodic_counter_snapshot` each loop iteration
+so an INFO line with cumulative counters is emitted at most once per minute
+(monotonic clock).
 """
 
 from __future__ import annotations
 
+import json
+import logging
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+
+DEFAULT_SNAPSHOT_INTERVAL_SECONDS = 60.0
 
 
 @dataclass
@@ -30,32 +34,67 @@ class _Counters:
 
 _lock = threading.Lock()
 _state = _Counters()
+_periodic_snapshot_last_mono: float | None = None
+
+
+def _build_snapshot_dict_locked() -> dict[str, float | int]:
+    """Build snapshot dict; caller must hold ``_lock``."""
+    s = _state
+    avg = 0.0
+    if s.fetch_latency_count > 0:
+        avg = s.fetch_latency_sum_seconds / s.fetch_latency_count
+    return {
+        "fetch_attempts": s.fetch_attempts,
+        "fetch_successes": s.fetch_successes,
+        "fetch_failures": s.fetch_failures,
+        "fetch_latency_avg_seconds": round(avg, 6),
+        "job_completed": s.job_completed,
+        "job_failed": s.job_failed,
+        "idle_iterations": s.idle_iterations,
+        "reconciles": s.reconciles,
+    }
 
 
 def reset() -> None:
-    """Reset all in-process counters (intended for tests)."""
-    global _state
+    """Reset all in-process counters and the periodic snapshot timer (tests)."""
+    global _state, _periodic_snapshot_last_mono
     with _lock:
         _state = _Counters()
+        _periodic_snapshot_last_mono = None
 
 
 def snapshot() -> dict[str, float | int]:
     """Return a shallow copy of counters for logging or debugging."""
     with _lock:
-        s = _state
-        avg = 0.0
-        if s.fetch_latency_count > 0:
-            avg = s.fetch_latency_sum_seconds / s.fetch_latency_count
-        return {
-            "fetch_attempts": s.fetch_attempts,
-            "fetch_successes": s.fetch_successes,
-            "fetch_failures": s.fetch_failures,
-            "fetch_latency_avg_seconds": round(avg, 6),
-            "job_completed": s.job_completed,
-            "job_failed": s.job_failed,
-            "idle_iterations": s.idle_iterations,
-            "reconciles": s.reconciles,
-        }
+        return _build_snapshot_dict_locked()
+
+
+def maybe_log_periodic_counter_snapshot(
+    logger: logging.Logger,
+    *,
+    interval_seconds: float = DEFAULT_SNAPSHOT_INTERVAL_SECONDS,
+    now_mono: float | None = None,
+) -> None:
+    """If ``interval_seconds`` have passed since the last snapshot, log counters at INFO.
+
+    The first call arms the timer without logging so the first line appears one
+    full interval after the worker loop starts.
+
+    ``now_mono`` is for tests (inject :func:`time.monotonic` values); production
+    should leave it ``None``.
+    """
+    now = time.monotonic() if now_mono is None else now_mono
+    snap: dict[str, float | int] | None = None
+    with _lock:
+        global _periodic_snapshot_last_mono
+        if _periodic_snapshot_last_mono is None:
+            _periodic_snapshot_last_mono = now
+            return
+        if now - _periodic_snapshot_last_mono < interval_seconds:
+            return
+        _periodic_snapshot_last_mono = now
+        snap = _build_snapshot_dict_locked()
+    logger.info("metrics_counter_snapshot %s", json.dumps(snap, sort_keys=True))
 
 
 def record_fetch_attempt() -> None:
