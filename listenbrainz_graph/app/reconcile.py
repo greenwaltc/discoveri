@@ -207,18 +207,23 @@ def reconcile_similar_artists_response(
         )
 
         enqueued_artist_mbids: list[UUID] = []
-        if enqueue_discovered_artists:
-            for artist_mbid in discovered_artist_mbids:
-                queue_repository.enqueue_artist(
-                    artist_mbid,
+        if enqueue_discovered_artists and discovered_artist_mbids:
+            enqueued_artist_mbids.extend(
+                queue_repository.enqueue_artists(
+                    [
+                        (
+                            artist_mbid,
+                            {
+                                "discovered_from": str(response.artist_mbid),
+                                "discovery_depth": discovered_neighbor_depth,
+                            },
+                        )
+                        for artist_mbid in discovered_artist_mbids
+                    ],
                     job_type=discovery_job_type,
                     priority=discovery_priority,
-                    payload={
-                        "discovered_from": str(response.artist_mbid),
-                        "discovery_depth": discovered_neighbor_depth,
-                    },
                 )
-                enqueued_artist_mbids.append(artist_mbid)
+            )
 
         fetch_run_repository.finish_run(
             fetch_run_id,

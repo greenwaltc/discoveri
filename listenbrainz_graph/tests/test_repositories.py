@@ -400,7 +400,57 @@ class RepositoryIntegrationTestCase(unittest.TestCase):
             self.assertEqual(len(jobs), 0)
         finally:
             if old_limit is not None:
-                os.environ['CRAWL_QUEUE_PENDING_LIMIT'] = old_limit
+                os.environ["CRAWL_QUEUE_PENDING_LIMIT"] = old_limit
             else:
-                os.environ.pop('CRAWL_QUEUE_PENDING_LIMIT', None)
+                os.environ.pop("CRAWL_QUEUE_PENDING_LIMIT", None)
             config.get_settings.cache_clear()
+
+    def test_crawl_queue_enqueue_artists_respects_pending_limit_across_batch(self) -> None:
+        import os
+
+        import app.config as config
+
+        third = UUID("aaaaaaaa-bbbb-4ccc-bddd-eeeeeeeeeeee")
+
+        old_limit = os.environ.get("CRAWL_QUEUE_PENDING_LIMIT")
+        os.environ["CRAWL_QUEUE_PENDING_LIMIT"] = "2"
+        config.get_settings.cache_clear()
+
+        try:
+            self.artist_repository.upsert_artists(
+                [self.source_artist, self.neighbor_one, self.neighbor_two, third]
+            )
+            enqueued = self.queue_repository.enqueue_artists(
+                [
+                    (self.neighbor_one, {"i": 1}),
+                    (self.neighbor_two, {"i": 2}),
+                    (third, {"i": 3}),
+                ],
+                job_type=DISCOVERY_JOB_TYPE.EXPLORATION,
+                priority=1.0,
+            )
+            self.connection.commit()
+
+            self.assertEqual(enqueued, (self.neighbor_one, self.neighbor_two))
+            with db.open_cursor(self.connection) as cursor:
+                cursor.execute(
+                    "SELECT COUNT(*) AS c FROM crawl_queue WHERE status = 'pending'"
+                )
+                self.assertEqual(cursor.fetchone()["c"], 2)
+            self.assertEqual(len(self.queue_repository.list_jobs_for_artist(third)), 0)
+        finally:
+            if old_limit is not None:
+                os.environ["CRAWL_QUEUE_PENDING_LIMIT"] = old_limit
+            else:
+                os.environ.pop("CRAWL_QUEUE_PENDING_LIMIT", None)
+            config.get_settings.cache_clear()
+
+    def test_crawl_queue_enqueue_artists_empty_is_noop(self) -> None:
+        self.assertEqual(
+            self.queue_repository.enqueue_artists(
+                [],
+                job_type=DISCOVERY_JOB_TYPE.EXPLORATION,
+                priority=1.0,
+            ),
+            (),
+        )

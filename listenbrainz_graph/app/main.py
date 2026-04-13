@@ -55,24 +55,22 @@ def seed_artist_jobs(connection: db.Connection, data_file: str = "data/artist_mb
     # Check which artists already exist to avoid redundant inserts
     existing_artists = artist_repo.list_existing_artist_mbids(artist_mbids_to_seed)
     
-    # Add only new artists and enqueue discovery jobs
-    # The repository's enqueue_artist method handles duplicate job prevention internally
+    # Add only new artists and enqueue discovery jobs in one batch (one lock / limit check).
+    # The repository handles duplicate open jobs internally.
     for artist_mbid in artist_mbids_to_seed:
         if artist_mbid not in existing_artists:
-            # Insert artist with discovery metadata
             artist_repo.upsert_artist(
                 artist_mbid,
                 discovery_depth=0,
                 crawl_status="discovered",
                 priority_score=1.0,
             )
-        
-        # Enqueue discovery job (repository prevents duplicates)
-        queue_repo.enqueue_artist(
-            artist_mbid,
-            job_type=DISCOVERY_JOB_TYPE.EXPLORATION,
-            priority=1.0,
-        )
+
+    queue_repo.enqueue_artists(
+        [(mbid, None) for mbid in artist_mbids_to_seed],
+        job_type=DISCOVERY_JOB_TYPE.EXPLORATION,
+        priority=1.0,
+    )
     
     connection.commit()
 

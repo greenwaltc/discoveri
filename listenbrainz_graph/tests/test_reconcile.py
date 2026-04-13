@@ -152,6 +152,7 @@ class ReconciliationMockedTestCase(unittest.TestCase):
             },
         ]
         fetch_run_repository.start_run.return_value = 41
+        queue_repository.enqueue_artists.return_value = (NEIGHBOR_THREE_MBID,)
 
         response = make_response(
             neighbors=[
@@ -187,14 +188,18 @@ class ReconciliationMockedTestCase(unittest.TestCase):
             (),
             retire_after_misses=2,
         )
-        queue_repository.enqueue_artist.assert_called_once_with(
-            NEIGHBOR_THREE_MBID,
+        queue_repository.enqueue_artists.assert_called_once_with(
+            [
+                (
+                    NEIGHBOR_THREE_MBID,
+                    {
+                        "discovered_from": str(SOURCE_ARTIST_MBID),
+                        "discovery_depth": 3,
+                    },
+                )
+            ],
             job_type=DISCOVERY_JOB_TYPE.EXPLORATION,
             priority=DEFAULT_DISCOVERY_PRIORITY,
-            payload={
-                "discovered_from": str(SOURCE_ARTIST_MBID),
-                "discovery_depth": 3,
-            },
         )
         fetch_run_repository.start_run.assert_called_once_with(SOURCE_ARTIST_MBID)
         fetch_run_repository.finish_run.assert_called_once_with(
@@ -208,6 +213,7 @@ class ReconciliationMockedTestCase(unittest.TestCase):
         self.assertEqual(result.unchanged_edge_mbids, (NEIGHBOR_ONE_MBID,))
         self.assertEqual(result.new_edge_mbids, (NEIGHBOR_THREE_MBID,))
         self.assertEqual(result.discovered_artist_mbids, (NEIGHBOR_THREE_MBID,))
+        self.assertEqual(result.enqueued_artist_mbids, (NEIGHBOR_THREE_MBID,))
         self.assertTrue(result.source_artist_changed)
 
     def test_reconcile_similar_artists_response_respects_provided_fetch_run_id_and_skip_queueing(
@@ -247,7 +253,7 @@ class ReconciliationMockedTestCase(unittest.TestCase):
             )
 
         fetch_run_repository.start_run.assert_not_called()
-        queue_repository.enqueue_artist.assert_not_called()
+        queue_repository.enqueue_artists.assert_not_called()
         fetch_run_repository.finish_run.assert_called_once_with(
             99,
             status="succeeded",
