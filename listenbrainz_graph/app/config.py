@@ -77,6 +77,7 @@ class Settings:
     db_password: str
     db_sslmode: str
     log_to_file: bool = False
+    seed_artists_from_jsonl: bool = False
 
     @property
     def database_dsn(self) -> str:
@@ -114,6 +115,10 @@ def load_settings(env_file: str | Path | None = None) -> Settings:
         log_level=os.getenv("LOG_LEVEL", "INFO"),
         log_file=Path(os.getenv("LOG_FILE", "logs/app.log")),
         log_to_file=_as_bool(os.getenv("LOG_TO_FILE"), False),
+        seed_artists_from_jsonl=_as_bool(
+            os.getenv("SEED_ARTISTS_FROM_JSONL"),
+            False,
+        ),
         log_format=log_format,
         # database_backend=os.getenv("DATABASE_BACKEND", "sqlite_memory"),
         database_backend=os.getenv("DATABASE_BACKEND", "postgres"),
@@ -148,11 +153,11 @@ def load_settings(env_file: str | Path | None = None) -> Settings:
         ),
         refresh_interval_seconds=_as_float(
             os.getenv("REFRESH_INTERVAL_SECONDS"),
-            86400.0,
+            604800.0, # 7 days in seconds
         ),
         refresh_job_priority=_as_float(
             os.getenv("REFRESH_JOB_PRIORITY"),
-            0.5,
+            0.2,
         ),
         crawl_queue_pending_limit=_as_int(
             os.getenv("CRAWL_QUEUE_PENDING_LIMIT"),

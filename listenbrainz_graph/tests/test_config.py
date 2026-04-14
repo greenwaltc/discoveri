@@ -44,6 +44,7 @@ class ConfigTestCase(unittest.TestCase):
                         "LOG_FILE=logs/from_env_test.log",
                         "LOG_FORMAT=text",
                         "LOG_TO_FILE=true",
+                        "SEED_ARTISTS_FROM_JSONL=true",
                         "DATABASE_BACKEND=postgres",
                         "LISTENBRAINZ_BASE_URL=https://example.test/",
                         "REQUEST_TIMEOUT_SECONDS=7.5",
@@ -72,6 +73,7 @@ class ConfigTestCase(unittest.TestCase):
                 "LOG_FILE",
                 "LOG_FORMAT",
                 "LOG_TO_FILE",
+                "SEED_ARTISTS_FROM_JSONL",
                 "DATABASE_BACKEND",
                 "LISTENBRAINZ_BASE_URL",
                 "REQUEST_TIMEOUT_SECONDS",
@@ -107,6 +109,7 @@ class ConfigTestCase(unittest.TestCase):
         self.assertEqual(settings.log_level, "DEBUG")
         self.assertEqual(settings.log_file, Path("logs/from_env_test.log"))
         self.assertTrue(settings.log_to_file)
+        self.assertTrue(settings.seed_artists_from_jsonl)
         self.assertEqual(settings.log_format, "text")
         self.assertEqual(settings.database_backend, "postgres")
         self.assertEqual(settings.listenbrainz_base_url, "https://example.test")
@@ -142,6 +145,7 @@ class ConfigTestCase(unittest.TestCase):
                 else:
                     os.environ[k] = v
         self.assertEqual(settings.log_to_file, False)
+        self.assertFalse(settings.seed_artists_from_jsonl)
         self.assertEqual(settings.log_format, "json")
 
     def test_database_dsn_omits_blank_password(self) -> None:

@@ -29,12 +29,16 @@ def parse_args() -> argparse.Namespace:
     )
     return parser.parse_args()
 
-def seed_artist_jobs(connection: db.Connection, data_file: str = "data/artist_mbids.jsonl") -> None:
+
+def seed_artist_jobs(
+    connection: db.Connection,
+    data_file: str = "data/artist_mbids.jsonl",
+) -> None:
     """Seed the database with crawl jobs for a predefined list of artist MBIDs.
-    
+
     Reads artist MBIDs from a JSONL file and creates discovery jobs for artists that
     don't already have pending or in-progress jobs in the queue.
-    
+
     Args:
         connection: Database connection to use for seeding.
         data_file: Path to the JSONL file containing artist data. Each line should be
@@ -44,10 +48,10 @@ def seed_artist_jobs(connection: db.Connection, data_file: str = "data/artist_mb
     if not data_path.exists():
         _logger.debug("seed_artist_jobs skipped missing_file path=%s", data_path)
         return
-    
+
     artist_repo = ArtistRepository(connection)
     queue_repo = CrawlQueueRepository(connection)
-    
+
     artist_mbids_to_seed = []
     with open(data_path, "r", encoding="utf-8") as f:
         for line in f:
@@ -56,10 +60,10 @@ def seed_artist_jobs(connection: db.Connection, data_file: str = "data/artist_mb
             data = json.loads(line)
             artist_mbid = UUID(data["artist_mbid"])
             artist_mbids_to_seed.append(artist_mbid)
-    
+
     # Check which artists already exist to avoid redundant inserts
     existing_artists = artist_repo.list_existing_artist_mbids(artist_mbids_to_seed)
-    
+
     # Add only new artists and enqueue discovery jobs in one batch (one lock / limit check).
     # The repository handles duplicate open jobs internally.
     for artist_mbid in artist_mbids_to_seed:
@@ -86,6 +90,7 @@ def seed_artist_jobs(connection: db.Connection, data_file: str = "data/artist_mb
 
     connection.commit()
 
+
 def main() -> int:
     """Run the configured worker either once or as a long-lived loop."""
     args = parse_args()
@@ -93,10 +98,11 @@ def main() -> int:
     setup_logging(settings)
 
     with closing(db.connect_runtime(settings)) as connection:
-
         # TODO: We could potentially run multiple workers in parallel here, but for now we'll just run one.
-
-        seed_artist_jobs(connection)
+        if settings.seed_artists_from_jsonl:
+            seed_artist_jobs(connection)
+        else:
+            _logger.debug("main skipped jsonl seeding because it is disabled in settings")
 
         worker = CrawlWorker(connection, settings=settings)
         if args.once:

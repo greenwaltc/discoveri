@@ -14,7 +14,7 @@ from app.repositories import ArtistRepository, CrawlQueueRepository
 from app.types import DISCOVERY_JOB_TYPE
 
 
-def make_settings() -> Settings:
+def make_settings(*, seed_artists_from_jsonl: bool = False) -> Settings:
     return Settings(
         app_env="test",
         log_level="DEBUG",
@@ -38,6 +38,7 @@ def make_settings() -> Settings:
         db_user="tester",
         db_password="secret",
         db_sslmode="disable",
+        seed_artists_from_jsonl=seed_artists_from_jsonl,
     )
 
 
@@ -52,7 +53,7 @@ class AppMainTestCase(unittest.TestCase):
         import app.config as config
         config.get_settings.cache_clear()
         connection = MagicMock()
-        settings = make_settings()
+        settings = make_settings(seed_artists_from_jsonl=True)
         worker = MagicMock()
 
         with (
@@ -61,11 +62,12 @@ class AppMainTestCase(unittest.TestCase):
             patch("app.main.setup_logging"),
             patch("app.main.db.connect_runtime", return_value=connection),
             patch("app.main.CrawlWorker", return_value=worker),
-            patch("app.main.seed_artist_jobs"),
+            patch("app.main.seed_artist_jobs") as seed_mock,
         ):
             result = app_main.main()
 
         self.assertEqual(result, 0)
+        seed_mock.assert_called_once_with(connection)
         worker.run_once.assert_called_once_with()
         connection.close.assert_called_once_with()
 
@@ -73,7 +75,7 @@ class AppMainTestCase(unittest.TestCase):
         import app.config as config
         config.get_settings.cache_clear()
         connection = MagicMock()
-        settings = make_settings()
+        settings = make_settings(seed_artists_from_jsonl=True)
         worker = MagicMock()
 
         with (
@@ -82,11 +84,35 @@ class AppMainTestCase(unittest.TestCase):
             patch("app.main.setup_logging"),
             patch("app.main.db.connect_runtime", return_value=connection),
             patch("app.main.CrawlWorker", return_value=worker),
-            patch("app.main.seed_artist_jobs"),
+            patch("app.main.seed_artist_jobs") as seed_mock,
         ):
             result = app_main.main()
 
         self.assertEqual(result, 0)
+        seed_mock.assert_called_once_with(connection)
+        worker.run_forever.assert_called_once_with()
+        connection.close.assert_called_once_with()
+
+    def test_main_skips_seeding_when_disabled(self) -> None:
+        import app.config as config
+
+        config.get_settings.cache_clear()
+        connection = MagicMock()
+        settings = make_settings(seed_artists_from_jsonl=False)
+        worker = MagicMock()
+
+        with (
+            patch("sys.argv", ["main.py"]),
+            patch("app.main.get_settings", return_value=settings),
+            patch("app.main.setup_logging"),
+            patch("app.main.db.connect_runtime", return_value=connection),
+            patch("app.main.CrawlWorker", return_value=worker),
+            patch("app.main.seed_artist_jobs") as seed_mock,
+        ):
+            result = app_main.main()
+
+        self.assertEqual(result, 0)
+        seed_mock.assert_not_called()
         worker.run_forever.assert_called_once_with()
         connection.close.assert_called_once_with()
 
@@ -291,4 +317,3 @@ class SeedArtistJobsTestCase(unittest.TestCase):
             # Verify job was enqueued
             jobs = self.queue_repo.list_jobs_for_artist(artist_mbid)
             self.assertEqual(len(jobs), 1, f"Artist {i} should have exactly 1 job")
-
