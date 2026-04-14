@@ -51,6 +51,7 @@ class LoggingConfigTestCase(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             log_path = Path(tmp) / "app.log"
             settings = _make_settings(log_path)
+            settings = replace(settings, log_to_file=True)
             setup_logging(settings, force=True)
             log = logging.getLogger(f"{APP_LOGGER_NAME}.probe")
             log.info("first_run")
@@ -64,11 +65,23 @@ class LoggingConfigTestCase(unittest.TestCase):
             self.assertIn("second_run_only", text)
             self.assertNotIn("first_run", text)
 
+    def test_setup_logging_does_not_create_log_file_when_disabled(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            log_path = Path(tmp) / "app.log"
+            settings = _make_settings(log_path)
+            settings = replace(settings, log_to_file=False)
+            setup_logging(settings, force=True)
+            self.assertFalse(log_path.exists())
+
+            log = logging.getLogger(f"{APP_LOGGER_NAME}.probe")
+            log.info("stderr_only")
+            self.assertFalse(log_path.exists())
+
     def test_json_log_format_writes_json_lines(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             log_path = Path(tmp) / "json.log"
             base = _make_settings(log_path)
-            settings = replace(base, log_format="json")
+            settings = replace(base, log_format="json", log_to_file=True)
             setup_logging(settings, force=True)
             log = logging.getLogger(f"{APP_LOGGER_NAME}.jsonprobe")
             log.warning("hello_json")

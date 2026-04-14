@@ -76,6 +76,7 @@ class Settings:
     db_user: str
     db_password: str
     db_sslmode: str
+    log_to_file: bool = False
 
     @property
     def database_dsn(self) -> str:
@@ -112,6 +113,7 @@ def load_settings(env_file: str | Path | None = None) -> Settings:
         app_env=os.getenv("APP_ENV", "development"),
         log_level=os.getenv("LOG_LEVEL", "INFO"),
         log_file=Path(os.getenv("LOG_FILE", "logs/app.log")),
+        log_to_file=_as_bool(os.getenv("LOG_TO_FILE"), False),
         log_format=log_format,
         # database_backend=os.getenv("DATABASE_BACKEND", "sqlite_memory"),
         database_backend=os.getenv("DATABASE_BACKEND", "postgres"),

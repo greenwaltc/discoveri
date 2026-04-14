@@ -53,7 +53,6 @@ def setup_logging(settings: Settings, *, force: bool = False) -> None:
         return
 
     log_file = settings.log_file
-    log_file.parent.mkdir(parents=True, exist_ok=True)
 
     app_logger = logging.getLogger(APP_LOGGER_NAME)
     for handler in list(app_logger.handlers):
@@ -79,18 +78,19 @@ def setup_logging(settings: Settings, *, force: bool = False) -> None:
     stderr_handler.setLevel(app_logger.level)
     stderr_handler.setFormatter(formatter)
     stderr_handler.addFilter(worker_filter)
-
-    file_handler = logging.FileHandler(
-        log_file,
-        mode="w",
-        encoding="utf-8",
-    )
-    file_handler.setLevel(app_logger.level)
-    file_handler.setFormatter(formatter)
-    file_handler.addFilter(worker_filter)
-
     app_logger.addHandler(stderr_handler)
-    app_logger.addHandler(file_handler)
+
+    if settings.log_to_file:
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        file_handler = logging.FileHandler(
+            log_file,
+            mode="w",
+            encoding="utf-8",
+        )
+        file_handler.setLevel(app_logger.level)
+        file_handler.setFormatter(formatter)
+        file_handler.addFilter(worker_filter)
+        app_logger.addHandler(file_handler)
 
     _CONFIGURED = True
 
