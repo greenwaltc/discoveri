@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 import json
 from typing import Any
@@ -11,6 +11,13 @@ import psycopg
 from app import db
 from app.models import CrawlJobRecord
 from app.types import DISCOVERY_JOB_TYPE
+
+
+def _as_optional_text(value: str | None) -> str | None:
+    if value is None:
+        return None
+    normalized = value.strip()
+    return normalized or None
 
 
 class ArtistRepository:
@@ -25,8 +32,31 @@ class ArtistRepository:
         discovery_depth: int | None = None,
         crawl_status: str = "discovered",
         priority_score: float = 0.0,
+        artist_name: str | None = None,
+        artist_type: str | None = None,
+        artist_country: str | None = None,
+        artist_disambiguation: str | None = None,
+        metadata_source: str | None = None,
     ) -> None:
         """Insert or refresh a discovered artist row without lowering priority."""
+        normalized_artist_name = _as_optional_text(artist_name)
+        normalized_artist_type = _as_optional_text(artist_type)
+        normalized_artist_country = _as_optional_text(artist_country)
+        normalized_artist_disambiguation = _as_optional_text(artist_disambiguation)
+        normalized_metadata_source = _as_optional_text(metadata_source)
+        has_metadata_update = any(
+            [
+                normalized_artist_name,
+                normalized_artist_type,
+                normalized_artist_country,
+                normalized_artist_disambiguation,
+            ]
+        )
+        metadata_updated_at = datetime.now(UTC) if has_metadata_update else None
+        sqlite_metadata_updated_at = (
+            metadata_updated_at.isoformat() if metadata_updated_at is not None else None
+        )
+
         with db.open_cursor(self.connection) as cursor:
             if db.is_sqlite_connection(self.connection):
                 cursor.execute(
@@ -35,9 +65,15 @@ class ArtistRepository:
                         artist_mbid,
                         discovery_depth,
                         crawl_status,
-                        priority_score
+                        priority_score,
+                        artist_name,
+                        artist_type,
+                        artist_country,
+                        artist_disambiguation,
+                        metadata_source,
+                        metadata_updated_at
                     )
-                    VALUES (?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT (artist_mbid)
                     DO UPDATE SET
                         discovery_depth = CASE
@@ -49,6 +85,38 @@ class ArtistRepository:
                             artists.priority_score,
                             excluded.priority_score
                         ),
+                        artist_name = COALESCE(
+                            excluded.artist_name,
+                            artists.artist_name
+                        ),
+                        artist_type = COALESCE(
+                            excluded.artist_type,
+                            artists.artist_type
+                        ),
+                        artist_country = COALESCE(
+                            excluded.artist_country,
+                            artists.artist_country
+                        ),
+                        artist_disambiguation = COALESCE(
+                            excluded.artist_disambiguation,
+                            artists.artist_disambiguation
+                        ),
+                        metadata_source = CASE
+                            WHEN excluded.artist_name IS NOT NULL
+                              OR excluded.artist_type IS NOT NULL
+                              OR excluded.artist_country IS NOT NULL
+                              OR excluded.artist_disambiguation IS NOT NULL
+                            THEN COALESCE(excluded.metadata_source, artists.metadata_source)
+                            ELSE artists.metadata_source
+                        END,
+                        metadata_updated_at = CASE
+                            WHEN excluded.artist_name IS NOT NULL
+                              OR excluded.artist_type IS NOT NULL
+                              OR excluded.artist_country IS NOT NULL
+                              OR excluded.artist_disambiguation IS NOT NULL
+                            THEN excluded.metadata_updated_at
+                            ELSE artists.metadata_updated_at
+                        END,
                         updated_at = CURRENT_TIMESTAMP
                     """,
                     (
@@ -56,6 +124,12 @@ class ArtistRepository:
                         discovery_depth,
                         crawl_status,
                         priority_score,
+                        normalized_artist_name,
+                        normalized_artist_type,
+                        normalized_artist_country,
+                        normalized_artist_disambiguation,
+                        normalized_metadata_source,
+                        sqlite_metadata_updated_at,
                     ),
                 )
             else:
@@ -65,9 +139,15 @@ class ArtistRepository:
                         artist_mbid,
                         discovery_depth,
                         crawl_status,
-                        priority_score
+                        priority_score,
+                        artist_name,
+                        artist_type,
+                        artist_country,
+                        artist_disambiguation,
+                        metadata_source,
+                        metadata_updated_at
                     )
-                    VALUES (%s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                     ON CONFLICT (artist_mbid)
                     DO UPDATE SET
                         discovery_depth = CASE
@@ -79,6 +159,38 @@ class ArtistRepository:
                             artists.priority_score,
                             EXCLUDED.priority_score
                         ),
+                        artist_name = COALESCE(
+                            EXCLUDED.artist_name,
+                            artists.artist_name
+                        ),
+                        artist_type = COALESCE(
+                            EXCLUDED.artist_type,
+                            artists.artist_type
+                        ),
+                        artist_country = COALESCE(
+                            EXCLUDED.artist_country,
+                            artists.artist_country
+                        ),
+                        artist_disambiguation = COALESCE(
+                            EXCLUDED.artist_disambiguation,
+                            artists.artist_disambiguation
+                        ),
+                        metadata_source = CASE
+                            WHEN EXCLUDED.artist_name IS NOT NULL
+                              OR EXCLUDED.artist_type IS NOT NULL
+                              OR EXCLUDED.artist_country IS NOT NULL
+                              OR EXCLUDED.artist_disambiguation IS NOT NULL
+                            THEN COALESCE(EXCLUDED.metadata_source, artists.metadata_source)
+                            ELSE artists.metadata_source
+                        END,
+                        metadata_updated_at = CASE
+                            WHEN EXCLUDED.artist_name IS NOT NULL
+                              OR EXCLUDED.artist_type IS NOT NULL
+                              OR EXCLUDED.artist_country IS NOT NULL
+                              OR EXCLUDED.artist_disambiguation IS NOT NULL
+                            THEN EXCLUDED.metadata_updated_at
+                            ELSE artists.metadata_updated_at
+                        END,
                         updated_at = NOW()
                     """,
                     (
@@ -86,6 +198,12 @@ class ArtistRepository:
                         discovery_depth,
                         crawl_status,
                         priority_score,
+                        normalized_artist_name,
+                        normalized_artist_type,
+                        normalized_artist_country,
+                        normalized_artist_disambiguation,
+                        normalized_metadata_source,
+                        metadata_updated_at,
                     ),
                 )
 
@@ -96,14 +214,25 @@ class ArtistRepository:
         discovery_depth: int | None = None,
         crawl_status: str = "discovered",
         priority_score: float = 0.0,
+        artist_metadata_by_mbid: Mapping[UUID, dict[str, str | None]] | None = None,
     ) -> None:
         """Insert or refresh a batch of artist rows."""
         for artist_mbid in artist_mbids:
+            artist_metadata = (
+                artist_metadata_by_mbid.get(artist_mbid, {})
+                if artist_metadata_by_mbid is not None
+                else {}
+            )
             self.upsert_artist(
                 artist_mbid,
                 discovery_depth=discovery_depth,
                 crawl_status=crawl_status,
                 priority_score=priority_score,
+                artist_name=artist_metadata.get("artist_name"),
+                artist_type=artist_metadata.get("artist_type"),
+                artist_country=artist_metadata.get("artist_country"),
+                artist_disambiguation=artist_metadata.get("artist_disambiguation"),
+                metadata_source=artist_metadata.get("metadata_source"),
             )
 
     def list_existing_artist_mbids(self, artist_mbids: Sequence[UUID]) -> set[UUID]:

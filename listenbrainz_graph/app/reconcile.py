@@ -180,12 +180,22 @@ def reconcile_similar_artists_response(
             if UUID(str(neighbor["artist_mbid"])) not in existing_neighbor_mbids
         )
 
+        artist_metadata_by_mbid = {
+            UUID(str(neighbor["artist_mbid"])): {
+                "artist_name": str(neighbor["artist_name"]),
+                "metadata_source": "listenbrainz",
+            }
+            for neighbor in prepared_neighbors
+            if neighbor.get("artist_name")
+        }
+
         if fetch_run_id is None:
             fetch_run_id = fetch_run_repository.start_run(response.artist_mbid)
 
         artist_repository.upsert_artists(
             [UUID(str(neighbor["artist_mbid"])) for neighbor in prepared_neighbors],
             discovery_depth=discovered_neighbor_depth,
+            artist_metadata_by_mbid=artist_metadata_by_mbid,
         )
         edge_repository.upsert_edges(response.artist_mbid, prepared_neighbors)
         edge_repository.mark_edges_missing(

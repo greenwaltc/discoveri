@@ -284,8 +284,18 @@ class ReconciliationIntegrationTestCase(unittest.TestCase):
     ) -> None:
         response = make_response(
             neighbors=[
-                SimilarArtist(artist_mbid=NEIGHBOR_ONE_MBID, score=0.9, rank=1),
-                SimilarArtist(artist_mbid=NEIGHBOR_TWO_MBID, score=0.7, rank=2),
+                SimilarArtist(
+                    artist_mbid=NEIGHBOR_ONE_MBID,
+                    artist_name="Neighbor One",
+                    score=0.9,
+                    rank=1,
+                ),
+                SimilarArtist(
+                    artist_mbid=NEIGHBOR_TWO_MBID,
+                    artist_name="Neighbor Two",
+                    score=0.7,
+                    rank=2,
+                ),
             ]
         )
 
@@ -296,6 +306,7 @@ class ReconciliationIntegrationTestCase(unittest.TestCase):
         )
 
         source_artist = self.artist_repository.get_artist(SOURCE_ARTIST_MBID)
+        neighbor_one_artist = self.artist_repository.get_artist(NEIGHBOR_ONE_MBID)
         edges = self.edge_repository.list_edges_for_source(SOURCE_ARTIST_MBID)
 
         self.assertEqual(result.neighbor_count, 2)
@@ -305,6 +316,9 @@ class ReconciliationIntegrationTestCase(unittest.TestCase):
         self.assertEqual(source_artist["times_fetched"], 1)
         self.assertEqual(source_artist["times_changed"], 1)
         self.assertEqual(source_artist["discovery_depth"], 0)
+        self.assertEqual(neighbor_one_artist["artist_name"], "Neighbor One")
+        self.assertEqual(neighbor_one_artist["metadata_source"], "listenbrainz")
+        self.assertIsNotNone(neighbor_one_artist["metadata_updated_at"])
         self.assertEqual(edges[0]["similarity_rank"], 1)
         self.assertEqual(edges[1]["similarity_rank"], 2)
 

@@ -40,7 +40,8 @@ class PostgresRepositoryBranchTestCase(unittest.TestCase):
             repository.mark_fetch_succeeded(uuid4(), changed=True)
             repository.mark_fetch_failed(uuid4())
 
-        self.assertIn("VALUES (%s, %s, %s, %s)", cursor.execute.call_args_list[0].args[0])
+        self.assertIn("artist_name", cursor.execute.call_args_list[0].args[0])
+        self.assertIn("metadata_updated_at", cursor.execute.call_args_list[0].args[0])
         self.assertIn("artist_mbid IN (%s)", cursor.execute.call_args_list[1].args[0])
         self.assertIn("WHERE artist_mbid = %s", cursor.execute.call_args_list[2].args[0])
         self.assertIn("times_fetched = times_fetched + 1", cursor.execute.call_args_list[3].args[0])

@@ -268,6 +268,10 @@ class SeedArtistJobsTestCase(unittest.TestCase):
         self.assertEqual(artist["discovery_depth"], 0)
         self.assertEqual(artist["crawl_status"], "queued")
         self.assertEqual(artist["priority_score"], 1.0)
+        self.assertEqual(artist["artist_name"], "The Beatles")
+        self.assertEqual(artist["artist_country"], "GB")
+        self.assertEqual(artist["metadata_source"], "musicbrainz")
+        self.assertIsNotNone(artist["metadata_updated_at"])
         self.assertEqual(artist["times_fetched"], 0)
         self.assertEqual(artist["times_changed"], 0)
     

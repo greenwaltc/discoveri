@@ -57,6 +57,30 @@ class RepositoryIntegrationTestCase(unittest.TestCase):
 
         self.assertEqual(artist["discovery_depth"], 2)
 
+    def test_upsert_artist_merges_metadata_without_erasing_existing_values(self) -> None:
+        self.artist_repository.upsert_artist(
+            self.source_artist,
+            artist_name="Radiohead",
+            artist_country="GB",
+            metadata_source="musicbrainz",
+        )
+        self.artist_repository.upsert_artist(
+            self.source_artist,
+            artist_type="Group",
+            artist_disambiguation="English rock band",
+            metadata_source="listenbrainz",
+        )
+        self.connection.commit()
+
+        artist = self.artist_repository.get_artist(self.source_artist)
+
+        self.assertEqual(artist["artist_name"], "Radiohead")
+        self.assertEqual(artist["artist_type"], "Group")
+        self.assertEqual(artist["artist_country"], "GB")
+        self.assertEqual(artist["artist_disambiguation"], "English rock band")
+        self.assertEqual(artist["metadata_source"], "listenbrainz")
+        self.assertIsNotNone(artist["metadata_updated_at"])
+
     def test_list_existing_artist_mbids_returns_only_present_artists(self) -> None:
         self.artist_repository.upsert_artists([self.source_artist, self.neighbor_one])
         self.connection.commit()

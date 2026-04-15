@@ -15,7 +15,8 @@ from app.config import Settings, get_settings
 _logger = logging.getLogger(__name__)
 
 
-SCHEMA_PATH = Path(__file__).resolve().parents[1] / "sql" / "001_init.sql"
+MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "sql"
+SCHEMA_PATH = MIGRATIONS_DIR / "001_init.sql"
 
 
 def connect(settings: Settings | None = None) -> psycopg.Connection:
@@ -56,16 +57,16 @@ def connect_runtime(
 def create_in_memory_connection(
     schema_path: str | Path | None = None,
 ) -> sqlite3.Connection:
-    """Create an in-memory SQLite database initialized from the main schema file."""
+    """Create an in-memory SQLite database initialized from SQL migrations."""
     connection = sqlite3.connect(":memory:")
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
-    # Tests reuse the production bootstrap schema so persistence checks exercise
-    # the same tables and indexes, with only a thin SQL-compatibility shim.
-    apply_sql_file_to_connection(
-        connection,
-        str(schema_path or SCHEMA_PATH),
-    )
+    # Tests reuse production migrations so persistence checks exercise the same
+    # tables and indexes, with only a thin SQL-compatibility shim.
+    if schema_path is None:
+        apply_sql_migrations_to_connection(connection)
+    else:
+        apply_sql_file_to_connection(connection, str(schema_path))
     return connection
 
 
@@ -124,6 +125,22 @@ def apply_sql_file(path: str, settings: Settings | None = None) -> None:
                 cursor.execute(sql)
 
 
+def list_migration_paths(migrations_dir: str | Path | None = None) -> list[Path]:
+    """Return SQL migration files sorted by filename."""
+    sql_dir = Path(migrations_dir) if migrations_dir is not None else MIGRATIONS_DIR
+    return sorted(sql_dir.glob("[0-9][0-9][0-9]_*.sql"))
+
+
+def apply_sql_migrations(
+    settings: Settings | None = None,
+    *,
+    migrations_dir: str | Path | None = None,
+) -> None:
+    """Apply all SQL migration files to the configured PostgreSQL database."""
+    for migration_path in list_migration_paths(migrations_dir):
+        apply_sql_file(str(migration_path), settings=settings)
+
+
 def apply_sql_file_to_connection(
     connection: psycopg.Connection | sqlite3.Connection,
     path: str,
@@ -140,6 +157,16 @@ def apply_sql_file_to_connection(
     with transaction(connection):
         with open_cursor(connection) as cursor:
             cursor.execute(sql)
+
+
+def apply_sql_migrations_to_connection(
+    connection: psycopg.Connection | sqlite3.Connection,
+    *,
+    migrations_dir: str | Path | None = None,
+) -> None:
+    """Apply all SQL migration files to an existing PostgreSQL or SQLite connection."""
+    for migration_path in list_migration_paths(migrations_dir):
+        apply_sql_file_to_connection(connection, str(migration_path))
 
 
 def is_sqlite_connection(
@@ -164,6 +191,7 @@ def translate_postgres_sql_to_sqlite(sql: str) -> str:
     translated = translated.replace("DOUBLE PRECISION", "REAL")
     translated = translated.replace("UUID", "TEXT")
     translated = translated.replace("BOOLEAN", "INTEGER")
+    translated = translated.replace("ADD COLUMN IF NOT EXISTS", "ADD COLUMN")
     translated = translated.replace("JSONB", "TEXT")
     translated = translated.replace("NOW()", "CURRENT_TIMESTAMP")
     translated = translated.replace("'{}'::TEXT", "'{}'")

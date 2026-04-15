@@ -156,6 +156,10 @@ class DatabaseHelpersTestCase(unittest.TestCase):
                 """
             )
             table_names = {row["name"] for row in cursor.fetchall()}
+            artist_columns = {
+                row["name"]
+                for row in connection.execute("PRAGMA table_info(artists)").fetchall()
+            }
         finally:
             connection.close()
 
@@ -167,6 +171,22 @@ class DatabaseHelpersTestCase(unittest.TestCase):
                 "crawl_queue",
             }.issubset(table_names)
         )
+        self.assertTrue(
+            {
+                "artist_name",
+                "artist_type",
+                "artist_country",
+                "artist_disambiguation",
+                "metadata_source",
+                "metadata_updated_at",
+            }.issubset(artist_columns)
+        )
+
+    def test_list_migration_paths_includes_artist_metadata_migration(self) -> None:
+        migrations = [path.name for path in db.list_migration_paths()]
+
+        self.assertIn("001_init.sql", migrations)
+        self.assertIn("002_artist_metadata.sql", migrations)
 
     def test_apply_sql_file_to_sqlite_connection_uses_translated_schema(self) -> None:
         connection = sqlite3.connect(":memory:")
