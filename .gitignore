@@ -1,4 +1,38 @@
-# listenbrainz/listenbrainz-server/**
-venv
+# Byte-compiled / caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*service-account*.json
+discoveri-*-*.json
+
+# Coverage / test caches
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Database exports (large, regenerable)
+pg_exports/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
 flutter_application_1
-.venv

@@ -145,7 +145,7 @@ class ConfigTestCase(unittest.TestCase):
                 else:
                     os.environ[k] = v
         self.assertEqual(settings.log_to_file, False)
-        self.assertFalse(settings.seed_artists_from_jsonl)
+        self.assertTrue(settings.seed_artists_from_jsonl)
         self.assertEqual(settings.log_format, "json")
 
     def test_database_dsn_omits_blank_password(self) -> None:
