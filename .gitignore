@@ -1,4 +1,26 @@
-# listenbrainz/listenbrainz-server/**
-venv
-flutter_application_1
-.venv
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.coverage
+.coverage.*
+htmlcov/
+.ipynb_checkpoints/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*service-account*.json
+discoveri/discoveri-*.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Data / exports
+pg_exports/
+
+# Local clones (managed by listenbrainz/Taskfile.yml)
+listenbrainz/listenbrainz-server/
