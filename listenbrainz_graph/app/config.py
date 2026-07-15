@@ -117,7 +117,7 @@ def load_settings(env_file: str | Path | None = None) -> Settings:
         log_to_file=_as_bool(os.getenv("LOG_TO_FILE"), False),
         seed_artists_from_jsonl=_as_bool(
             os.getenv("SEED_ARTISTS_FROM_JSONL"),
-            False,
+            True,
         ),
         log_format=log_format,
         # database_backend=os.getenv("DATABASE_BACKEND", "sqlite_memory"),

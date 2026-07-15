@@ -1,292 +1,145 @@
 # ListenBrainz Graph
 
-This repository contains a local crawler prototype for reconstructing and maintaining a local approximation of the ListenBrainz artist similarity graph.
+A long-lived, scheduler-driven crawler that reconstructs and maintains a local approximation of the ListenBrainz artist similarity graph.
 
-The codebase is still in the early phases. Right now the repo focuses on:
+Rather than a one-time BFS scrape, the crawler treats the local PostgreSQL graph as the current best-known state and continuously samples the ListenBrainz API to explore unseen regions and refresh stale ones. The design is persistence-first and restart-safe: every job, fetch, and edge transition is durable, so the worker can be killed and resumed at any point.
 
-- a minimal ListenBrainz similar-artists API client
-- a minimal MusicBrainz artist MBID lookup script
-- a PostgreSQL-first schema and repository layer
-- an in-memory SQLite compatibility layer for offline persistence tests
-- queue claiming, reconciliation, and a single-worker crawl loop
-- one-shot fetch and verification scripts for development
+## What's implemented
 
-This README is a living document and should evolve as the crawler grows.
+- **API client** ([app/api.py](app/api.py)) — ListenBrainz similar-artists client with retries, synchronous rate limiting, timeouts, and response normalization.
+- **Graph store** ([sql/](sql/), [app/repositories.py](app/repositories.py)) — PostgreSQL-first schema for artists, similarity edges, crawl queue, and fetch history, with a centralized repository layer. An in-memory SQLite compatibility layer lets tests and local development run without a PostgreSQL server.
+- **Reconciliation** ([app/reconcile.py](app/reconcile.py)) — classifies fetched neighbors against active local edges (new / unchanged / changed / missing), upserts artists and edges, soft-retires missing edges only after repeated misses, and enqueues newly discovered artists.
+- **Queue + worker** ([app/worker.py](app/worker.py)) — atomic job claiming (`FOR UPDATE SKIP LOCKED` on PostgreSQL), stale-claim recovery, a single-worker loop that processes exploration and refresh jobs, and refresh scheduling via `run_after`.
+- **Seeding** ([app/main.py](app/main.py)) — on startup, seeds artists from a JSONL MBID file (default `data/artist_mbids.jsonl`) and batches exploration jobs onto the crawl queue.
+- **Logging + metrics** ([app/logging_config.py](app/logging_config.py), [app/metrics.py](app/metrics.py)) — structured JSON logging to stderr and optionally a per-run log file, in-process runtime counters with periodic snapshots, and SQL-backed KPI inspection with daily rollups via [scripts/inspect_metrics.py](scripts/inspect_metrics.py).
+- **Helper scripts** ([scripts/](scripts/)) — MusicBrainz artist MBID search, incremental seed-name-to-MBID mapping, and one-shot fetch/verification tools.
 
-## Current Status
-
-The best progress snapshot lives in [Roadmap_progress.md](/Users/cameron/projects/discoveri/listenbrainz_graph/Roadmap_progress.md).
-
-The source roadmap and implementation intent live in [Roadmap.md](/Users/cameron/projects/discoveri/listenbrainz_graph/Roadmap.md).
+Detailed design intent lives in [Roadmap.md](Roadmap.md); the current progress snapshot lives in [Roadmap_progress.md](Roadmap_progress.md). Still ahead: richer scheduler heuristics, Prometheus/OpenTelemetry export ([Phase 10 Part B](Roadmap_Phase10_implementation_plan.md)), systemd service management, and tuning/concurrency.
 
 ## Requirements
 
-- Python 3.14-compatible environment
-- local virtualenv at `.venv`
-- `task` CLI installed if you want to use the Taskfile
+- Python 3.14-compatible environment with a local virtualenv at `.venv`
+- PostgreSQL (for real crawling; tests and local development can use in-memory SQLite)
+- [Task](https://taskfile.dev/) CLI (optional, but the commands below assume it)
 
-Python dependencies are listed in [requirements.txt](/Users/cameron/projects/discoveri/listenbrainz_graph/requirements.txt).
+Python dependencies are pinned in [requirements.txt](requirements.txt).
 
 ## Setup
 
-Create a virtualenv if needed:
-
 ```bash
 python3 -m venv .venv
+task install          # or: ./.venv/bin/pip install -r requirements.txt
 ```
 
-Install dependencies:
+Copy the environment template and adjust values:
 
 ```bash
-task install
+cp .env.example .env
 ```
 
-If you do not use `task`, the equivalent command is:
+For PostgreSQL, create the database and apply the schema files in order:
 
 ```bash
-./.venv/bin/pip install -r requirements.txt
+psql -d discoveri_listenbrainz_graph -f sql/001_init.sql
+psql -d discoveri_listenbrainz_graph -f sql/002_artist_metadata.sql
 ```
 
-## Taskfile Commands
-
-List available tasks:
+## Running the crawler
 
 ```bash
-task
+task run-worker        # run the worker loop continuously
+task run-worker-once   # claim and process at most one due job, then exit
 ```
 
-Run syntax checks and tests:
+Each worker iteration claims one due queue job atomically, records a fetch-run start, fetches similar artists from ListenBrainz, reconciles the response into artists/edges/fetch history, enqueues newly discovered artists, marks the job `completed` or `failed`, and schedules a future `refresh` job for successfully fetched artists.
 
-```bash
-task verify
-```
+On startup the worker also seeds exploration jobs from `data/artist_mbids.jsonl` (disable with `SEED_ARTISTS_FROM_JSONL=false`).
 
-Run syntax checks, tests, and coverage in one pass:
-
-```bash
-task verify-all
-```
-
-Run tests only:
-
-```bash
-task test
-```
-
-Syntax-check the Python modules:
-
-```bash
-task compile
-```
-
-Run a coverage report:
-
-```bash
-task coverage
-```
-
-Write HTML coverage output to `htmlcov/`:
-
-```bash
-task coverage-html
-```
-
-Profile the test suite and print cumulative hot spots:
-
-```bash
-task profile-test
-```
-
-Save a profiler snapshot to `logs/test-suite.prof`:
-
-```bash
-task profile-test-file
-```
-
-Run the main worker loop:
-
-```bash
-task run-worker
-```
-
-Process at most one due crawl job and exit:
-
-```bash
-task run-worker-once
-```
-
-## MusicBrainz Artist Lookup
+## Seeding and development scripts
 
 Search MusicBrainz for artist MBIDs by name substring:
 
 ```bash
 task search-artist -- radiohead
+# Radiohead    a74b1b7f-71a5-4011-9441-d0b5e4122711    (score=100 | type=Group | country=GB)
 ```
 
-Example output:
-
-```text
-Radiohead    a74b1b7f-71a5-4011-9441-d0b5e4122711    (score=100 | type=Group | country=GB)
-```
-
-This is useful for finding seed artist MBIDs before hitting the ListenBrainz similar-artists endpoint.
-
-Incrementally map a JSON seed list to `data/artist_mbids.jsonl`:
+Incrementally map a seed list of artist names (`data/artist_seed_list_name_only.json`) to MBIDs in `data/artist_mbids.jsonl`. The script skips already-mapped names, rate-limits MusicBrainz requests, and appends results immediately so reruns resume from partial progress:
 
 ```bash
 task map-artist-seeds
 ```
 
-The seed-mapping script now:
-
-- reads artist names from `data/artist_seed_list_name_only.json`
-- checks `data/artist_mbids.jsonl` first for an exact existing `artist_name`
-- skips artists that are already present in the JSONL output
-- queries MusicBrainz one artist at a time
-- rate-limits requests by default to avoid hammering the API
-- appends each new result immediately so reruns resume from partial progress
-
-## ListenBrainz One-Shot Fetch
-
-Fetch similar artists for one artist MBID:
+Fetch similar artists once for a single MBID (live ListenBrainz endpoint, 25-neighbor default cap):
 
 ```bash
 task fetch-once -- a74b1b7f-71a5-4011-9441-d0b5e4122711
-```
-
-The one-shot fetch currently:
-
-- uses the live ListenBrainz dataset-hoster endpoint
-- defaults to the production-style algorithm currently recommended by ListenBrainz staff
-- limits output to 25 neighbors by default
-
-Override the neighbor cap if needed:
-
-```bash
 task fetch-once -- --max-neighbors 10 a74b1b7f-71a5-4011-9441-d0b5e4122711
 ```
 
-## In-Memory Persistence Verification
-
-Fetch once, persist the source artist and edges into the in-memory database, and read them back:
+Fetch once and verify a full persistence round trip against the in-memory database (prints fetched neighbors, stored rows, and counts as JSON; never writes to PostgreSQL):
 
 ```bash
 task fetch-once-verify -- a74b1b7f-71a5-4011-9441-d0b5e4122711
 ```
 
-This prints a JSON document that includes:
+## Observability
 
-- the fetched neighbor rows
-- the stored source artist row
-- the stored similarity edges
-- the stored fetch-run record
-- simple counts from the in-memory database
+Logs are structured JSON by default (set `LOG_FORMAT=text` for human-readable lines) and always go to stderr. With `LOG_TO_FILE=true`, each process run also writes a fresh (truncated-on-start) log file at `LOG_FILE` (default `logs/app.log`). The worker emits a cumulative counter snapshot at most once per minute.
 
-This path is meant for development verification. It does not write to PostgreSQL.
-
-## Worker Loop
-
-The application now includes a single-worker crawl loop driven by the `crawl_queue` table.
-
-Run one iteration:
+Inspect SQL-backed KPIs (totals, queue depth by status, per-day fetch outcomes, and other daily rollups):
 
 ```bash
-task run-worker-once
+./.venv/bin/python scripts/inspect_metrics.py          # human-readable
+./.venv/bin/python scripts/inspect_metrics.py --json   # for tooling
 ```
-
-Run continuously:
-
-```bash
-task run-worker
-```
-
-The worker currently:
-
-- claims one due queue job atomically
-- marks it `claimed`
-- records a fetch-run start
-- fetches similar artists from ListenBrainz
-- reconciles the response into artists, edges, fetch history, and newly discovered exploration jobs
-- marks the processed queue job `completed` or `failed`
-- schedules a future `refresh` job for successfully fetched source artists
-
-For local development, the default database backend is an in-memory SQLite database. For later deployment, set `DATABASE_BACKEND=postgres`.
 
 ## Configuration
 
-The app reads settings from environment variables and optionally from `.env`.
+Settings are read from environment variables, optionally populated from a repo-root `.env` file (real environment variables take precedence). See [.env.example](.env.example) for the full annotated list and [app/config.py](app/config.py) for defaults. Highlights:
 
-Current supported settings include:
-
-- `DATABASE_BACKEND`
-- `LISTENBRAINZ_BASE_URL`
-- `REQUEST_TIMEOUT_SECONDS`
-- `REQUEST_MAX_RETRIES`
-- `REQUEST_BACKOFF_SECONDS`
-- `REQUEST_MIN_INTERVAL_SECONDS`
-- `QUEUE_CLAIM_TIMEOUT_SECONDS`
-- `REFRESH_INTERVAL_SECONDS`
-- `REFRESH_JOB_PRIORITY`
-- `DB_HOST`
-- `DB_PORT`
-- `DB_NAME`
-- `DB_USER`
-- `DB_PASSWORD`
-- `DB_SSLMODE`
-- `WORKER_ID`
-- `POLL_INTERVAL_SECONDS`
-
-Defaults are defined in [app/config.py](/Users/cameron/projects/discoveri/listenbrainz_graph/app/config.py).
+| Variable | Purpose |
+|---|---|
+| `DATABASE_BACKEND` | `postgres` (default) or `sqlite_memory` for offline development |
+| `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASSWORD` / `DB_SSLMODE` | PostgreSQL connection |
+| `LISTENBRAINZ_BASE_URL` | ListenBrainz labs API base URL |
+| `REQUEST_TIMEOUT_SECONDS` / `REQUEST_MAX_RETRIES` / `REQUEST_BACKOFF_SECONDS` / `REQUEST_MIN_INTERVAL_SECONDS` | HTTP client behavior and rate limiting |
+| `WORKER_ID` / `POLL_INTERVAL_SECONDS` / `QUEUE_CLAIM_TIMEOUT_SECONDS` | Worker identity and loop timing |
+| `REFRESH_INTERVAL_SECONDS` / `REFRESH_JOB_PRIORITY` | Refresh scheduling (default refresh interval: 7 days) |
+| `CRAWL_QUEUE_PENDING_LIMIT` | Cap on pending exploration jobs to guard against frontier explosion |
+| `SEED_ARTISTS_FROM_JSONL` | Toggle startup seeding from `data/artist_mbids.jsonl` |
+| `LOG_LEVEL` / `LOG_FORMAT` / `LOG_TO_FILE` / `LOG_FILE` | Logging behavior |
 
 ## Testing
 
-The test suite is fully offline and does not require a running PostgreSQL instance.
-
-It covers:
-
-- the ListenBrainz API client normalization path
-- the MusicBrainz search helper
-- DB helper functions
-- repository persistence behavior against the in-memory database
-- reconciliation logic
-- queue claiming and terminal queue state transitions
-- the one-shot fetch verification flow
-- the single-worker loop and main entrypoint
-
-Run the full suite with:
+The test suite is fully offline: it runs against a real in-memory SQLite database initialized from the SQL schema through a narrow compatibility layer, so no PostgreSQL server is needed. Coverage spans the API client, MusicBrainz helpers, DB layer, repositories, reconciliation, queue claiming, the worker loop, seeding, logging, and metrics.
 
 ```bash
-task test
+task test           # full suite, verbose
+task verify         # syntax checks + tests
+task verify-all     # syntax checks + tests + coverage report
+task coverage       # line-by-line coverage
+task coverage-html  # HTML coverage report in htmlcov/
+task profile-test   # cProfile hot spots for the suite
 ```
 
-For line-by-line coverage:
+Run `task` with no arguments to list all available tasks.
 
-```bash
-task coverage
-```
-
-For a quick performance profile of the test suite:
-
-```bash
-task profile-test
-```
-
-## Project Layout
+## Project layout
 
 ```text
 listenbrainz_graph/
-  app/
-  scripts/
-  sql/
-  tests/
-  Taskfile.yml
-  Roadmap.md
-  Roadmap_progress.md
-  README.md
+  app/          crawler application code (config, db, api, reconcile, worker, metrics, ...)
+  scripts/      operational and development CLI scripts
+  sql/          PostgreSQL schema and migrations (apply in numeric order)
+  tests/        offline unit and integration tests
+  data/         seed artist names and mapped MBIDs
+  logs/         per-run log files (when LOG_TO_FILE=true)
+  Taskfile.yml  task runner commands
+  Roadmap.md    design intent and phase plan
 ```
 
 ## Notes
 
-- Production persistence is still PostgreSQL-first.
-- The SQLite support exists so local development and tests can run without a PostgreSQL server.
-- The worker loop is implemented, but broader scheduler heuristics, metrics, seeding utilities, and service management are still ahead.
+- Production persistence is PostgreSQL-first; SQLite support exists solely so local development and tests run without a server.
+- This is deliberately a single-node, single-worker design for now. The queue schema already supports `FOR UPDATE SKIP LOCKED`, leaving room for multi-worker support later.
