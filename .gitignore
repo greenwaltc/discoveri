@@ -1,19 +1,39 @@
-# Python
+# Byte-compiled / caches
 __pycache__/
 *.py[cod]
+*$py.class
+
+# Virtual environments
 .venv/
 venv/
+ENV/
+env/
+
+# Coverage files
 .coverage
 .coverage.*
 htmlcov/
 .ipynb_checkpoints/
 
-# Environment and secrets
+# Environment files and secrets
 .env
 .env.*
 !.env.example
 *service-account*.json
 discoveri/discoveri-*.json
+discoveri-*-*.json
+
+# Coverage / test caches
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Database exports (large, regenerable)
+pg_exports/
 
 # OS / editor
 .DS_Store
@@ -24,3 +44,9 @@ pg_exports/
 
 # Local clones (managed by listenbrainz/Taskfile.yml)
 listenbrainz/listenbrainz-server/
+
+*.swp
+*.swo
+*~
+
+flutter_application_1
