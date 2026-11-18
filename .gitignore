@@ -1,52 +1,55 @@
-# Byte-compiled / caches
-__pycache__/
-*.py[cod]
-*$py.class
-
-# Virtual environments
-.venv/
-venv/
-ENV/
-env/
-
-# Coverage files
-.coverage
-.coverage.*
-htmlcov/
-.ipynb_checkpoints/
-
-# Environment files and secrets
+# Local configuration and credentials
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 *service-account*.json
-discoveri/discoveri-*.json
-discoveri-*-*.json
 
-# Coverage / test caches
-.coverage
-.coverage.*
-htmlcov/
-coverage.xml
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# Database exports (large, regenerable)
-pg_exports/
-
-# OS / editor
+# Operating system and editor files
 .DS_Store
-Thumbs.db
-
-# Data / exports
-pg_exports/
-
-# Local clones (managed by listenbrainz/Taskfile.yml)
-listenbrainz/listenbrainz-server/
-
 *.swp
 *.swo
 *~
+.idea/
 
-flutter_application_1
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+coverage/
+**/android/.gradle/
+**/android/local.properties
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/ephemeral/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+*.jks
+*.keystore
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Generated data and local runtime state
+.local/
+.cache/
+data/downloads/
+data/staging/
+data/exports/
+test-results/
+
+# Local Pulumi state and CLI credentials
+.pulumi/
+Pulumi.*.local.yaml
+
+# Commit application lockfiles and small test fixtures.

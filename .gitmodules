@@ -1,3 +1,0 @@
-[submodule "musicbrainz-docker"]
-	path = musicbrainz-docker
-	url = git@github.com:metabrainz/musicbrainz-docker.git

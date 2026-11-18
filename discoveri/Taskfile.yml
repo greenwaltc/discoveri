@@ -1,8 +1,0 @@
-version: '3'
-
-tasks:
-  import-mbdumps:
-    desc: Import MusicBrainz dumps
-    cmds:
-      - mkdir -p ./mbdumps/tmp
-      - ../musicbrainz-server/admin/InitDb.pl --createdb --import ./mbdumps/20260401-002235/mbdump*.tar.bz2 --tmp-dir ./mbdumps/tmp --echo
