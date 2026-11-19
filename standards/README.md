@@ -10,7 +10,7 @@ Start with the [project plan](../project_plan/README.md) for what Discoveri prom
 | SQL schema, permissions, migrations or generation lifecycle | [Catalog](components/catalog.md) | [Catalog database](../project_plan/catalog.md) |
 | RPC, JSON, normalization, ranking or indexes | [Search](components/search.md) | [Search and RPC](../project_plan/search.md) |
 | Python CLI, MusicBrainz dumps or ETL | [Snapshot worker](components/worker.md) | [Snapshot importer](../project_plan/snapshot-worker.md) |
-| Make, shell, Docker, Colima, kind or Supabase CLI | [Local development and images](platform/local-and-images.md) | [Local development](../project_plan/local-development.md) |
+| Taskfile, shell, Docker, Colima, kind or Supabase CLI | [Local development and images](platform/local-and-images.md) | [Local development](../project_plan/local-development.md) |
 | Pulumi, Google Cloud, identity, cost or managed Supabase | [Cloud infrastructure](platform/cloud.md) | [Cloud infrastructure](../project_plan/cloud-infrastructure.md) |
 | YAML, Kubernetes workloads, Kustomize or Argo CD | [Deployment manifests](platform/manifests.md) | [Build and delivery](../project_plan/delivery.md) |
 | GitHub Actions, GHCR, promotion or mobile distribution | [Build and release](platform/release.md) | [Build and delivery](../project_plan/delivery.md) |

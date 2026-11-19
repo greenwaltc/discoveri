@@ -1,0 +1,33 @@
+version: '3'
+
+tasks:
+  client:setup:
+    desc: Resolve Flutter client dependencies
+    dir: apps/client
+    cmds:
+      - flutter pub get
+
+  client:run:web:
+    desc: Run the Flutter client in Chrome with hot reload
+    dir: apps/client
+    cmds:
+      - flutter run -d chrome
+
+  client:format:
+    desc: Format Flutter client Dart sources and tests
+    dir: apps/client
+    cmds:
+      - dart format lib test integration_test
+
+  client:check:
+    desc: Check Dart formatting and run Flutter static analysis
+    dir: apps/client
+    cmds:
+      - dart format --output=none --set-exit-if-changed lib test integration_test
+      - flutter analyze
+
+  client:build:web:
+    desc: Build the Flutter web client for release
+    dir: apps/client
+    cmds:
+      - flutter build web --release

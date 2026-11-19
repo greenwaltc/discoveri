@@ -4,7 +4,7 @@
 
 ## Workspace
 
-The project plan, development standards, and monorepo scaffold are present. The application directories contain placeholders. The Flutter client, search RPC, catalog migrations, importer, and deployment workflows are planned.
+The project plan, development standards, and monorepo scaffold are present. The empty Flutter client targets Android, iOS, and web and pins Flutter 3.50.0 with Dart 3.14.0. The root Taskfile covers client dependency setup, formatting, analysis, Chrome development, and web builds. The search RPC, catalog migrations, importer, and deployment workflows are planned. [Client setup](../apps/client/README.md)
 
 ## Suggested first milestone
 
@@ -12,8 +12,8 @@ Make one search work end to end on a laptop. Define deterministic request and re
 
 ## Verification and open choices
 
-- The initial scaffold was checked for Git-visible placeholders. Runtime verification begins with the first working slice.
-- Choose toolchain versions when implementing each component. Tune SQL plans, ranking weights, import batch sizes, and resource requests using representative measurements.
+- The Flutter starter passed analysis and a web build in a temporary copy using Flutter 3.47.9 and Dart 3.13.7. Use the pinned SDK to resolve dependencies, generate the lockfile, and repeat verification.
+- Choose the remaining toolchain versions during implementation. Tune SQL plans, ranking weights, import batch sizes, and resource requests using representative measurements.
 - Pick the managed Supabase region after checking availability and measuring latency. The initial GKE region is `us-central1`. [Cloud plan](../project_plan/cloud-infrastructure.md)
 
 ## Updating this handoff

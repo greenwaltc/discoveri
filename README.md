@@ -4,6 +4,8 @@ Start with the [project plan overview](project_plan/README.md) for the architect
 
 Use the [project context](project_context/README.md) to see current progress and why significant architecture and implementation choices were made. [Agent instructions](AGENTS.md) give Codex chats the same starting point.
 
+Run `task --list` from the repository root to see available development commands. The current commands cover the Flutter client. [Client setup](apps/client/README.md)
+
 | Directory | What belongs there |
 |---|---|
 | `apps/client/` | Flutter UI, Supabase adapter, platform runners, and client tests |

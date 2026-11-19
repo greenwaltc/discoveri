@@ -28,7 +28,7 @@ flowchart LR
 | [Search and RPC](search.md) | `supabase/migrations/`, `contracts/search/` | Versioned public search function and candidate index builder |
 | [Catalog database](catalog.md) | `supabase/migrations/`, `supabase/tests/` | Generation-scoped writes, validation, publication and rollback |
 | [Snapshot importer](snapshot-worker.md) | `services/catalog-worker/` | One Python CLI and container for initial and scheduled imports |
-| [Local development](local-development.md) | `Makefile`, `scripts/`, `infrastructure/local/`, `supabase/config.toml` | Shared development and verification commands |
+| [Local development](local-development.md) | `Taskfile.yml`, `scripts/`, `infrastructure/local/`, `supabase/config.toml` | Shared development and verification commands |
 | [Cloud infrastructure](cloud-infrastructure.md) | `infrastructure/gcp/` | GKE cluster, workload identities and environment configuration |
 | [Build and delivery](delivery.md) | `.github/workflows/`, `deploy/kubernetes/`, `deploy/argocd/` | Docker images, migrations, manifests and mobile releases |
 | [Acceptance and benchmarks](acceptance.md) | `tests/fixtures/`, `tests/integration/`, `tests/performance/` | Repeatable fixtures, expected matches, and measured release evidence |
