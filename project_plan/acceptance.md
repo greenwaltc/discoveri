@@ -1,0 +1,27 @@
+# Acceptance and benchmarks
+
+Keep a small, deterministic fixture for correctness and a larger representative catalog for performance. The acceptance suite exercises public contracts, so Flutter, SQL and ETL can each be tested against the same examples.
+
+| Fixture or scenario | Observable result |
+|---|---|
+| A track appearing on two editions and a distinct live recording | One result per recording MBID. Both performances remain searchable. |
+| An album, an EP and a single with similar names | The album and EP appear in Albums. The single's recording can appear in Songs. |
+| An alias, accented name, non-Latin title and collaboration | Relevant entities can be found by their indexed forms. Display preserves original text and credits. |
+| An exact title, a short prefix and a longer typo | Exact matches lead within their group. Short queries use prefix/exact matching. The expected typo match appears for an eligible token. |
+| A second snapshot and an interrupted import | Readers see a complete generation. Failed candidates stay private. Successful publication reflects removals and renamed credits. |
+| Anonymous and signed-in clients | Both can search through the RPC. Attempts to access staging, inactive generations or ingestion writes fail. |
+
+Store source snippets in `tests/fixtures/musicbrainz/`, public request/response examples in `contracts/search/` and cross-component tests in `tests/integration/`. Keep a versioned list of queries with expected MBIDs, group membership and ordering expectations. Include ambiguous titles, empty results, length boundaries, and the default and maximum result limits.
+
+## Performance decision
+
+Measure elapsed time from client dispatch to receipt of the RPC response, including the network and excluding the 200 ms debounce. Replay the same mix of queries with **20 concurrent simulated users** against the representative catalog in two conditions: normal operation and an active import, including index construction and publication.
+
+| Report for each run | Acceptance |
+|---|---|
+| Client location, dataset size, database tier, run duration, request rate, successful request count and error rate | Enough context to reproduce the result and spot failures hidden by latency statistics |
+| p95 round-trip latency (95% of responses complete within this time) | **Under 300 ms** in each condition, with **200 ms preferred** |
+| Expected hits returned per group and exact-match ordering | Review regressions against the checked-in relevance cases |
+| Peak disk, worker runtime and resource use | Use observations to estimate the cost of a larger catalog |
+
+Run routine correctness tests on fixtures in CI. Run the load test from a stated client location against staging and capture import timing with the results. Expand the catalog after reviewing relevance, latency and capacity together. If the targets are missed, inspect query plans, field weights and contention, then rerun the same workload before deciding whether to add a separate search engine.

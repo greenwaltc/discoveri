@@ -1,0 +1,21 @@
+# Discoveri
+
+Start with the [project plan overview](project_plan/README.md) for the architecture, component guides, and build order.
+
+Use the [project context](project_context/README.md) to see current progress and why significant architecture and implementation choices were made. [Agent instructions](AGENTS.md) give Codex chats the same starting point.
+
+| Directory | What belongs there |
+|---|---|
+| `apps/client/` | Flutter UI, Supabase adapter, platform runners, and client tests |
+| `services/catalog-worker/` | Python MusicBrainz snapshot importer and its tests |
+| `supabase/` | Catalog and search migrations, local database configuration, and database tests |
+| `contracts/search/` | Public search request and response schemas and examples |
+| `infrastructure/` | Local tooling configuration and Pulumi infrastructure on GCP |
+| `deploy/` | Shared Kubernetes manifests, environment overlays, and Argo CD configuration |
+| `.github/workflows/` | CI, image publication, environment promotion, and mobile releases |
+| `scripts/` | Developer, CI, and import commands |
+| `tests/` | Shared MusicBrainz fixtures, integration tests, and benchmarks |
+| `project_context/` | Current status and decision history |
+| `docs/runbooks/` | Operational runbooks |
+
+The scaffold uses `.gitkeep` files so empty directories can be tracked in Git. See the [development standards](standards/README.md) as you start adding code.

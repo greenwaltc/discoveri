@@ -1,0 +1,26 @@
+# Build and delivery
+
+GitHub Actions runs checks and builds artifacts. GHCR (GitHub Container Registry) stores the web and worker images. Kustomize describes the differences between environments, and Argo CD watches Git and applies the desired configuration to Kubernetes.
+
+```mermaid
+flowchart TD
+    PR["Pull request"] --> CI["Tests and fixture import in kind"]
+    CI --> Merge["Merge passing change"]
+    Merge --> Images["Publish immutable images to GHCR"]
+    Images --> Staging["Update staging overlay"]
+    Staging --> Sync["Argo CD deploys migrations and workloads"]
+    Sync --> Check["Staging smoke test"]
+    Check -->|approved promotion| Prod["Promote same digests to production"]
+    Merge --> Mobile["Build signed Flutter apps"]
+    Mobile --> Testers["TestFlight and Android internal testing"]
+```
+
+**Manifest ownership.** Keep a shared base under `deploy/kubernetes/base/` for the web Deployment and Service, import Job template and weekly CronJob, expired-generation cleanup, and release-scoped migration Job. Keep Argo application definitions and bootstrap configuration under `deploy/argocd/`. Overlays for local, CI, staging and production supply image references, environment endpoints, secrets and resource settings. The production CronJob uses `0 3 * * 0` with `spec.timeZone: America/Denver`. Local and CI invoke the Job manually with fixtures.
+
+**Release order.** A passing merge publishes images and advances staging automatically. Apply backward-compatible database migrations once per release before dependent workloads. A migration failure blocks rollout. Serve public Flutter web configuration at runtime so promotion can reuse the same image digest with the production Supabase project. Verify search through the deployed web page. Promote the tested digests to production after explicit approval. Routine app releases and weekly catalog updates have independent schedules.
+
+**Recovery.** Revert a workload by restoring its previous digest in Git. Keep migrations compatible with the prior app and installed mobile clients, and defer destructive schema changes until safe. Catalog rollback uses the database generation pointer. Test these recovery paths separately.
+
+**Mobile distribution.** The mobile workflow builds iOS on a macOS runner and Android on a compatible runner. Keep signing credentials in CI secrets. TestFlight and Android internal testing receive the first builds. Record the build version and target Supabase environment for each artifact.
+
+**Independent check.** Render every overlay, deploy the CI overlay to kind, and prove that a failing migration stops deployment and a passing fixture import makes results available over HTTPS in staging.

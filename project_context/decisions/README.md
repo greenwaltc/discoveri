@@ -1,0 +1,16 @@
+# Decision records
+
+Each architecture decision record (ADR) captures one durable choice. The initial entries record decisions already reflected in the project plan. **Accepted** records describe agreed direction and may precede implementation.
+
+| Record | Topic |
+|---|---|
+| [0001](0001-flutter-and-search-scope.md) | Flutter and the first release's search scope |
+| [0002](0002-supabase-search.md) | Supabase PostgreSQL and the public search RPC |
+| [0003](0003-musicbrainz-snapshot-imports.md) | Weekly MusicBrainz snapshot imports and temporary storage |
+| [0004](0004-catalog-generations.md) | Atomic publication, isolation, and rollback |
+| [0005](0005-gcp-infrastructure.md) | Pulumi with Python, shared GKE, and separate databases |
+| [0006](0006-delivery.md) | Local verification, GitOps, and mobile releases |
+
+Use an ADR for a change that affects a public interface, component boundary, storage model, security policy, operating model, or another choice a future contributor is likely to revisit. Keep routine fixes and tuning in their implementation and Git history.
+
+Copy the [template](template.md), use the next available four-digit number and a short filename, and add it to this index. Use **Proposed** for an open choice, **Accepted** for an agreed choice, or **Superseded** for a replaced one. Preserve the reasoning in an accepted record. When direction changes, add a successor, cross-link both records, and update the plan and interfaces affected by the change.

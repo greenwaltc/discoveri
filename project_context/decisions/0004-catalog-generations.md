@@ -1,0 +1,10 @@
+# 0004. Publish validated catalog generations atomically
+
+**Status** · Accepted  
+**Recorded** · 2026-11-18
+
+An import can fail partway through, and each search needs a coherent set of results. Build and validate a private candidate generation. The catalog database owns publication and atomically switches the active pointer and records success under a lock. Each RPC reads all groups from one generation. Stable MusicBrainz IDs identify entities across refreshes.
+
+Retain the displaced generation for 48 hours for rollback. Expire inactive generations separately from import and coordinate cleanup with publication and rollback. Budget for concurrent generations, search indexes, and staging during a refresh. Test interrupted imports, stale publishers, rollback, and expiry races against real PostgreSQL.
+
+[Catalog plan](../../project_plan/catalog.md) · [Catalog standards](../../standards/components/catalog.md)
