@@ -1,0 +1,16 @@
+min_version = "2026.11.10"
+
+[settings]
+locked = true
+lockfile_platforms = ["macos-arm64", "linux-x64"]
+
+[tools]
+"aqua:go-task/task" = "3.54.0"
+"aqua:supabase/cli" = "3.2.0"
+"aqua:pulumi/pulumi" = "3.276.0"
+"aqua:kubernetes-sigs/kustomize" = "5.8.3"
+"aqua:kubernetes/kubernetes/kubectl" = "1.36.6"
+"aqua:kubernetes-sigs/kind" = "0.32.0"
+"aqua:argoproj/argo-cd" = "3.6.2"
+"aqua:astral-sh/uv" = "0.13.9"
+python = "3.13.18"

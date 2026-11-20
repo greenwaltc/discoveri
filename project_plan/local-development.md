@@ -2,6 +2,26 @@
 
 Colima provides the Docker runtime on macOS. **kind** runs Kubernetes nodes as containers so a developer and a Linux CI runner can exercise the same manifests. The Supabase CLI runs a separate local stack alongside the cluster, matching the production boundary between GKE and managed Supabase.
 
+## Install the project CLIs
+
+Install mise `2026.11.10` or newer with your host package manager. On macOS with Homebrew, run `brew install mise`. See the [mise installation guide](https://mise.jdx.dev/installing-mise.html) for Linux. Review the repository's [tool configuration](../mise.toml) before trusting it. From the repository root, run the following commands.
+
+```sh
+mise trust mise.toml
+mise install --locked
+mise exec -- task tools:check
+```
+
+This installs Task, Supabase CLI, Pulumi, kubectl, Kustomize, kind, Argo CD CLI, Python, and uv in mise's user tool store. Apple Silicon macOS and x86-64 Linux have locked artifacts. `mise exec -- <command>` selects them without requiring shell activation. Once Task is installed, `mise exec -- task tools:install` can install missing locked tools again. `sh scripts/dev/check-tools.sh` can check for missing pins before Task is available.
+
+## Install host tools for the work you do
+
+- **Flutter.** Use the SDK and bundled Dart version in the client README. Keep Flutter, Chrome, Xcode, and Android Studio or the Android SDK on the host. Run `flutter doctor -v` for the platforms you intend to use. [Flutter setup](../apps/client/README.md)
+- **Local services.** On macOS, install Colima and the Docker CLI with `brew install colima docker`, then start Colima with `colima start`. On Linux, use a configured Docker Engine. Check `docker context show` and `docker info` before running Supabase or kind.
+- **Cloud access.** Install Google Cloud CLI and the GKE auth plugin when you need cluster access. Check the target cluster's Kubernetes version against the pinned kubectl minor before use. [GKE cluster access](https://cloud.google.com/kubernetes-engine/docs/how-to/cluster-access-for-kubectl) · [Kubernetes version skew](https://kubernetes.io/releases/version-skew-policy/)
+
+## Planned local workflows
+
 | Planned command | What it should do |
 |---|---|
 | `task dev` | Start local Supabase, apply migrations and seed a fixture. Launch Flutter with hot reload. Allow a developer to run the worker manually on local files. |

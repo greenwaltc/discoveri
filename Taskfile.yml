@@ -1,6 +1,16 @@
 version: '3'
 
 tasks:
+  tools:install:
+    desc: Install the project CLI toolchain from the lockfile
+    cmds:
+      - mise install --locked
+
+  tools:check:
+    desc: Check that the pinned project CLI tools are installed
+    cmds:
+      - sh scripts/dev/check-tools.sh
+
   client:setup:
     desc: Resolve Flutter client dependencies
     dir: apps/client

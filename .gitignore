@@ -41,6 +41,7 @@ __pycache__/
 htmlcov/
 
 # Generated data and local runtime state
+/supabase/.temp/
 .local/
 .cache/
 data/downloads/

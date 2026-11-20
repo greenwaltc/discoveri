@@ -2,6 +2,8 @@
 
 Use Colima's Docker runtime on macOS and Docker on Linux CI. Run Kubernetes in kind and the Supabase CLI stack alongside it. Keep kind networking and registry settings in `infrastructure/local/`, database settings in `supabase/config.toml` and orchestration in `scripts/`. Document compatible pinned versions and a short preflight that identifies the selected Docker and Kubernetes contexts. [Colima](https://github.com/abiosoft/colima) · [kind local registry](https://kind.sigs.k8s.io/docs/user/local-registry/)
 
+Pin project CLIs in `mise.toml` and commit `mise.lock`. When a tool changes, update the pin and run `mise lock` to regenerate the entries for both supported platforms. Review changed URLs and checksums, then exercise `mise install --locked` and the tool's version command. Use the same lockfile in CI. Keep Flutter's SDK pin in the client and use the host's browser, native SDKs, and container engine. [mise lockfile guidance](https://mise.jdx.dev/dev-tools/mise-lock.html)
+
 | Planned entry point | Behavior a contributor can rely on |
 |---|---|
 | `task dev` | Start or reuse project-owned local Supabase, apply migrations, seed deterministic fixtures and launch Flutter with hot reload. Support a manual worker run on local files. |

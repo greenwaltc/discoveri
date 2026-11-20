@@ -10,6 +10,7 @@ Each architecture decision record (ADR) captures one durable choice. The initial
 | [0004](0004-catalog-generations.md) | Atomic publication, isolation, and rollback |
 | [0005](0005-gcp-infrastructure.md) | Pulumi with Python, shared GKE, and separate databases |
 | [0006](0006-delivery.md) | Local verification, GitOps, and mobile releases |
+| [0007](0007-host-toolchain.md) | Host-native development and pinned project CLIs |
 
 Use an ADR for a change that affects a public interface, component boundary, storage model, security policy, operating model, or another choice a future contributor is likely to revisit. Keep routine fixes and tuning in their implementation and Git history.
 

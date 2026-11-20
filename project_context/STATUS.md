@@ -1,10 +1,10 @@
 # Current status
 
-**Last reviewed on November 18, 2026.**
+**Last reviewed on November 19, 2026.**
 
 ## Workspace
 
-The project plan, development standards, and monorepo scaffold are present. The empty Flutter client targets Android, iOS, and web and pins Flutter 3.50.0 with Dart 3.14.0. The root Taskfile covers client dependency setup, formatting, analysis, Chrome development, and web builds. The search RPC, catalog migrations, importer, and deployment workflows are planned. [Client setup](../apps/client/README.md)
+The project plan, development standards, and monorepo scaffold are present. The empty Flutter client targets Android, iOS, and web and pins Flutter 3.50.0 with Dart 3.14.0. The root Taskfile covers CLI setup and checks, plus client dependency setup, formatting, analysis, Chrome development, and web builds. Mise pins the project CLIs for local use and the toolchain workflow. The search RPC, catalog migrations, importer, and deployment workflows are planned. [Toolchain setup](../project_plan/local-development.md#install-the-project-clis) · [Client setup](../apps/client/README.md)
 
 ## Suggested first milestone
 
@@ -12,8 +12,9 @@ Make one search work end to end on a laptop. Define deterministic request and re
 
 ## Verification and open choices
 
+- All nine locked tools installed and ran their version commands on Apple Silicon macOS. The missing-tool check failed as expected against an empty tool store. The Linux install is covered by the GitHub Actions workflow and has yet to run there.
 - The Flutter starter passed analysis and a web build in a temporary copy using Flutter 3.47.9 and Dart 3.13.7. Use the pinned SDK to resolve dependencies, generate the lockfile, and repeat verification.
-- Choose the remaining toolchain versions during implementation. Tune SQL plans, ranking weights, import batch sizes, and resource requests using representative measurements.
+- Tune SQL plans, ranking weights, import batch sizes, and resource requests using representative measurements.
 - Pick the managed Supabase region after checking availability and measuring latency. The initial GKE region is `us-central1`. [Cloud plan](../project_plan/cloud-infrastructure.md)
 
 ## Updating this handoff
