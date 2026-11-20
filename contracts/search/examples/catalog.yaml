@@ -1,0 +1,22 @@
+songs:
+- mbid: da110000-1111-4111-8111-000000000001
+  display_name: Night Signals
+  subtype: Recording
+  artist_credit: Écho 夜
+- mbid: da110000-1111-4111-8111-000000000002
+  display_name: Night Signals (live)
+  subtype: Recording
+  artist_credit: Écho 夜
+albums:
+- mbid: da110000-1111-4111-8111-000000000003
+  display_name: Night Signals
+  subtype: EP
+  artist_credit: Écho 夜
+artists:
+- mbid: da110000-1111-4111-8111-000000000004
+  display_name: Écho 夜
+  subtype: Group
+  artist_credit:
+aliases_by_mbid:
+  da110000-1111-4111-8111-000000000004:
+  - "𠮷夜"

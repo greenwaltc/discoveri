@@ -1,25 +1,10 @@
 # Search and RPC
 
-**Owns** preparing searchable documents, indexing, ranking and the public response contract. Version SQL in `supabase/migrations/` and publish schema and example responses in `contracts/search/`. This component can be developed on a seeded local database.
+**Owns** preparing searchable documents, indexing, ranking and the public response contract. Version SQL in `supabase/migrations/` and store schemas and examples as YAML in `contracts/search/`. This component can be developed on a seeded local database.
 
 ## Public contract
 
-Flutter calls `search_catalog_v1(query_text, per_type_limit = 5)` through Supabase RPC. The function returns a single JSON object with three arrays, including empty ones. Within each array, position is rank. Each hit includes a stable MBID, display name, subtype and artist credit where applicable. The enclosing array identifies the entity kind.
-
-```json
-{
-  "songs": [],
-  "albums": [{
-    "mbid": "11111111-1111-4111-8111-111111111111",
-    "display_name": "Night Signals",
-    "subtype": "EP",
-    "artist_credit": "Example Ensemble"
-  }],
-  "artists": []
-}
-```
-
-The example is synthetic. A server-side limit applies independently to each group. Trim the query, return empty groups for fewer than two characters, reject input longer than 128 characters and bound the requested count to 1–20. Test those boundaries by calling the RPC directly. Preserve v1 for deployed mobile clients if a future response format needs v2.
+Flutter calls `search_catalog_v1(query_text, per_type_limit = 5)` through Supabase RPC. The function returns one JSON object with three ordered arrays. Use the checked-in schemas and cases for field definitions, input bounds and expected results. Test the same boundaries by calling the RPC directly. Preserve v1 for deployed mobile clients if a future response format needs v2. [Search contract](../contracts/search/README.md)
 
 ## Preparing and ranking matches
 

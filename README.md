@@ -11,7 +11,7 @@ Set up the pinned project CLIs on your host, then run `mise exec -- task --list`
 | `apps/client/` | Flutter UI, Supabase adapter, platform runners, and client tests |
 | `services/catalog-worker/` | Python MusicBrainz snapshot importer and its tests |
 | `supabase/` | Catalog and search migrations, local database configuration, and database tests |
-| `contracts/search/` | Public search request and response schemas and examples |
+| [`contracts/search/`](contracts/search/README.md) | YAML schemas and examples for the public search RPC, plus the validation command |
 | `infrastructure/` | Local tooling configuration and Pulumi infrastructure on GCP |
 | `deploy/` | Shared Kubernetes manifests, environment overlays, and Argo CD configuration |
 | `.github/workflows/` | CI, image publication, environment promotion, and mobile releases |

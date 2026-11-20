@@ -1,0 +1,23 @@
+- name: missing_query
+  request: {}
+- name: null_query
+  request:
+    query_text:
+- name: non_string_query
+  request:
+    query_text: 42
+- name: nul_in_query
+  request:
+    query_text: "a\0b"
+- name: null_limit
+  request:
+    query_text: Night Signals
+    per_type_limit:
+- name: fractional_limit
+  request:
+    query_text: Night Signals
+    per_type_limit: 2.5
+- name: limit_outside_int32
+  request:
+    query_text: Night Signals
+    per_type_limit: 2147483648

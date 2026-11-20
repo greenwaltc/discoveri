@@ -10,7 +10,7 @@ The web, iOS and Android builds share one search interaction in `apps/client/`. 
 
 ## Input and rendering
 
-1. Every edit invalidates the outstanding request and cancels the pending timer. Trim input and immediately clear results below two characters. After 200 ms of quiet, dispatch the current edit. Track edit identity independently of query text because a listener can type the same text twice.
+1. Every edit invalidates the outstanding request and cancels the pending timer. Use the RPC's Unicode whitespace and scalar count rules to trim input and immediately clear results below two characters. After 200 ms of quiet, dispatch the current edit. Track edit identity independently of query text because a listener can type the same text twice. [Search contract](../../contracts/search/README.md#request)
 2. Apply a response or error only while its edit is current and the controller is alive. Dispose timers and subscriptions with the screen. Retry the current query and guard the retry completion the same way.
 3. Distinguish idle, loading, successful empty, populated and retryable error states. Keep groups labeled Songs, Albums and Artists. Preserve accents, distinguish EPs and display artist credits where titles collide. Let long or non-Latin text wrap or expand accessibly.
 4. Construct a URI from the fixed HTTPS origin `musicbrainz.org`, a known group and a validated UUID-format MBID. Map songs to `/recording/{mbid}`, albums and EPs to `/release-group/{mbid}`, and artists to `/artist/{mbid}`. Handle launch failure visibly and keep the current results available.

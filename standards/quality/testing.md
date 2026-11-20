@@ -15,7 +15,7 @@ Use the Supabase CLI with pgTAP for database assertions and application-level re
 
 ## Shared cases
 
-Store source snippets in `tests/fixtures/musicbrainz/`, public JSON requests and responses in `contracts/search/`, and version the relevance cases with expected MBIDs, groups and ordering constraints. Use deterministic IDs and times. Compare parsed JSON and ordered arrays. Record a reason for changes to expected rankings so a regression cannot disappear in a regenerated fixture.
+Store source snippets in `tests/fixtures/musicbrainz/` and YAML representations of public RPC requests and responses in `contracts/search/`. Version relevance cases with expected MBIDs, groups and ordering constraints. Use deterministic IDs and times. Compare decoded payloads and preserve array order. Record a reason for changes to expected rankings so a regression cannot disappear in a regenerated fixture.
 
 - Include one recording on two editions and a distinct live performance. Include a single, an EP and an album. Assert that Songs deduplicates the repeated recording and Albums contains only eligible release groups.
 - Include aliases, accented and non-Latin names, a collaboration with ordered credits, identical titles and a missing relationship. Check normalized retrieval and original display text.

@@ -1,0 +1,183 @@
+- name: exact_title_before_partial
+  request:
+    query_text: Night Signals
+  response:
+    songs:
+    - mbid: da110000-1111-4111-8111-000000000001
+      display_name: Night Signals
+      subtype: Recording
+      artist_credit: Écho 夜
+    - mbid: da110000-1111-4111-8111-000000000002
+      display_name: Night Signals (live)
+      subtype: Recording
+      artist_credit: Écho 夜
+    albums:
+    - mbid: da110000-1111-4111-8111-000000000003
+      display_name: Night Signals
+      subtype: EP
+      artist_credit: Écho 夜
+    artists: []
+- name: short_prefix_clamps_low_limit
+  request:
+    query_text: Ni
+    per_type_limit: 0
+  response:
+    songs:
+    - mbid: da110000-1111-4111-8111-000000000001
+      display_name: Night Signals
+      subtype: Recording
+      artist_credit: Écho 夜
+    albums:
+    - mbid: da110000-1111-4111-8111-000000000003
+      display_name: Night Signals
+      subtype: EP
+      artist_credit: Écho 夜
+    artists: []
+- name: eligible_typo
+  request:
+    query_text: Signls
+  response:
+    songs:
+    - mbid: da110000-1111-4111-8111-000000000001
+      display_name: Night Signals
+      subtype: Recording
+      artist_credit: Écho 夜
+    - mbid: da110000-1111-4111-8111-000000000002
+      display_name: Night Signals (live)
+      subtype: Recording
+      artist_credit: Écho 夜
+    albums:
+    - mbid: da110000-1111-4111-8111-000000000003
+      display_name: Night Signals
+      subtype: EP
+      artist_credit: Écho 夜
+    artists: []
+- name: artist_plus_title_one_per_group
+  request:
+    query_text: Écho 夜 Night Signals
+    per_type_limit: 1
+  response:
+    songs:
+    - mbid: da110000-1111-4111-8111-000000000001
+      display_name: Night Signals
+      subtype: Recording
+      artist_credit: Écho 夜
+    albums:
+    - mbid: da110000-1111-4111-8111-000000000003
+      display_name: Night Signals
+      subtype: EP
+      artist_credit: Écho 夜
+    artists: []
+- name: name_preserves_display_text
+  request:
+    query_text: Écho 夜
+  response:
+    songs:
+    - mbid: da110000-1111-4111-8111-000000000001
+      display_name: Night Signals
+      subtype: Recording
+      artist_credit: Écho 夜
+    - mbid: da110000-1111-4111-8111-000000000002
+      display_name: Night Signals (live)
+      subtype: Recording
+      artist_credit: Écho 夜
+    albums:
+    - mbid: da110000-1111-4111-8111-000000000003
+      display_name: Night Signals
+      subtype: EP
+      artist_credit: Écho 夜
+    artists:
+    - mbid: da110000-1111-4111-8111-000000000004
+      display_name: Écho 夜
+      subtype: Group
+      artist_credit:
+- name: two_scalars_with_unicode_whitespace
+  request:
+    query_text: " 𠮷夜　"
+  response:
+    songs: []
+    albums: []
+    artists:
+    - mbid: da110000-1111-4111-8111-000000000004
+      display_name: Écho 夜
+      subtype: Group
+      artist_credit:
+- name: single_supplementary_scalar
+  request:
+    query_text: "𠮷"
+  response:
+    songs: []
+    albums: []
+    artists: []
+- name: whitespace_only
+  request:
+    query_text: "\t　 "
+  response:
+    songs: []
+    albums: []
+    artists: []
+- name: literal_wildcards
+  request:
+    query_text: "%%__"
+  response:
+    songs: []
+    albums: []
+    artists: []
+- name: no_matches
+  request:
+    query_text: zzxqpk
+  response:
+    songs: []
+    albums: []
+    artists: []
+- name: maximum_limit
+  request:
+    query_text: Night Signals
+    per_type_limit: 20
+  response:
+    songs:
+    - mbid: da110000-1111-4111-8111-000000000001
+      display_name: Night Signals
+      subtype: Recording
+      artist_credit: Écho 夜
+    - mbid: da110000-1111-4111-8111-000000000002
+      display_name: Night Signals (live)
+      subtype: Recording
+      artist_credit: Écho 夜
+    albums:
+    - mbid: da110000-1111-4111-8111-000000000003
+      display_name: Night Signals
+      subtype: EP
+      artist_credit: Écho 夜
+    artists: []
+- name: clamps_high_limit
+  request:
+    query_text: Night Signals
+    per_type_limit: 21
+  response:
+    songs:
+    - mbid: da110000-1111-4111-8111-000000000001
+      display_name: Night Signals
+      subtype: Recording
+      artist_credit: Écho 夜
+    - mbid: da110000-1111-4111-8111-000000000002
+      display_name: Night Signals (live)
+      subtype: Recording
+      artist_credit: Écho 夜
+    albums:
+    - mbid: da110000-1111-4111-8111-000000000003
+      display_name: Night Signals
+      subtype: EP
+      artist_credit: Écho 夜
+    artists: []
+- name: maximum_trimmed_length
+  request:
+    query_text: " 𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷 "
+  response:
+    songs: []
+    albums: []
+    artists: []
+- name: over_maximum_trimmed_length
+  request:
+    query_text: " 𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷𠮷 "
+  sqlstate: '22023'

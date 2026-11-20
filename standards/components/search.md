@@ -1,6 +1,6 @@
 # Search SQL and public RPC
 
-Keep request/response schema and examples in `contracts/search/`. Treat the contract as shared by SQL, Dart and integration tests. Within each of `songs`, `albums` and `artists`, array position is rank. All three arrays are present on success, including an empty search. Each hit has a stable `mbid`, `display_name`, `subtype` and the artist credit where applicable. Specify the representation of inapplicable credit in the schema and examples.
+Use the checked-in request and response schemas and examples across SQL, Dart and integration tests. Within each of `songs`, `albums` and `artists`, array position is rank. All three arrays are present on success, including an empty search. Each hit has a stable `mbid`, `display_name`, `subtype` and `artist_credit`. Artist hits carry a null credit. [Search contract](../../contracts/search/README.md)
 
 | Input to `search_catalog_v1(query_text, per_type_limit = 5)` | Required behavior |
 |---|---|
@@ -10,7 +10,7 @@ Keep request/response schema and examples in `contracts/search/`. Treat the cont
 | Requested count outside 1–20 | Bound the count server-side and document the boundary examples |
 | Empty match set or ambiguous title | Return ordered arrays, including any empty group |
 
-Define null handling and the unit of character length in the contract. Use shared boundary examples including Unicode and surrounding whitespace so Dart and PostgreSQL agree. Validate at the RPC even when the UI performs an early check. Treat search terms as literal user input when constructing prefix and text queries, including punctuation, wildcard characters and whitespace. Keep errors distinct from a successful empty response.
+Use the contract's null handling, Unicode whitespace set and scalar count in SQL and Dart. Run the shared Unicode and whitespace boundary examples against both implementations. Validate at the RPC even when the UI performs an early check. Treat search terms as literal user input when constructing prefix and text queries, including punctuation, wildcard characters and whitespace. Keep errors distinct from a successful empty response.
 
 ## Document preparation and retrieval
 

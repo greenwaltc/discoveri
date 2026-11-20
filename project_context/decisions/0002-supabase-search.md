@@ -7,4 +7,4 @@ Catalog storage and the first search implementation can share one database. Flut
 
 This keeps deployment and synchronization costs low, while search shares database resources with imports. Benchmark relevance and concurrent latency on the representative subset, including during imports. Consider a separate index such as Typesense if those measurements warrant it. A Go service is an option when requirements such as per-user quotas or private aggregation justify a service boundary.
 
-[Search plan](../../project_plan/search.md) · [Benchmark criteria](../../project_plan/acceptance.md)
+[Search contract](../../contracts/search/README.md) · [YAML source format](0008-yaml-search-contract.md) · [Search plan](../../project_plan/search.md) · [Benchmark criteria](../../project_plan/acceptance.md)

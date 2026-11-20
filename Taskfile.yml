@@ -11,6 +11,11 @@ tasks:
     cmds:
       - sh scripts/dev/check-tools.sh
 
+  contracts:search:check:
+    desc: Validate the YAML search RPC schemas and shared examples
+    cmds:
+      - uv run --locked --script contracts/search/check.py
+
   client:setup:
     desc: Resolve Flutter client dependencies
     dir: apps/client
