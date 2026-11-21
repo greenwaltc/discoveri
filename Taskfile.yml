@@ -16,6 +16,16 @@ tasks:
     cmds:
       - uv run --locked --script contracts/search/check.py
 
+  supabase:test:
+    desc: Run the catalog pgTAP tests against seeded local Supabase
+    cmds:
+      - supabase test db supabase/tests/search_catalog.sql
+
+  supabase:smoke:
+    desc: Check the seeded local search RPC as an anonymous client
+    cmds:
+      - python tests/integration/check_local_search.py
+
   client:setup:
     desc: Resolve Flutter client dependencies
     dir: apps/client
