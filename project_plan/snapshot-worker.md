@@ -11,7 +11,7 @@ flowchart LR
     D -->|fail| F["Record failure and keep current catalog"]
 ```
 
-**Inputs.** Select the latest complete dated set of entity dumps. Record URLs, checksums and snapshot identifier before loading. Start with artist, recording and release-group JSON. Inspect sample records for aliases, credits and relationships, adding a corresponding entity file only when needed. [MusicBrainz datasets](https://metabrainz.org/datasets/postgres-dumps)
+**Inputs.** Select the latest complete dated set of entity dumps. Record URLs, checksums and snapshot identifier before loading. Read artist, recording, release and release-group JSON. The recording archive contains standalone recordings. Read released recordings from the release archive and deduplicate by recording MBID. [Worker commands](../services/catalog-worker/README.md) [MusicBrainz datasets](https://metabrainz.org/datasets/postgres-dumps)
 
 **Import scope.** Select the mode explicitly. In `subset` mode, require a nonempty YAML allowlist of artist MBIDs checked into Git. Use representative artists to cover aliases, non-Latin scripts, collaborations, and live recordings. Select recordings and Album/EP release groups credited to listed artists. Include collaborators as needed to resolve credits. Only the artists on the list select more recordings and release groups. In production, use `full` mode for bootstrap and refresh. All artist MBIDs in the snapshot are eligible automatically, and recordings and release groups follow the same entity and validation rules. [Import scope decision](../project_context/decisions/0009-catalog-import-scope.md)
 

@@ -4,9 +4,15 @@
 
 - Use names from the domain. Distinguish a recording MBID, release-group MBID, generation ID and import run ID even if several use the same storage type. Include units in durations and byte counts.
 - Write the normal path in execution order. Validate untyped input at the boundary, use typed values internally and handle expected failures where recovery is possible. Preserve diagnostic context when translating a dependency error. Emit one actionable failure at the owning boundary.
-- Prefer explicit parameters and return values. Limit mutable state to its owner, keep resource lifetimes visible and separate computation from network, database and filesystem effects. Explain concurrency assumptions, compatibility constraints and non-obvious decisions in comments.
+- Prefer explicit parameters and return values. Limit mutable state to its owner, keep resource lifetimes visible and separate computation from network, database and filesystem effects.
 - Use the language formatter and project configuration in development and CI. Keep generated files and lockfiles reproducible through a documented command. Keep formatting-only changes separate from behavioral changes when mixing them would obscure review.
 - Add a dependency for a concrete capability. Check platform support, maintenance, license, security updates and transitive cost. Pin compatible toolchains, commit application dependency locks and review updates with the same tests as application changes. Track database extension availability on both local and managed Supabase.
+
+## Code comments
+
+- Document a public entry point when callers need to know a precondition, side effect, failure mode or resource lifetime. Use a Python docstring, a Dart `///` comment, or a PostgreSQL `COMMENT ON` for a database interface. Add database comments for applied migrations in a new migration.
+- Place an inline comment beside the choice it explains. Give the reason a future edit must preserve, such as why the artist scan runs last or why a retry must use the same snapshot. In tests, explain any deliberately incomplete data or synchronization that makes a failure reproducible.
+- Let names, types and assertions describe ordinary operations. Keep setup instructions in the component README and durable rationale in the decision record. Review comments with the code they describe and remove any that have become redundant.
 
 ## Python across the worker and Pulumi
 

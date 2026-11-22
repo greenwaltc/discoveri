@@ -19,12 +19,31 @@ tasks:
   supabase:test:
     desc: Run the catalog pgTAP tests against seeded local Supabase
     cmds:
-      - supabase test db supabase/tests/search_catalog.sql
+      - supabase test db supabase/tests
 
   supabase:smoke:
     desc: Check the seeded local search RPC as an anonymous client
     cmds:
       - python tests/integration/check_local_search.py
+
+  worker:import:
+    desc: Import a MusicBrainz snapshot (pass arguments after --)
+    cmds:
+      - uv run --locked --project services/catalog-worker catalog-worker {{.CLI_ARGS}}
+
+  worker:check:
+    desc: Check formatting, lint, types and offline importer tests
+    dir: services/catalog-worker
+    cmds:
+      - uv run --locked ruff format --check src tests
+      - uv run --locked ruff check src tests ../../tests/integration
+      - uv run --locked mypy src
+      - uv run --locked python -m unittest discover -s tests
+
+  worker:integration:
+    desc: Build the worker image and test snapshot imports and recovery against disposable Supabase
+    cmds:
+      - uv run --locked --project services/catalog-worker python tests/integration/check_snapshot_import.py
 
   client:setup:
     desc: Resolve Flutter client dependencies

@@ -14,7 +14,7 @@ One song represents one recording, even when it appears on multiple releases. On
 ## Publication contract
 
 1. Open a candidate associated with the input manifest, pipeline version, import mode and any applicable allowlist revision. Bulk-load scoped rows and build their search documents through the [search component](search.md).
-2. Mark it ready only after checks pass for unique entity keys, valid relationships, expected counts and working search indexes. Unexpected empty groups or a large unexplained count drop should block publication.
+2. Mark it ready only after checks pass for unique entity keys, valid relationships, expected counts and working search indexes. An empty group blocks publication. With the same mode and allowlist digest as the active predecessor, a count drop greater than 20% in any group also blocks publication. [Count validation decision](../project_context/decisions/0010-snapshot-coverage-and-counts.md)
 3. Under a database lock, publish by switching the active-generation pointer and recording success in one transaction. A read must resolve all three groups against the same generation. Concurrent or stale jobs must never replace a newer catalog.
 4. Keep the displaced generation available for **48 hours**. A rollback switches the pointer to that validated generation. Run expiry cleanup independently of the weekly import, checking that a candidate for deletion is still inactive. Future user references use stable entity IDs.
 

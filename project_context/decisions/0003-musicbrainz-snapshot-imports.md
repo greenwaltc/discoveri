@@ -9,4 +9,4 @@ ADR 0009 updates the selection policy. Subset mode serves development and testin
 
 Use temporary worker storage for raw files. Keep source URLs, checksums, snapshot identity, subset and pipeline versions, and validation results. Release raw files after successful publication and reclaim failed-run scratch separately. This avoids paying for a standing mirror or archive. Exact replay depends on the original dated files staying available. Consider a short-lived cache if measured retry costs justify it.
 
-[Importer plan](../../project_plan/snapshot-worker.md) · [Catalog publication decision](0004-catalog-generations.md)
+[Importer plan](../../project_plan/snapshot-worker.md) · [Catalog publication decision](0004-catalog-generations.md) · [Recording archive coverage](0010-snapshot-coverage-and-counts.md)

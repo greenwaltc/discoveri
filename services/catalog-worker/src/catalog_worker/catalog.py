@@ -1,0 +1,182 @@
+"""Select searchable entities, keeping the MBID lookup and duplicate set on disk."""
+
+import hashlib
+import json
+import sqlite3
+from collections.abc import Iterator
+from itertools import batched
+from pathlib import Path
+from typing import Any, TypedDict
+from uuid import UUID
+
+import yaml
+
+from .source import ENTITIES, InvalidRecord, Snapshot, records
+
+type Counts = dict[str, dict[str, int]]
+GROUP = {"recording": "songs", "release": "songs", "release-group": "albums", "artist": "artists"}
+
+
+class Credit(TypedDict):
+    mbid: str
+    name: str
+    joinphrase: str
+
+
+class Entity(TypedDict):
+    group_name: str
+    mbid: str
+    display_name: str
+    subtype: str
+    aliases: list[str]
+    credits: list[Credit]
+
+
+def allowlist(mode: str, path: Path | None) -> tuple[set[str] | None, str]:
+    """Return the selected MBIDs and a replay digest independent of their order in YAML."""
+    if mode == "full" and path is None:
+        return None, ""
+    if mode != "subset" or path is None:
+        raise ValueError("Subset mode requires --allowlist; full mode takes none")
+    values = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(values, list) or not values:
+        raise ValueError("Expected a nonempty YAML list of artist MBIDs")
+    ids = {mbid(value) for value in values}
+    revision = hashlib.sha256("\n".join(sorted(ids)).encode()).hexdigest()
+    return ids, revision
+
+
+def mbid(value: Any) -> str:
+    if not isinstance(value, str):
+        raise TypeError("Expected a MusicBrainz UUID")
+    return str(UUID(value))
+
+
+def name(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Expected a nonblank name or title")
+    return value
+
+
+def array(value: Any, field: str) -> list:
+    if not isinstance(value, list):
+        raise TypeError(f"Expected an array for {field}")
+    return value
+
+
+def entities(kind: str, row: dict) -> Iterator[dict]:
+    """Pass through entity rows and expand release tracks using the underlying recording MBIDs."""
+    if kind != "release":
+        yield row
+        return
+    for medium in array(row["media"], "media"):
+        if medium.get("pregap"):
+            yield medium["pregap"]["recording"]
+        for track in array(medium["tracks"], "tracks"):
+            yield track["recording"]
+        for track in array(medium.get("data-tracks", []), "data-tracks"):
+            yield track["recording"]
+
+
+def select(
+    stage: sqlite3.Connection, group: str, row: dict, listed: set[str] | None
+) -> Entity | None:
+    """In subset mode, collaborators can resolve credits without selecting more music."""
+    entity_id = mbid(row["id"])
+    credits: list[Credit] = []
+    if group == "artists":
+        if (
+            listed is not None
+            and not stage.execute("SELECT 1 FROM needed WHERE mbid = ?", (entity_id,)).fetchone()
+        ):
+            return None
+        title = name(row["name"])
+        subtype = name(row.get("type") or "Unknown")
+    else:
+        subtype = "Recording" if group == "songs" else row["primary-type"]
+        if group == "albums" and subtype not in ("Album", "EP"):
+            return None
+        for credit in array(row["artist-credit"], "artist-credit"):
+            join = credit["joinphrase"]
+            if not isinstance(join, str):
+                raise TypeError("Expected a string credit joinphrase")
+            credits.append(
+                {
+                    "mbid": mbid(credit["artist"]["id"]),
+                    "name": name(credit["name"]),
+                    "joinphrase": join,
+                }
+            )
+        if not credits:
+            raise ValueError("Expected a recording or release-group artist credit")
+        if listed is not None and not any(c["mbid"] in listed for c in credits):
+            return None
+        title = name(row["title"])
+    aliases = list(
+        dict.fromkeys(name(alias["name"]) for alias in array(row.get("aliases", []), "aliases"))
+    )
+    return {
+        "group_name": group,
+        "mbid": entity_id,
+        "display_name": title,
+        "subtype": subtype,
+        "aliases": aliases,
+        "credits": credits,
+    }
+
+
+def collect(
+    stage: sqlite3.Connection,
+    snapshot: Snapshot,
+    scratch: Path,
+    listed: set[str] | None,
+    counts: Counts,
+) -> None:
+    stage.executescript("""
+        CREATE TABLE entity (kind TEXT, mbid TEXT, data TEXT, PRIMARY KEY(kind, mbid)) WITHOUT ROWID;
+        CREATE TABLE needed (mbid TEXT PRIMARY KEY) WITHOUT ROWID;
+    """)
+    stage.executemany("INSERT INTO needed VALUES (?)", ((i,) for i in listed or ()))
+    for kind in ENTITIES:
+        group = GROUP[kind]
+        tally = counts[group]
+        number = 0
+        try:
+            for number, row in records(snapshot, kind, scratch):
+                for raw in entities(kind, row):
+                    tally["input"] += 1
+                    entity = select(stage, group, raw, listed)
+                    if entity is None:
+                        continue
+                    tally["included"] += 1
+                    inserted = stage.execute(
+                        "INSERT OR IGNORE INTO entity VALUES (?, ?, ?)",
+                        (group, entity["mbid"], json.dumps(entity)),
+                    )
+                    if inserted.rowcount:
+                        tally["emitted"] += 1
+                        if listed is not None:
+                            stage.executemany(
+                                "INSERT OR IGNORE INTO needed VALUES (?)",
+                                ((c["mbid"],) for c in entity["credits"]),
+                            )
+        except InvalidRecord:
+            tally["rejected"] += 1
+            raise
+        except (KeyError, ValueError, TypeError, AttributeError) as error:
+            tally["rejected"] += 1
+            raise ValueError(f"{kind}:{number}: {error}") from error
+        stage.commit()
+    missing = stage.execute("""
+        SELECT mbid FROM needed EXCEPT SELECT mbid FROM entity WHERE kind = 'artists' LIMIT 10
+    """).fetchall()
+    if missing:
+        raise ValueError("Missing listed or credited artists: " + ", ".join(r[0] for r in missing))
+
+
+def batches(stage: sqlite3.Connection) -> Iterator[str]:
+    # Artist rows must exist before the credit foreign keys can reference them.
+    for group in ("artists", "albums", "songs"):
+        rows = stage.execute("SELECT data FROM entity WHERE kind = ? ORDER BY mbid", (group,))
+        for batch in batched(rows, 500):
+            yield "[" + ",".join(row[0] for row in batch) + "]"

@@ -4,17 +4,19 @@
 
 ## Workspace
 
-Local Supabase can replay the catalog and search migration and load the MusicBrainz seed. The seed publishes 34 release groups and editions, 436 recordings, and 56 credited artists. The v1 search RPC supports exact, literal prefix, full-text, and single-token trigram matching. The Flutter starter targets Android, iOS, and web and pins Flutter 3.50.0 with Dart 3.14.0. The snapshot importer and deployment workflows are planned. [Local Supabase setup](../supabase/README.md) · [Search contract](../contracts/search/README.md) · [Client setup](../apps/client/README.md)
+Local Supabase can replay the catalog and search migration and load the MusicBrainz seed. The seed publishes 34 release groups and editions, 436 recordings, and 56 credited artists. The v1 search RPC supports exact, literal prefix, full-text, and single-token trigram matching. The Flutter starter targets Android, iOS, and web and pins Flutter 3.50.0 with Dart 3.14.0. The containerized snapshot worker publishes both subset and full imports. Deployment workflows are planned. [Local Supabase setup](../supabase/README.md) · [Search contract](../contracts/search/README.md) · [Client setup](../apps/client/README.md)
 
-## Suggested first milestone
+## Next milestones
 
-Connect the Flutter search screen to the running local RPC. Verify that an anonymous user can search and open the correct MusicBrainz page. Then build the snapshot worker and validate candidate publication and recovery against a larger subset. [Acceptance criteria](../project_plan/acceptance.md)
+Connect the Flutter search screen to the running local RPC. Verify that an anonymous user can search and open the correct MusicBrainz page. Measure a complete snapshot scan with the development artist allowlist, including scratch space, import time and search latency during publication. [Acceptance criteria](../project_plan/acceptance.md)
 
-The planned worker has two modes. Development and fixture tests require a nonempty artist allowlist in `subset` mode. Production uses `full` mode for its initial import and weekly refresh, so new artist MBIDs are eligible automatically. [Import scope decision](decisions/0009-catalog-import-scope.md)
+Run the importer and its disposable integration suite from the [worker guide](../services/catalog-worker/README.md).
 
 ## Verification and open choices
 
 - Local `supabase db reset` applied the bootstrap migration and loaded the seed. `supabase migration up` added strict JSON argument validation. `task supabase:test supabase:smoke` passed 23 pgTAP checks and the anonymous HTTP smoke test. Both schemas passed the contract check. All 14 shared YAML cases passed through the SQL function as `anon`, and the anonymous HTTP endpoint rejected all seven malformed requests.
+- `task worker:check worker:integration` passed five offline tests and 33 pgTAP checks. The integration suite now builds the production image, imports four song occurrences as three distinct recordings, and verifies all three search groups anonymously. A second container run with only one recording triggers the count guard and leaves the first generation searchable. The host CLI covers interruption, retry and rollback. [Approved coverage and count rules](decisions/0010-snapshot-coverage-and-counts.md)
+- A repacked excerpt from the November 21 MusicBrainz dump published 17 recordings, one release group and three artists. A complete upstream scan and production sizing are pending.
 - All nine locked tools installed and ran their version commands on Apple Silicon macOS. The missing-tool check failed as expected against an empty tool store. The Linux install is covered by the GitHub Actions workflow and has yet to run there.
 - The Flutter starter passed analysis and a web build in a temporary copy using Flutter 3.47.9 and Dart 3.13.7. Use the pinned SDK to resolve dependencies, generate the lockfile, and repeat verification.
 - Tune SQL plans, ranking weights, import batch sizes, and resource requests using representative measurements.

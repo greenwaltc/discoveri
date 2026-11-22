@@ -5,7 +5,7 @@ Start with the [project plan](../project_plan/README.md) for what Discoveri prom
 | If you are changing… | Read | Plan |
 |---|---|---|
 | A component boundary, shared rule or public interface | [Architecture and decomposition](engineering/architecture.md) | [Overview](../project_plan/README.md) |
-| Code, dependencies or review workflow | [Implementation and review](engineering/implementation.md) | [Build order](../project_plan/README.md) |
+| Code, comments, dependencies or review workflow | [Implementation and review](engineering/implementation.md) · [Code comments](engineering/implementation.md#code-comments) | [Build order](../project_plan/README.md) |
 | Dart, Flutter, UI states, accessibility or entity links | [Client](components/client.md) | [Flutter client](../project_plan/flutter-client.md) |
 | SQL schema, permissions, migrations or generation lifecycle | [Catalog](components/catalog.md) | [Catalog database](../project_plan/catalog.md) |
 | RPC, JSON, normalization, ranking or indexes | [Search](components/search.md) | [Search and RPC](../project_plan/search.md) |

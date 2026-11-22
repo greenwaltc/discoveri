@@ -4,7 +4,7 @@ One CLI in `services/catalog-worker/` and one worker image handle local files, b
 
 | Stage | Responsibility and acceptance condition |
 |---|---|
-| Resolve | Select one complete dated set of artist, recording and release-group dumps. Persist the snapshot ID, exact file URLs, expected checksums, import mode, applicable allowlist revision and pipeline version before loading. An incomplete date cannot be combined with another date. |
+| Resolve | Select one complete dated set of artist, recording, release and release-group dumps. Persist the snapshot ID, exact file URLs, expected checksums, import mode, applicable allowlist revision and pipeline version before loading. An incomplete date cannot be combined with another date. |
 | Read | Stream the compressed input using bounded buffers and run-owned temporary disk. Check transfer completion and checksums before accepting data for publication. Read only expected entity members and handle invalid records with a reason and count. |
 | Transform | In `subset` mode, include listed artists and eligible records credited to them. Include additional artists needed to resolve those credits without using them to select more records. In `full` mode, include all eligible artists and records in the snapshot, including new artist MBIDs. Keep original spellings, join phrases and credit order. Deduplicate entities and repeated references without collapsing distinct ordered credit positions. |
 | Load | Emit typed rows and bulk-load parameterized batches scoped to the candidate. Count input, included, rejected and emitted records by type. Bound memory across the entire scan, including lookup and deduplication structures. Choose batch size from measured throughput, memory and retry cost. |
