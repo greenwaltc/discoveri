@@ -18,7 +18,7 @@ flowchart LR
 
 **During a search**, Flutter sends the latest query to a versioned database function over HTTPS. PostgreSQL ranks prepared documents from the active catalog and returns all three groups in one response. This keeps typing independent of MusicBrainz availability and bulk imports.
 
-**During a refresh**, a Python worker reads one dated MusicBrainz snapshot and builds a replacement catalog. The database publishes it in one transaction after validation. Readers see one complete version throughout a request. The initial bulk load uses the same path as the weekly refresh.
+**During a refresh**, a Python worker reads one dated MusicBrainz snapshot and builds a replacement catalog. The database publishes it in one transaction after validation. Readers see one complete version throughout a request. Production bootstrap and weekly refresh use full mode, which automatically includes new artist MBIDs. Development and fixture tests use an explicit artist subset.
 
 ## Where each component lives
 
@@ -40,6 +40,6 @@ The web client and importer are the two application images. GKE hosts the web bu
 1. **Agree on examples.** Check in small source fixtures and expected RPC responses. Develop the Flutter screen against a fake repository, the SQL function against a seeded catalog, and the Python reader against the source fixtures.
 2. **Connect one search end to end.** Import a fixture, publish its generation, call the RPC as a public client and open a result. Repeat with a changed snapshot and a failed import.
 3. **Rehearse delivery.** Build both images, apply migrations and run the fixture job in local Kubernetes. Exercise the same release in CI, then deploy it to staging.
-4. **Measure before expanding.** Benchmark the representative artist subset during normal reads and imports. Use relevance, latency, peak disk use and cost to decide when to expand the catalog or introduce another search backend.
+4. **Measure before expanding.** Benchmark the representative artist subset during normal reads and imports. Rehearse a full import and use relevance, latency, peak disk use and cost to size production and assess whether another search backend is needed.
 
 Exact dependency versions, batch sizes, index definitions and cloud resource requests will be set using these tests. The spending policy is to minimize total cost while meeting the measured requirements. There is no fixed budget ceiling.

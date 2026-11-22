@@ -12,6 +12,7 @@ Each architecture decision record (ADR) captures one durable choice. The initial
 | [0006](0006-delivery.md) | Local verification, GitOps, and mobile releases |
 | [0007](0007-host-toolchain.md) | Host-native development and pinned project CLIs |
 | [0008](0008-yaml-search-contract.md) | YAML source files for the search contract |
+| [0009](0009-catalog-import-scope.md) | Subset imports for development and full imports for production |
 
 Use an ADR for a change that affects a public interface, component boundary, storage model, security policy, operating model, or another choice a future contributor is likely to revisit. Keep routine fixes and tuning in their implementation and Git history.
 

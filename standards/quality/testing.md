@@ -21,6 +21,7 @@ Store source snippets in `tests/fixtures/musicbrainz/` and YAML representations 
 - Include aliases, accented and non-Latin names, a collaboration with ordered credits, identical titles and a missing relationship. Check normalized retrieval and original display text.
 - Cover exact, short prefix, artist-plus-title, eligible typo and empty results. Probe trimmed query lengths 0, 1, 2, 128 and 129, and omitted, minimum, maximum and out-of-range limits. Check exact priority, stable ties and bounds per group.
 - Publish snapshot A, interrupt B and search as A remains active. Retry B with renamed credits and removals, then roll back. Use barriers or controlled sessions to overlap readers, stale writers and expiry with a switch. Assert each response is wholly A or wholly B. Re-run the published input to verify idempotence.
+- Exercise both import modes on the same tiny fixtures. Verify collaborator credits and unrelated-record exclusion in subset mode, rejection of missing or empty allowlists, and automatic inclusion of a new artist MBID in full mode. Verify the manifest and replay identity distinguish the two modes. [Import acceptance cases](../../project_plan/acceptance.md)
 - Isolate disposable state per test run. Hold back external network access for fixture tests, bound waits and report the failed phase, seed and run IDs. Investigate flaky timing or leaked state before accepting a rerun as evidence.
 
 ## Performance and relevance decision

@@ -9,7 +9,7 @@ Set up the pinned project CLIs on your host, then run `mise exec -- task --list`
 | Directory | What belongs there |
 |---|---|
 | `apps/client/` | Flutter UI, Supabase adapter, platform runners, and client tests |
-| `services/catalog-worker/` | Python MusicBrainz snapshot importer and its tests |
+| `services/catalog-worker/` | Planned Python MusicBrainz importer with a development subset and full production coverage. [Importer plan](project_plan/snapshot-worker.md) |
 | [`supabase/`](supabase/README.md) | Local database setup, MusicBrainz seed, search RPC, and database tests |
 | [`contracts/search/`](contracts/search/README.md) | YAML schemas and examples for the public search RPC, plus the validation command |
 | `infrastructure/` | Local tooling configuration and Pulumi infrastructure on GCP |

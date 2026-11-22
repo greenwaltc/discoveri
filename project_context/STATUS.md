@@ -1,6 +1,6 @@
 # Current status
 
-**Last reviewed on November 20, 2026.**
+**Last reviewed on November 21, 2026.**
 
 ## Workspace
 
@@ -9,6 +9,8 @@ Local Supabase can replay the catalog and search migration and load the MusicBra
 ## Suggested first milestone
 
 Connect the Flutter search screen to the running local RPC. Verify that an anonymous user can search and open the correct MusicBrainz page. Then build the snapshot worker and validate candidate publication and recovery against a larger subset. [Acceptance criteria](../project_plan/acceptance.md)
+
+The planned worker has two modes. Development and fixture tests require a nonempty artist allowlist in `subset` mode. Production uses `full` mode for its initial import and weekly refresh, so new artist MBIDs are eligible automatically. [Import scope decision](decisions/0009-catalog-import-scope.md)
 
 ## Verification and open choices
 

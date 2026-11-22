@@ -9,6 +9,9 @@ Keep a small, deterministic fixture for correctness and a larger representative 
 | An alias, accented name, non-Latin title and collaboration | Relevant entities can be found by their indexed forms. Display preserves original text and credits. |
 | An exact title, a short prefix and a longer typo | Exact matches lead within their group. Short queries use prefix/exact matching. The expected typo match appears for an eligible token. |
 | A second snapshot and an interrupted import | Readers see a complete generation. Failed candidates stay private. Successful publication reflects removals and renamed credits. |
+| A second snapshot introduces an artist MBID and a recording by a listed artist | Full mode automatically includes the new artist and their eligible catalog. Subset mode picks up the listed artist's recording and includes the new artist only if the allowlist or a selected credit calls for it. |
+| A collaborator appears on a selected recording and has an unrelated recording | Subset mode resolves the collaborator's credit. Their unrelated recording stays outside the subset unless it independently qualifies. |
+| Subset mode has a missing or empty allowlist | The worker rejects the configuration and the active catalog stays available. |
 | Anonymous and signed-in clients | Both can search through the RPC. Attempts to access staging, inactive generations or ingestion writes fail. |
 
 Store source snippets in `tests/fixtures/musicbrainz/`, public request/response examples in `contracts/search/` and cross-component tests in `tests/integration/`. Keep a versioned list of queries with expected MBIDs, group membership and ordering expectations. Include ambiguous titles, empty results, length boundaries, and the default and maximum result limits.
@@ -24,4 +27,4 @@ Measure elapsed time from client dispatch to receipt of the RPC response, includ
 | Expected hits returned per group and exact-match ordering | Review regressions against the checked-in relevance cases |
 | Peak disk, worker runtime and resource use | Use observations to estimate the cost of a larger catalog |
 
-Run routine correctness tests on fixtures in CI. Run the load test from a stated client location against staging and capture import timing with the results. Expand the catalog after reviewing relevance, latency and capacity together. If the targets are missed, inspect query plans, field weights and contention, then rerun the same workload before deciding whether to add a separate search engine.
+Run routine correctness tests on fixtures in CI. Run the load test from a stated client location against staging and capture import timing with the results. Rehearse and measure a full-mode import at production scale. Review relevance, latency and capacity together. If the targets are missed, inspect query plans, field weights and contention, then rerun the same workload before deciding whether to add a separate search engine.

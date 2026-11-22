@@ -1,6 +1,6 @@
 # Catalog database
 
-Managed Supabase PostgreSQL stores the subset of music metadata needed for search. A **generation** is a complete edition of that subset from a particular snapshot. MBIDs identify entities across generations. A generation ID identifies which version of the data a reader sees.
+Managed Supabase PostgreSQL stores the music metadata needed for search. A **generation** contains all eligible records from a snapshot for its configured import mode. Production covers the full eligible catalog, while development and testing can use a bounded artist subset. MBIDs identify entities across generations. A generation ID identifies which version of the data a reader sees.
 
 | Area | Contents | Access |
 |---|---|---|
@@ -13,7 +13,7 @@ One song represents one recording, even when it appears on multiple releases. On
 
 ## Publication contract
 
-1. Open a candidate associated with the input manifest, pipeline version and subset definition. Bulk-load scoped rows and build their search documents through the [search component](search.md).
+1. Open a candidate associated with the input manifest, pipeline version, import mode and any applicable allowlist revision. Bulk-load scoped rows and build their search documents through the [search component](search.md).
 2. Mark it ready only after checks pass for unique entity keys, valid relationships, expected counts and working search indexes. Unexpected empty groups or a large unexplained count drop should block publication.
 3. Under a database lock, publish by switching the active-generation pointer and recording success in one transaction. A read must resolve all three groups against the same generation. Concurrent or stale jobs must never replace a newer catalog.
 4. Keep the displaced generation available for **48 hours**. A rollback switches the pointer to that validated generation. Run expiry cleanup independently of the weekly import, checking that a candidate for deletion is still inactive. Future user references use stable entity IDs.
