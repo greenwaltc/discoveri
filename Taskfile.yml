@@ -16,6 +16,31 @@ tasks:
     cmds:
       - uv run --locked --script contracts/search/check.py
 
+  supabase:start:
+    desc: Start local Supabase and load migrations and seed on first initialization
+    cmds:
+      - supabase start
+
+  supabase:status:
+    desc: Show local Supabase endpoints and development credentials
+    cmds:
+      - supabase status
+
+  supabase:migrate:
+    desc: Apply pending migrations to the running local database
+    cmds:
+      - supabase migration up
+
+  supabase:reset:
+    desc: Erase the local database, replay migrations and reload the MusicBrainz seed
+    cmds:
+      - supabase db reset
+
+  supabase:stop:
+    desc: Stop local Supabase and keep its data volumes
+    cmds:
+      - supabase stop
+
   supabase:test:
     desc: Run the catalog pgTAP tests against seeded local Supabase
     cmds:

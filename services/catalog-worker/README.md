@@ -8,10 +8,10 @@ mise exec -- task worker:check worker:integration
 
 ## Import a snapshot
 
-Apply the migrations to your local Supabase project. Set `CATALOG_DATABASE_URL` to its direct PostgreSQL URL from `supabase status`. The CLI switches to the restricted `catalog_worker` role. For a deployed worker, grant this role to a dedicated login and use a direct or session-pooled connection for the session lock.
+Start local Supabase and apply any pending migrations. Set `CATALOG_DATABASE_URL` to its direct PostgreSQL URL from `mise exec -- task supabase:status`. The CLI switches to the restricted `catalog_worker` role. For a deployed worker, grant this role to a dedicated login and use a direct or session-pooled connection for the session lock. [Local Supabase setup](../../supabase/README.md)
 
 ```sh
-mise exec -- supabase migration up
+mise exec -- task supabase:start supabase:migrate
 mise exec -- task worker:import -- --mode subset --allowlist services/catalog-worker/artists.yaml
 ```
 

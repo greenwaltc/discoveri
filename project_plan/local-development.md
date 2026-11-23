@@ -22,7 +22,7 @@ This installs Task, Supabase CLI, Pulumi, kubectl, Kustomize, kind, Argo CD CLI,
 
 ## Planned local workflows
 
-The local database and seed can already be replayed and tested through `supabase db reset`, `task supabase:test`, and `task supabase:smoke`. A reset discards local database state. [Local Supabase setup](../supabase/README.md)
+The local Supabase tasks already cover startup, migrations, status, shutdown, and checks. Use `mise exec -- task supabase:reset` when you want to discard local data and reload the seed. [Local Supabase setup](../supabase/README.md)
 
 | Planned command | What it should do |
 |---|---|
