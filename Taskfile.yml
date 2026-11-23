@@ -72,31 +72,80 @@ tasks:
 
   client:setup:
     desc: Resolve Flutter client dependencies
-    dir: apps/client
     cmds:
-      - flutter pub get
+      - python scripts/dev/flutter_sdk.py flutter pub get
 
   client:run:web:
     desc: Run the Flutter client in Chrome with hot reload
-    dir: apps/client
     cmds:
-      - flutter run -d chrome
+      - python scripts/dev/flutter_sdk.py flutter run -d chrome
+
+  client:doctor:
+    desc: Inspect the Flutter, Android, and Xcode toolchains
+    cmds:
+      - python scripts/dev/flutter_sdk.py flutter doctor -v
+
+  client:mobile:list:
+    desc: List installed Android AVDs or iOS simulators (PLATFORM=android or ios)
+    cmds:
+      - task: client:mobile:device
+        vars: { ACTION: list }
+
+  client:mobile:boot:
+    desc: Boot the selected emulator or simulator (PLATFORM and DEVICE required)
+    cmds:
+      - task: client:mobile:device
+        vars: { ACTION: boot }
+
+  client:run:mobile:
+    desc: Boot the selected device and run Flutter with hot reload (PLATFORM and DEVICE required)
+    cmds:
+      - task: client:mobile:device
+        vars: { ACTION: run }
+
+  client:mobile:close:
+    desc: Close Discoveri on the selected running device
+    cmds:
+      - task: client:mobile:device
+        vars: { ACTION: close }
+
+  client:mobile:shutdown:
+    desc: Shut down the selected emulator or simulator and retain its data
+    cmds:
+      - task: client:mobile:device
+        vars: { ACTION: shutdown }
+
+  client:mobile:clean:
+    desc: Uninstall Discoveri and remove its app data from the selected running device
+    cmds:
+      - task: client:mobile:device
+        vars: { ACTION: clean }
+
+  client:mobile:device:
+    internal: true
+    env:
+      PLATFORM: '{{.PLATFORM | default ""}}'
+      DEVICE: '{{.DEVICE | default ""}}'
+    cmds:
+      - python scripts/dev/mobile_devices.py {{.ACTION}}
 
   client:format:
     desc: Format Flutter client Dart sources and tests
-    dir: apps/client
     cmds:
-      - dart format lib test integration_test
+      - python scripts/dev/flutter_sdk.py dart format lib test integration_test
 
   client:check:
     desc: Check Dart formatting and run Flutter static analysis
-    dir: apps/client
     cmds:
-      - dart format --output=none --set-exit-if-changed lib test integration_test
-      - flutter analyze
+      - python scripts/dev/flutter_sdk.py dart format --output=none --set-exit-if-changed lib test integration_test
+      - python scripts/dev/flutter_sdk.py flutter analyze
+
+  client:test:
+    desc: Run Flutter widget and unit tests
+    cmds:
+      - python scripts/dev/flutter_sdk.py flutter test
 
   client:build:web:
     desc: Build the Flutter web client for release
-    dir: apps/client
     cmds:
-      - flutter build web --release
+      - python scripts/dev/flutter_sdk.py flutter build web --release

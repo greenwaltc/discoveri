@@ -2,6 +2,8 @@
 
 **Owns** the search screen, input timing, result presentation and opening an entity page on web, iOS and Android. Keep these in `apps/client/`, with the Supabase adapter under `lib/data/`. The web build also supplies a Docker image that serves static files.
 
+Design from the phone viewport up. Put the labeled search field in the initial view, account for safe areas and the on-screen keyboard, and constrain the same content column on larger screens. The first UI milestone is query entry and clearing. The steps below describe the connected search experience. [Mobile-up design decision](../project_context/decisions/0011-mobile-up-client.md)
+
 ## Search interaction
 
 1. Trim input. Below two characters, clear the results. On **every** edit, invalidate the previous request, including when the field is cleared.

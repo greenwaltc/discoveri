@@ -1,11 +1,11 @@
 {
-    "name": "discoveri",
-    "short_name": "discoveri",
+    "name": "Discoveri",
+    "short_name": "Discoveri",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#141712",
+    "theme_color": "#141712",
+    "description": "Discoveri music search.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

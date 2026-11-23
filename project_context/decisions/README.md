@@ -14,6 +14,8 @@ Each architecture decision record (ADR) captures one durable choice. The initial
 | [0008](0008-yaml-search-contract.md) | YAML source files for the search contract |
 | [0009](0009-catalog-import-scope.md) | Subset imports for development and full imports for production |
 | [0010](0010-snapshot-coverage-and-counts.md) | Recording coverage and the per-group publication threshold |
+| [0011](0011-mobile-up-client.md) | Mobile-up Flutter design |
+| [0012](0012-flutter-sdk-selection.md) | Selecting the pinned Flutter SDK in Task workflows |
 
 Use an ADR for a change that affects a public interface, component boundary, storage model, security policy, operating model, or another choice a future contributor is likely to revisit. Keep routine fixes and tuning in their implementation and Git history.
 

@@ -17,6 +17,8 @@ The web, iOS and Android builds share one search interaction in `apps/client/`. 
 
 ## Interaction design and evidence
 
+Start with a compact phone viewport. Keep the primary control reachable with the keyboard visible and increased text size. Adapt margins and content width as space increases while keeping the same control order. Verify the phone layout before evaluating the wider version. [Mobile-up design decision](../../project_context/decisions/0011-mobile-up-client.md)
+
 Use a labeled search field, visible keyboard focus, logical traversal and a standard link or actionable control for each hit. Make group headings and the result's name, subtype and credit accessible to assistive technology. Keep focus in the field while responses arrive. Announce meaningful status changes without repeatedly interrupting typing. Respect text scaling, touch target sizes and contrast. Check Flutter's accessibility guidelines and exercise keyboard, screen reader and touch navigation on target platforms. [Flutter accessibility testing](https://docs.flutter.dev/ui/accessibility/accessibility-testing)
 
 Drive widget tests with a fake clock or pumped time and controllable futures. Cover edits inside the debounce, out-of-order success and failure, clear while in flight, retry, disposal and all three link mappings. Exercise the deployed web page plus iOS and Android builds against shared contract examples. [Client plan](../../project_plan/flutter-client.md)

@@ -7,4 +7,4 @@ The first release centers on finding music quickly. Share the search experience 
 
 Keep the UI behind a Dart `SearchRepository` interface so a fake can drive interaction tests and the backend can change without redesigning the screen. Supabase Auth is reserved for future account features.
 
-[Project overview](../../project_plan/README.md) · [Flutter plan](../../project_plan/flutter-client.md)
+[Project overview](../../project_plan/README.md) · [Flutter plan](../../project_plan/flutter-client.md) · [Mobile-up design](0011-mobile-up-client.md)

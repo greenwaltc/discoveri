@@ -6,6 +6,8 @@ Use the [project context](project_context/README.md) to see current progress and
 
 Set up the pinned project CLIs on your host, then run `mise exec -- task --list` from the repository root to see the available commands. [Toolchain setup](project_plan/local-development.md#install-the-project-clis) · [Flutter setup](apps/client/README.md)
 
+Use the Flutter tasks to run the search screen on a selected Android AVD or iOS simulator. [Mobile device workflow](apps/client/README.md#choose-a-mobile-device)
+
 With Docker running, start the seeded local database with `mise exec -- task supabase:start`. [Local Supabase setup](supabase/README.md)
 
 | Directory | What belongs there |

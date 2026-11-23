@@ -7,4 +7,4 @@ Keep Flutter, native SDKs, browsers, and the container engine on the host so dev
 
 Developers install mise once and review tool changes alongside their checksums. Supabase and kind can still use containers for local services and Kubernetes nodes. Flutter tracks its exact SDK and bundled Dart independently of backend tooling.
 
-[Setup and host prerequisites](../../project_plan/local-development.md) · [Tool manifest](../../mise.toml)
+[Setup and host prerequisites](../../project_plan/local-development.md) · [Tool manifest](../../mise.toml) · [Flutter SDK selection](0012-flutter-sdk-selection.md)
