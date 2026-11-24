@@ -5,8 +5,8 @@ The migrations create the private MusicBrainz catalog and expose `public.search_
 Start the local Docker runtime and run these commands from the repository root. First initialization applies migrations and loads the configured [MusicBrainz seed](seed.sql). A later start reuses the stored database. [Toolchain setup](../project_plan/local-development.md#install-the-project-clis)
 
 ```sh
-mise exec -- task supabase:start
-mise exec -- task supabase:test supabase:smoke
+task supabase:start
+task supabase:test supabase:smoke
 ```
 
 | Task | When to use it |
@@ -16,4 +16,8 @@ mise exec -- task supabase:test supabase:smoke
 | `supabase:reset` | **Erase the local database**, replay migrations and reload the checked-in seed. Use this only when local data, including imported snapshots, can be discarded. |
 | `supabase:stop` | Stop the stack and retain its volumes for the next start. |
 
-Run each task with `mise exec -- task <name>`. The seed-specific tests expect generation 1 to be active. The SQL tests use a synthetic second generation in a rolled-back transaction. The HTTP smoke test searches the seed with the local publishable key and checks that the catalog schema is private. Use the worker integration task for a disposable publication and rollback test. [Worker setup](../services/catalog-worker/README.md)
+The Flutter development run tasks read the API URL and publishable key from this stack automatically. [Client setup](../apps/client/README.md)
+
+The tasks select the pinned Supabase CLI through mise. For a CLI command outside the Taskfile, use `mise exec -- supabase <args>` from the repository root.
+
+The seed-specific tests expect generation 1 to be active. The SQL tests use a synthetic second generation in a rolled-back transaction. The HTTP smoke test searches the seed with the local publishable key and checks that the catalog schema is private. Use the worker integration task for a disposable publication and rollback test. [Worker setup](../services/catalog-worker/README.md)

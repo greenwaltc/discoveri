@@ -11,6 +11,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from client_config import search_defines
 from flutter_sdk import flutter_bin, run_sdk_command
 
 APP_ID = "com.example.discoveri"
@@ -203,12 +204,13 @@ def main() -> int:
 
     try:
         bin_dir = flutter_bin() if args.action == "run" else None
+        defines = search_defines(platform) if bin_dir is not None else []
         manage = manage_android if platform == "android" else manage_ios
         target = manage(args.action, device)
         if target is not None:
             print(f"Ready: {device} ({target})", flush=True)
             if bin_dir is not None:
-                return run_sdk_command(bin_dir, "flutter", ["run", "-d", target])
+                return run_sdk_command(bin_dir, "flutter", ["run", "-d", target, *defines])
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
         print(f"Mobile device: {error}", file=sys.stderr)
         return 1

@@ -12,17 +12,19 @@ mise install --locked
 mise exec -- task tools:check
 ```
 
-This installs Task, Supabase CLI, Pulumi, kubectl, Kustomize, kind, Argo CD CLI, Python, and uv in mise's user tool store. Apple Silicon macOS and x86-64 Linux have locked artifacts. `mise exec -- <command>` selects them without requiring shell activation. Once Task is installed, `mise exec -- task tools:install` can install missing locked tools again. `sh scripts/dev/check-tools.sh` can check for missing pins before Task is available.
+This installs Task, Supabase CLI, Pulumi, kubectl, Kustomize, kind, Argo CD CLI, Python, and uv in mise's user tool store. Apple Silicon macOS and x86-64 Linux have locked artifacts.
+
+If `task` is already on your `PATH`, run `task <name>` directly. If Task is installed only through mise, run `mise exec -- task <name>`. Tasks launch pinned tools through mise, so both forms work without shell activation. Use `task tools:install` to reinstall missing locked tools and `sh scripts/dev/check-tools.sh` to check for missing pins before Task is available. To run a tool directly, use `mise exec -- <command>`.
 
 ## Install host tools for the work you do
 
-- **Flutter.** Install the SDK version pinned in the client. Task resolves it with the shared Flutter launcher and uses its bundled Dart. Keep Flutter, Chrome, Xcode, and Android Studio or the Android SDK on the host. Run `mise exec -- task client:doctor` to inspect your setup. Use the client tasks to select, boot, run on, or shut down an installed emulator or simulator. [Flutter setup and mobile device tasks](../apps/client/README.md)
+- **Flutter.** Install the SDK version pinned in the client. Task resolves it with the shared Flutter launcher and uses its bundled Dart. Keep Flutter, Chrome, Xcode, and Android Studio or the Android SDK on the host. Run `task client:doctor` to inspect your setup. Use the client tasks to select, boot, run on, or shut down an installed emulator or simulator. [Flutter setup and mobile device tasks](../apps/client/README.md)
 - **Local services.** On macOS, install Colima and the Docker CLI with `brew install colima docker`, then start Colima with `colima start`. On Linux, use a configured Docker Engine. Check `docker context show` and `docker info` before running Supabase or kind.
 - **Cloud access.** Install Google Cloud CLI and the GKE auth plugin when you need cluster access. Check the target cluster's Kubernetes version against the pinned kubectl minor before use. [GKE cluster access](https://cloud.google.com/kubernetes-engine/docs/how-to/cluster-access-for-kubectl) · [Kubernetes version skew](https://kubernetes.io/releases/version-skew-policy/)
 
 ## Planned local workflows
 
-The local Supabase tasks already cover startup, migrations, status, shutdown, and checks. Use `mise exec -- task supabase:reset` when you want to discard local data and reload the seed. [Local Supabase setup](../supabase/README.md)
+The local Supabase tasks already cover startup, migrations, status, shutdown, and checks. Use `task supabase:reset` when you want to discard local data and reload the seed. [Local Supabase setup](../supabase/README.md)
 
 | Planned command | What it should do |
 |---|---|

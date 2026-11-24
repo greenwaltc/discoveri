@@ -1,6 +1,6 @@
 # Discoveri project plan overview
 
-Discoveri gives a listener one search box on the web, iOS, and Android. Typing an artist or title returns three groups of matches: **Songs**, **Albums** (including EPs), and **Artists**. Selecting a match opens its MusicBrainz page. A listener can search without an account.
+Discoveri gives a listener one search box on the web, iOS, and Android. Typing an artist or title shows matches in one list, with the type in each row’s subtitle. Matches can be songs, albums, EPs, or artists. Selecting a match opens its MusicBrainz page. A listener can search without an account.
 
 The diagram follows a search from the Flutter app to the catalog and shows how new music reaches that catalog each week. Use the component directory below to find the plan for a particular part, or follow the suggested build order for the first end-to-end implementation. Paths and commands describe the planned monorepo.
 
@@ -24,7 +24,7 @@ flowchart LR
 
 | Component plan | Planned code location | Interface other components use |
 |---|---|---|
-| [Flutter client](flutter-client.md) | `apps/client/` | Dart search repository, grouped results, entity link |
+| [Flutter client](flutter-client.md) | `apps/client/` | Dart search repository, result list, entity links |
 | [Search and RPC](search.md) | `supabase/migrations/`, `contracts/search/` | Versioned public search function and candidate index builder |
 | [Catalog database](catalog.md) | `supabase/migrations/`, `supabase/tests/` | Generation-scoped writes, validation, publication and rollback |
 | [Snapshot importer](snapshot-worker.md) | `services/catalog-worker/` | One Python CLI and container for initial and scheduled imports |

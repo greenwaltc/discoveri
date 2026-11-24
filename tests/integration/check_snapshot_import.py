@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 from collections.abc import Callable
 from pathlib import Path
 from urllib.request import ProxyHandler, Request, build_opener
@@ -84,7 +85,7 @@ def exercise(work: Path, status: dict) -> None:
     worker = Path(sys.executable).with_name("catalog-worker")
 
     def cmd(directory: Path, mode: str = "subset") -> list:
-        args = [worker, "--directory", directory, "--mode", mode]
+        args = [worker, "--directory", directory, "--mode", mode, "--batch-size", "1"]
         if mode == "subset":
             args.extend(["--allowlist", FIXTURES / "artists.yaml"])
         return args
@@ -200,6 +201,13 @@ def exercise(work: Path, status: dict) -> None:
 
 
 def main() -> None:
+    port_base = int(os.environ.get("DISCOVERI_TEST_PORT_BASE", "56320"))
+    if not 1 <= port_base <= 65533:
+        raise ValueError(
+            "DISCOVERI_TEST_PORT_BASE must allow three consecutive TCP ports"
+        )
+    with (ROOT / "supabase/config.toml").open("rb") as config:
+        postgres_major = tomllib.load(config)["db"]["major_version"]
     with tempfile.TemporaryDirectory(prefix="discoveri-import-test-") as temp:
         work = Path(temp)
         project = work / "supabase"
@@ -208,8 +216,8 @@ def main() -> None:
         shutil.copytree(ROOT / "supabase/tests", project / "tests")
         shutil.copy(ROOT / "supabase/seed.sql", project)
         (project / "config.toml").write_text(
-            f'project_id = "{work.name}"\n[api]\nport = 56321\n'
-            "[db]\nport = 56322\nshadow_port = 56320\nmajor_version = 17\n"
+            f'project_id = "{work.name}"\n[api]\nport = {port_base + 1}\n'
+            f"[db]\nport = {port_base + 2}\nshadow_port = {port_base}\nmajor_version = {postgres_major}\n"
             "[local_smtp]\nenabled = false\n"
         )
         cli = ["supabase", "--workdir", str(work)]

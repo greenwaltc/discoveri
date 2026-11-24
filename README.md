@@ -4,11 +4,11 @@ Start with the [project plan overview](project_plan/README.md) for the architect
 
 Use the [project context](project_context/README.md) to see current progress and why significant architecture and implementation choices were made. [Agent instructions](AGENTS.md) give Codex chats the same starting point.
 
-Set up the pinned project CLIs on your host, then run `mise exec -- task --list` from the repository root to see the available commands. [Toolchain setup](project_plan/local-development.md#install-the-project-clis) · [Flutter setup](apps/client/README.md)
+Set up the pinned project CLIs on your host, then run `task --list` from the repository root to see the available commands. If Task is available only through mise, run `mise exec -- task --list`. The tasks select their tools through mise without shell activation. [Toolchain setup](project_plan/local-development.md#install-the-project-clis) · [Flutter setup](apps/client/README.md)
 
-Use the Flutter tasks to run the search screen on a selected Android AVD or iOS simulator. [Mobile device workflow](apps/client/README.md#choose-a-mobile-device)
+Use the Flutter tasks to run the search screen on a selected Android AVD or iOS simulator. The development run tasks use the seeded local Supabase RPC by default. [Mobile device workflow](apps/client/README.md#choose-a-mobile-device)
 
-With Docker running, start the seeded local database with `mise exec -- task supabase:start`. [Local Supabase setup](supabase/README.md)
+With Docker running, start the seeded local database with `task supabase:start`. [Local Supabase setup](supabase/README.md)
 
 | Directory | What belongs there |
 |---|---|

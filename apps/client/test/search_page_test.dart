@@ -1,41 +1,258 @@
+import 'dart:async';
+
+import 'package:discoveri/data/search_repository.dart';
 import 'package:discoveri/main.dart';
+import 'package:discoveri/models/search_results.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+class _PendingSearch implements SearchRepository {
+  final calls = <String>[];
+  final responses = <Completer<SearchGroups>>[];
+
+  @override
+  Future<SearchGroups> search(String query) {
+    calls.add(query);
+    final response = Completer<SearchGroups>();
+    responses.add(response);
+    return response.future;
+  }
+}
+
+SearchHit _song(int id, String name) => SearchHit(
+  kind: SearchKind.song,
+  mbid: 'da110000-1111-4111-8111-${id.toString().padLeft(12, '0')}',
+  displayName: name,
+  subtype: 'Recording',
+  artistCredit: 'Écho 夜',
+);
+
 void main() {
-  testWidgets('accepts, retains and clears a search query', (tester) async {
+  testWidgets('focus fades the intro and moves the same field to the top', (
+    tester,
+  ) async {
     await tester.pumpWidget(const DiscoveriApp());
     final field = find.byType(TextField);
-    final clear = find.byTooltip('Clear search');
+    final original = tester.getTopLeft(field).dy;
+    final intro = find.text('Find your\nmusic.');
+    final opacity = find
+        .ancestor(of: intro, matching: find.byType(Opacity))
+        .first;
 
-    expect(field, findsOneWidget);
-    expect(clear, findsNothing);
-    await tester.enterText(field, 'Écho 夜');
+    await tester.tap(field);
     await tester.pump();
-    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(tester.widget<Opacity>(opacity).opacity, inExclusiveRange(0, 1));
+    expect(tester.getTopLeft(field).dy, lessThan(original));
     await tester.pumpAndSettle();
 
-    expect(find.text('Écho 夜'), findsOneWidget);
-    await tester.tap(clear);
-    await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(intro.hitTestable(), findsNothing);
+    expect(tester.getTopLeft(field).dy, 12);
     expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
-    expect(clear, findsNothing);
   });
+
+  testWidgets('debounces trimmed input and ignores an outdated error', (
+    tester,
+  ) async {
+    final search = _PendingSearch();
+    await tester.pumpWidget(DiscoveriApp(searchRepository: search));
+    final field = find.byType(TextField);
+
+    await tester.enterText(field, '𠮷');
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(search.calls, isEmpty);
+    await tester.enterText(field, '𠮷夜');
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.enterText(field, '\u3000Écho 夜\u00A0');
+    await tester.pump(const Duration(milliseconds: 199));
+    expect(search.calls, isEmpty);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(search.calls, ['Écho 夜']);
+    await tester.enterText(field, 'Night');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(search.calls, ['Écho 夜', 'Night']);
+
+    search.responses.last.complete(
+      SearchGroups({
+        SearchKind.song: [_song(1, 'Night Signals')],
+      }),
+    );
+    await tester.pumpAndSettle();
+    search.responses.first.completeError(Exception('stale request'));
+    await tester.pumpAndSettle();
+    expect(find.text('Night Signals'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+
+    await tester.enterText(field, 'Signals');
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.byTooltip('Clear search'));
+    search.responses.last.complete(
+      SearchGroups({
+        SearchKind.song: [_song(2, 'Late result')],
+      }),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Late result'), findsNothing);
+    expect(find.text('Searching…'), findsNothing);
+  });
+
+  testWidgets(
+    'retry renders at most five ranked rows and keeps search pinned',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 380);
+      addTearDown(tester.view.reset);
+      final search = _PendingSearch();
+      await tester.pumpWidget(DiscoveriApp(searchRepository: search));
+      final field = find.byType(TextField);
+      final idleTop = tester.getTopLeft(field).dy;
+
+      await tester.enterText(field, 'Night');
+      await tester.pump(const Duration(milliseconds: 200));
+      search.responses.first.completeError(Exception('offline'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Retry'));
+      expect(search.calls, ['Night', 'Night']);
+      search.responses.last.complete(
+        SearchGroups({
+          SearchKind.song: [for (var i = 1; i <= 6; i++) _song(i, 'Rank $i')],
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Rank 1'), findsOneWidget);
+      final scrollable = find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Rank 5'),
+        100,
+        scrollable: scrollable,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Rank 5').hitTestable(), findsOneWidget);
+      expect(find.text('Rank 6'), findsNothing);
+      expect(tester.getTopLeft(field).dy, 12);
+
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(field).dy, idleTop);
+      expect(find.text('Rank 5'), findsNothing);
+    },
+  );
+
+  testWidgets('labels each result in one list, including EPs', (tester) async {
+    final search = _PendingSearch();
+    await tester.pumpWidget(DiscoveriApp(searchRepository: search));
+    await tester.enterText(find.byType(TextField), 'Écho 夜');
+    await tester.pump(const Duration(milliseconds: 200));
+    search.responses.single.complete(
+      SearchGroups({
+        SearchKind.song: [_song(1, 'Night Signals')],
+        SearchKind.album: [
+          SearchHit(
+            kind: SearchKind.album,
+            mbid: 'da110000-1111-4111-8111-000000000002',
+            displayName: 'Night Signals',
+            subtype: 'Album',
+            artistCredit: 'Écho 夜',
+          ),
+          SearchHit(
+            kind: SearchKind.album,
+            mbid: 'da110000-1111-4111-8111-000000000003',
+            displayName: 'Midnight',
+            subtype: 'EP',
+            artistCredit: 'Écho 夜',
+          ),
+        ],
+        SearchKind.artist: [
+          SearchHit(
+            kind: SearchKind.artist,
+            mbid: 'da110000-1111-4111-8111-000000000004',
+            displayName: 'Écho 夜',
+            subtype: 'Group',
+            artistCredit: null,
+          ),
+        ],
+      }),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widgetList<ListTile>(find.byType(ListTile)).map((tile) {
+        return (tile.subtitle! as Text).data;
+      }),
+      ['Song · Écho 夜', 'Album · Écho 夜', 'EP · Écho 夜', 'Artist · Group'],
+    );
+    for (final heading in ['Songs', 'Albums', 'Artists']) {
+      expect(find.text(heading), findsNothing);
+    }
+  });
+
+  for (final method in ['clear button', 'keyboard deletion']) {
+    testWidgets('$method animates back to the intro', (tester) async {
+      await tester.pumpWidget(const DiscoveriApp());
+      final field = find.byType(TextField);
+      final clear = find.byTooltip('Clear search');
+      final intro = find.text('Find your\nmusic.');
+      final opacity = find
+          .ancestor(of: intro, matching: find.byType(Opacity))
+          .first;
+      final idleTop = tester.getTopLeft(field).dy;
+
+      await tester.enterText(field, 'Écho 夜');
+      await tester.pumpAndSettle();
+      final pinnedTop = tester.getTopLeft(field).dy;
+      expect(pinnedTop, 12);
+      expect(intro.hitTestable(), findsNothing);
+
+      if (method == 'clear button') {
+        await tester.testTextInput.receiveAction(TextInputAction.search);
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(field).dy, pinnedTop);
+        await tester.tap(clear);
+      } else {
+        await tester.enterText(field, '');
+      }
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.widget<Opacity>(opacity).opacity, inExclusiveRange(0, 1));
+      expect(tester.getTopLeft(field).dy, inExclusiveRange(pinnedTop, idleTop));
+      await tester.pumpAndSettle();
+
+      expect(intro.hitTestable(), findsOneWidget);
+      expect(tester.getTopLeft(field).dy, idleTop);
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      expect(tester.widget<TextField>(field).focusNode!.hasFocus, isFalse);
+      expect(clear, findsNothing);
+
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(field).dy, pinnedTop);
+    });
+  }
 
   testWidgets('the field remains reachable on a compact phone at large text', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 480);
-    tester.view.viewInsets = const FakeViewPadding(bottom: 240);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
     await tester.pumpWidget(const DiscoveriApp());
     final field = find.byType(TextField);
-    await tester.ensureVisible(field);
+    final visibleField = field.hitTestable();
+    for (var i = 0; i < 4 && visibleField.evaluate().isEmpty; i++) {
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -100));
+      await tester.pumpAndSettle();
+    }
+    expect(visibleField, findsOneWidget);
+    await tester.tap(visibleField);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 240);
     await tester.pumpAndSettle();
 
     expect(field.hitTestable(), findsOneWidget);

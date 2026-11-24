@@ -36,7 +36,7 @@ Use the synthetic catalog and request cases to seed SQL tests and drive Flutter 
 Run from the repository root with the [pinned toolchain](../../project_plan/local-development.md#install-the-project-clis).
 
 ```sh
-mise exec -- task contracts:search:check
+task contracts:search:check
 ```
 
 This validates both schemas and the checked-in examples. Live SQL, ranking and grants need tests against the migrated database. [Search plan](../../project_plan/search.md) · [Search standards](../../standards/components/search.md)

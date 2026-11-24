@@ -16,6 +16,7 @@ Each architecture decision record (ADR) captures one durable choice. The initial
 | [0010](0010-snapshot-coverage-and-counts.md) | Recording coverage and the per-group publication threshold |
 | [0011](0011-mobile-up-client.md) | Mobile-up Flutter design |
 | [0012](0012-flutter-sdk-selection.md) | Selecting the pinned Flutter SDK in Task workflows |
+| [0013](0013-search-clear-and-row-labels.md) | Clear animation and result row subtitles |
 
 Use an ADR for a change that affects a public interface, component boundary, storage model, security policy, operating model, or another choice a future contributor is likely to revisit. Keep routine fixes and tuning in their implementation and Git history.
 

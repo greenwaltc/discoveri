@@ -3,7 +3,7 @@
 import hashlib
 import json
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from itertools import batched
 from pathlib import Path
 from typing import Any, TypedDict
@@ -11,7 +11,7 @@ from uuid import UUID
 
 import yaml
 
-from .source import ENTITIES, InvalidRecord, Snapshot, records
+from .source import ENTITIES, InvalidRecord
 
 type Counts = dict[str, dict[str, int]]
 GROUP = {"recording": "songs", "release": "songs", "release-group": "albums", "artist": "artists"}
@@ -127,8 +127,7 @@ def select(
 
 def collect(
     stage: sqlite3.Connection,
-    snapshot: Snapshot,
-    scratch: Path,
+    read_records: Callable[[str], Iterator[tuple[int, dict[str, Any]]]],
     listed: set[str] | None,
     counts: Counts,
 ) -> None:
@@ -142,7 +141,7 @@ def collect(
         tally = counts[group]
         number = 0
         try:
-            for number, row in records(snapshot, kind, scratch):
+            for number, row in read_records(kind):
                 for raw in entities(kind, row):
                     tally["input"] += 1
                     entity = select(stage, group, raw, listed)
@@ -174,9 +173,9 @@ def collect(
         raise ValueError("Missing listed or credited artists: " + ", ".join(r[0] for r in missing))
 
 
-def batches(stage: sqlite3.Connection) -> Iterator[str]:
+def batches(stage: sqlite3.Connection, batch_size: int) -> Iterator[str]:
     # Artist rows must exist before the credit foreign keys can reference them.
     for group in ("artists", "albums", "songs"):
         rows = stage.execute("SELECT data FROM entity WHERE kind = ? ORDER BY mbid", (group,))
-        for batch in batched(rows, 500):
+        for batch in batched(rows, batch_size):
             yield "[" + ",".join(row[0] for row in batch) + "]"

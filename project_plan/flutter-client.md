@@ -2,13 +2,13 @@
 
 **Owns** the search screen, input timing, result presentation and opening an entity page on web, iOS and Android. Keep these in `apps/client/`, with the Supabase adapter under `lib/data/`. The web build also supplies a Docker image that serves static files.
 
-Design from the phone viewport up. Put the labeled search field in the initial view, account for safe areas and the on-screen keyboard, and constrain the same content column on larger screens. The first UI milestone is query entry and clearing. The steps below describe the connected search experience. [Mobile-up design decision](../project_context/decisions/0011-mobile-up-client.md)
+Design from the phone viewport up. Put the labeled search field in the initial view, account for safe areas and the on-screen keyboard, and constrain the same content column on larger screens. On focus, fade and collapse the intro so the field moves into a pinned header. Keep the compact layout while a query remains, so dismissing the keyboard keeps the results in view. When the query is cleared, dismiss the keyboard, reset the scroll position, and animate the intro and field back to the starting layout. [Mobile-up design decision](../project_context/decisions/0011-mobile-up-client.md) · [Search layout decision](../project_context/decisions/0013-search-clear-and-row-labels.md)
 
 ## Search interaction
 
 1. Trim input. Below two characters, clear the results. On **every** edit, invalidate the previous request, including when the field is cleared.
 2. After 200 ms without an edit, ask `SearchRepository` for results. Only the latest edit can update the screen. Ignore late errors as well as late successes.
-3. Show loading, results, empty and retryable error states. Preserve the three labeled result groups and the ordering supplied by the server. Include artist credits where they distinguish identically titled works.
+3. Show loading, results, empty and retryable error states. Show up to five results per response group in a single scrollable list, preserving rank within each group. Put Song, Album, EP, or Artist in each row’s subtitle, alongside the artist credit or artist subtype when available.
 4. On selection, build an HTTPS MusicBrainz link from the result group and validated MBID (MusicBrainz identifier). Use the paths `/recording/{mbid}`, `/release-group/{mbid}` and `/artist/{mbid}`. Both albums and EPs use the release-group path.
 
 ## Development boundary

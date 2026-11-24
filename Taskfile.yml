@@ -14,76 +14,76 @@ tasks:
   contracts:search:check:
     desc: Validate the YAML search RPC schemas and shared examples
     cmds:
-      - uv run --locked --script contracts/search/check.py
+      - mise exec -- uv run --locked --script contracts/search/check.py
 
   supabase:start:
     desc: Start local Supabase and load migrations and seed on first initialization
     cmds:
-      - supabase start
+      - mise exec -- supabase start
 
   supabase:status:
     desc: Show local Supabase endpoints and development credentials
     cmds:
-      - supabase status
+      - mise exec -- supabase status
 
   supabase:migrate:
     desc: Apply pending migrations to the running local database
     cmds:
-      - supabase migration up
+      - mise exec -- supabase migration up
 
   supabase:reset:
     desc: Erase the local database, replay migrations and reload the MusicBrainz seed
     cmds:
-      - supabase db reset
+      - mise exec -- supabase db reset
 
   supabase:stop:
     desc: Stop local Supabase and keep its data volumes
     cmds:
-      - supabase stop
+      - mise exec -- supabase stop
 
   supabase:test:
     desc: Run the catalog pgTAP tests against seeded local Supabase
     cmds:
-      - supabase test db supabase/tests
+      - mise exec -- supabase test db supabase/tests
 
   supabase:smoke:
     desc: Check the seeded local search RPC as an anonymous client
     cmds:
-      - python tests/integration/check_local_search.py
+      - mise exec -- python tests/integration/check_local_search.py
 
   worker:import:
     desc: Import a MusicBrainz snapshot (pass arguments after --)
     cmds:
-      - uv run --locked --project services/catalog-worker catalog-worker {{.CLI_ARGS}}
+      - mise exec -- uv run --locked --project services/catalog-worker catalog-worker {{.CLI_ARGS}}
 
   worker:check:
     desc: Check formatting, lint, types and offline importer tests
     dir: services/catalog-worker
     cmds:
-      - uv run --locked ruff format --check src tests
-      - uv run --locked ruff check src tests ../../tests/integration
-      - uv run --locked mypy src
-      - uv run --locked python -m unittest discover -s tests
+      - mise exec -- uv run --locked ruff format --check src tests
+      - mise exec -- uv run --locked ruff check src tests ../../tests/integration
+      - mise exec -- uv run --locked mypy src
+      - mise exec -- uv run --locked python -m unittest discover -s tests
 
   worker:integration:
     desc: Build the worker image and test snapshot imports and recovery against disposable Supabase
     cmds:
-      - uv run --locked --project services/catalog-worker python tests/integration/check_snapshot_import.py
+      - mise exec -- uv run --locked --project services/catalog-worker python tests/integration/check_snapshot_import.py
 
   client:setup:
     desc: Resolve Flutter client dependencies
     cmds:
-      - python scripts/dev/flutter_sdk.py flutter pub get
+      - mise exec -- python scripts/dev/flutter_sdk.py flutter pub get
 
   client:run:web:
-    desc: Run the Flutter client in Chrome with hot reload
+    desc: Run Flutter in Chrome with hot reload and the search RPC
     cmds:
-      - python scripts/dev/flutter_sdk.py flutter run -d chrome
+      - mise exec -- python scripts/dev/flutter_sdk.py flutter run -d chrome
 
   client:doctor:
     desc: Inspect the Flutter, Android, and Xcode toolchains
     cmds:
-      - python scripts/dev/flutter_sdk.py flutter doctor -v
+      - mise exec -- python scripts/dev/flutter_sdk.py flutter doctor -v
 
   client:mobile:list:
     desc: List installed Android AVDs or iOS simulators (PLATFORM=android or ios)
@@ -98,7 +98,7 @@ tasks:
         vars: { ACTION: boot }
 
   client:run:mobile:
-    desc: Boot the selected device and run Flutter with hot reload (PLATFORM and DEVICE required)
+    desc: Boot the selected device and run Flutter with hot reload and the search RPC
     cmds:
       - task: client:mobile:device
         vars: { ACTION: run }
@@ -127,25 +127,25 @@ tasks:
       PLATFORM: '{{.PLATFORM | default ""}}'
       DEVICE: '{{.DEVICE | default ""}}'
     cmds:
-      - python scripts/dev/mobile_devices.py {{.ACTION}}
+      - mise exec -- python scripts/dev/mobile_devices.py {{.ACTION}}
 
   client:format:
     desc: Format Flutter client Dart sources and tests
     cmds:
-      - python scripts/dev/flutter_sdk.py dart format lib test integration_test
+      - mise exec -- python scripts/dev/flutter_sdk.py dart format lib test integration_test
 
   client:check:
     desc: Check Dart formatting and run Flutter static analysis
     cmds:
-      - python scripts/dev/flutter_sdk.py dart format --output=none --set-exit-if-changed lib test integration_test
-      - python scripts/dev/flutter_sdk.py flutter analyze
+      - mise exec -- python scripts/dev/flutter_sdk.py dart format --output=none --set-exit-if-changed lib test integration_test
+      - mise exec -- python scripts/dev/flutter_sdk.py flutter analyze
 
   client:test:
     desc: Run Flutter widget and unit tests
     cmds:
-      - python scripts/dev/flutter_sdk.py flutter test
+      - mise exec -- python scripts/dev/flutter_sdk.py flutter test
 
   client:build:web:
     desc: Build the Flutter web client for release
     cmds:
-      - python scripts/dev/flutter_sdk.py flutter build web --release
+      - mise exec -- python scripts/dev/flutter_sdk.py flutter build web --release

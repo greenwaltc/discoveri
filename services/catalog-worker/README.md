@@ -3,16 +3,16 @@
 One import publishes one dated MusicBrainz snapshot to the search RPC. Start Docker and run the fixture tests from the repository root. The integration task builds the production worker image and starts a disposable Supabase project on ports 56320–56322. It verifies a container import through anonymous search, then submits a checksummed fixture with missing songs and checks that the previous catalog remains searchable. The host CLI exercises interruption, retry and rollback against the same database.
 
 ```sh
-mise exec -- task worker:check worker:integration
+task worker:check worker:integration
 ```
 
 ## Import a snapshot
 
-Start local Supabase and apply any pending migrations. Set `CATALOG_DATABASE_URL` to its direct PostgreSQL URL from `mise exec -- task supabase:status`. The CLI switches to the restricted `catalog_worker` role. For a deployed worker, grant this role to a dedicated login and use a direct or session-pooled connection for the session lock. [Local Supabase setup](../../supabase/README.md)
+Start local Supabase and apply any pending migrations. Set `CATALOG_DATABASE_URL` to its direct PostgreSQL URL from `task supabase:status`. The CLI switches to the restricted `catalog_worker` role. For a deployed worker, grant this role to a dedicated login and use a direct or session-pooled connection for the session lock. [Local Supabase setup](../../supabase/README.md)
 
 ```sh
-mise exec -- task supabase:start supabase:migrate
-mise exec -- task worker:import -- --mode subset --allowlist services/catalog-worker/artists.yaml
+task supabase:start supabase:migrate
+task worker:import -- --mode subset --allowlist services/catalog-worker/artists.yaml
 ```
 
 The default source is the date advertised by MusicBrainz in `LATEST`. Use `--snapshot YYYYMMDD-HHMMSS` to pin a remote date, or `--directory /path/to/YYYYMMDD-HHMMSS` for local archives with their `SHA256SUMS`. Use `--mode full` alone for production. The same CLI runs in the worker image.
@@ -45,5 +45,5 @@ For an offline manual import, pack either synthetic fixture into a dated directo
 
 ```sh
 mise exec -- python tests/fixtures/musicbrainz/pack.py tests/fixtures/musicbrainz/20260101-000000 .local/20260101-000000
-mise exec -- task worker:import -- --mode subset --directory .local/20260101-000000 --allowlist tests/fixtures/musicbrainz/artists.yaml
+task worker:import -- --mode subset --directory .local/20260101-000000 --allowlist tests/fixtures/musicbrainz/artists.yaml
 ```

@@ -8,6 +8,8 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from client_config import search_defines
+
 ROOT = Path(__file__).resolve().parents[2]
 CLIENT_DIR = ROOT / "apps" / "client"
 
@@ -70,7 +72,13 @@ def main() -> int:
         print("Usage: flutter_sdk.py {flutter|dart} [arguments]", file=sys.stderr)
         return 2
     try:
-        return run_sdk_command(flutter_bin(), sys.argv[1], sys.argv[2:])
+        sdk = flutter_bin()
+        tool, *arguments = sys.argv[1:]
+        if tool == "flutter" and arguments[:1] == ["run"]:
+            arguments += search_defines("web")
+        elif tool == "flutter" and arguments[:2] == ["build", "web"]:
+            arguments += search_defines("web", release=True)
+        return run_sdk_command(sdk, tool, arguments)
     except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
         print(f"Flutter SDK: {error}", file=sys.stderr)
         return 1
