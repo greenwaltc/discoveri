@@ -20,6 +20,21 @@ class SourceTests(unittest.TestCase):
                 with self.subTest(mode=mode, config=config), self.assertRaises(ValueError):
                     allowlist(mode, config)
 
+    def test_latest_and_manifest_share_the_selected_mirror(self):
+        with TemporaryDirectory() as temp:
+            mirror = Path(temp)
+            (mirror / "LATEST").write_text(DATE)
+            dated = mirror / DATE
+            dated.mkdir()
+            kinds = ("artist", "release", "release-group", "recording")
+            (dated / "SHA256SUMS").write_text(
+                "\n".join(f"{'a' * 64}  {kind}.tar.xz" for kind in kinds)
+            )
+            snapshot = resolve(None, None, mirror.as_uri())
+            self.assertEqual(snapshot.date, DATE)
+            for kind in kinds:
+                self.assertEqual(snapshot.files[kind]["url"], (dated / f"{kind}.tar.xz").as_uri())
+
     def test_missing_archive_in_dated_manifest(self):
         with TemporaryDirectory() as temp:
             root = Path(temp) / DATE

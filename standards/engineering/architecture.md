@@ -27,3 +27,5 @@ Organize code around decisions that change independently. Discoveri has two exec
 **Future backends.** Consider Typesense when representative measurements show a search-quality or capacity need. Build its index from the published catalog and prove equivalent repository behavior and safe key scoping. Consider a Go API when concrete requirements such as private aggregation or per-user quotas justify owning a service. Introduce language, deployment and testing standards for either addition when that decision is made.
 
 Review a boundary by tracing one success and one failure through its callers. Each step should identify who makes the decision, which data crosses the interface and how an existing consumer continues to work. [Ports and adapters](https://alistair.cockburn.us/hexagonal-architecture/)
+
+Use the [code design and configuration standard](design-and-configuration.md) when choosing how to construct, compose and configure these components.

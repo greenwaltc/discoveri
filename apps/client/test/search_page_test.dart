@@ -145,7 +145,16 @@ void main() {
 
   testWidgets('labels each result in one list, including EPs', (tester) async {
     final search = _PendingSearch();
-    await tester.pumpWidget(DiscoveriApp(searchRepository: search));
+    Uri? opened;
+    await tester.pumpWidget(
+      DiscoveriApp(
+        searchRepository: search,
+        openLink: (uri) async {
+          opened = uri;
+          return true;
+        },
+      ),
+    );
     await tester.enterText(find.byType(TextField), 'Écho 夜');
     await tester.pump(const Duration(milliseconds: 200));
     search.responses.single.complete(
@@ -186,6 +195,8 @@ void main() {
       }),
       ['Song · Écho 夜', 'Album · Écho 夜', 'EP · Écho 夜', 'Artist · Group'],
     );
+    await tester.tap(find.byType(ListTile).first);
+    expect(opened, _song(1, 'Night Signals').musicBrainzUri);
     for (final heading in ['Songs', 'Albums', 'Artists']) {
       expect(find.text(heading), findsNothing);
     }

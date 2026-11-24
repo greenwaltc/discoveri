@@ -76,8 +76,6 @@ def main() -> int:
         tool, *arguments = sys.argv[1:]
         if tool == "flutter" and arguments[:1] == ["run"]:
             arguments += search_defines("web")
-        elif tool == "flutter" and arguments[:2] == ["build", "web"]:
-            arguments += search_defines("web", release=True)
         return run_sdk_command(sdk, tool, arguments)
     except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
         print(f"Flutter SDK: {error}", file=sys.stderr)

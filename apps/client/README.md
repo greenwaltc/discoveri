@@ -21,6 +21,12 @@ The web and mobile run tasks read the API URL and publishable key from the runni
 
 To run against another Supabase project, export both `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in your shell before running Task. Direct Flutter launches can pass those same names with `--dart-define`. Use a publishable key and an HTTPS project URL for nonlocal projects.
 
+For a hosted web build, serve a public `config.json` beside `index.html` with the two settings shown below. `task client:build:web` includes an empty object as a placeholder. Supply the file at deployment, set its cache policy to revalidate, and reload the page to pick up changes. Explicit Dart defines take precedence as a pair. Missing or invalid configuration leaves the screen available with search disabled.
+
+```json
+{"SUPABASE_URL": "https://project.example", "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_example"}
+```
+
 ## Choose a mobile device
 
 Install an AVD with Android Studio or an iOS simulator runtime and device with Xcode. Android tools are resolved from `ANDROID_HOME`, `ANDROID_SDK_ROOT`, PATH, or the default macOS Android SDK directory. iOS uses the selected Xcode on macOS.

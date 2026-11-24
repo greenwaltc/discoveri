@@ -4,6 +4,11 @@ import argparse
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
+
+from .source import DEFAULT_DUMP_BASE_URL
+
+MAX_BATCH_SIZE = 10_000
 
 
 @dataclass(frozen=True)
@@ -14,6 +19,7 @@ class WorkerConfig:
     snapshot: str | None
     directory: Path | None
     batch_size: int
+    dump_base_url: str
 
     @classmethod
     def parse(cls, argv: Sequence[str], env: Mapping[str, str]) -> "WorkerConfig":
@@ -26,17 +32,39 @@ class WorkerConfig:
         parser.add_argument("--mode", required=True, choices=["subset", "full"])
         parser.add_argument("--allowlist", type=Path)
         parser.add_argument(
+            "--dump-base-url",
+            default=DEFAULT_DUMP_BASE_URL,
+            help="HTTPS root of the dated dump directories",
+        )
+        parser.add_argument(
             "--batch-size",
             type=int,
             default=500,
             help="maximum entities per load (default: %(default)s)",
         )
         args = parser.parse_args(argv)
-        if not 1 <= args.batch_size <= 10_000:
-            parser.error("--batch-size must be between 1 and 10000")
+        if not 1 <= args.batch_size <= MAX_BATCH_SIZE:
+            parser.error(f"--batch-size must be between 1 and {MAX_BATCH_SIZE}")
+        base = urlsplit(args.dump_base_url)
+        if (
+            base.scheme != "https"
+            or not base.hostname
+            or base.username is not None
+            or base.query
+            or base.fragment
+        ):
+            parser.error(
+                "--dump-base-url requires an HTTPS URL without credentials, query or fragment"
+            )
         database_url = env.get("CATALOG_DATABASE_URL", "")
         if not database_url.strip():
             raise ValueError("Set CATALOG_DATABASE_URL to a direct or session connection")
         return cls(
-            database_url, args.mode, args.allowlist, args.snapshot, args.directory, args.batch_size
+            database_url,
+            args.mode,
+            args.allowlist,
+            args.snapshot,
+            args.directory,
+            args.batch_size,
+            args.dump_base_url.rstrip("/"),
         )

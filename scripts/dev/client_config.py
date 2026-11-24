@@ -42,13 +42,11 @@ def local_settings() -> tuple[str, str]:
         ) from error
 
 
-def search_defines(platform: str, *, release: bool = False) -> list[str]:
+def search_defines(platform: str) -> list[str]:
     """Use explicit settings or discover the local stack for a development run."""
     url = os.environ.get("SUPABASE_URL", "")
     key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
     if not url and not key:
-        if release:
-            return []
         url, key = local_settings()
 
     endpoint = urlsplit(url)
@@ -57,8 +55,7 @@ def search_defines(platform: str, *, release: bool = False) -> list[str]:
         and (
             endpoint.scheme == "https"
             or (
-                not release
-                and endpoint.scheme == "http"
+                endpoint.scheme == "http"
                 and endpoint.hostname in LOOPBACK_HOSTS | {"10.0.2.2"}
             )
         )

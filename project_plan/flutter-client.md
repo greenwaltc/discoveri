@@ -13,7 +13,7 @@ Design from the phone viewport up. Put the labeled search field in the initial v
 
 ## Development boundary
 
-The UI calls a Dart interface equivalent to `Future<SearchGroups> search(String query)`. Its Supabase implementation calls the [search RPC](search.md) using the publishable key and ordinary HTTPS. Flutter needs only the public project configuration at runtime. Keep the repository injectable so widget tests can supply responses in any order.
+The UI calls a Dart interface equivalent to `Future<SearchGroups> search(String query)`. Its Supabase implementation calls the [search RPC](search.md) using the publishable key and ordinary HTTPS. Serve the public Supabase URL and publishable key in `config.json` beside the hosted web app. Flutter validates them at startup. Mobile builds accept the pair as Dart defines. Keep the repository injectable so widget tests can supply responses in any order.
 
 **Ready when** a keyboard or touch user can enter a query, distinguish an EP from an album and open the correct entity. Simulate a slow first response followed by a fast second one, clearing the field in flight, an empty response and a failed request. Run the same interaction on a browser and in iOS and Android builds. The initial release ends at the MusicBrainz page.
 

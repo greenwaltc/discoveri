@@ -6,6 +6,8 @@ One import publishes one dated MusicBrainz snapshot to the search RPC. Start Doc
 task worker:check worker:integration
 ```
 
+Set `DISCOVERI_TEST_PORT_BASE` to the first of three available consecutive TCP ports to run the disposable integration stack on another range. The default is 56320.
+
 ## Import a snapshot
 
 Start local Supabase and apply any pending migrations. Set `CATALOG_DATABASE_URL` to its direct PostgreSQL URL from `task supabase:status`. The CLI switches to the restricted `catalog_worker` role. For a deployed worker, grant this role to a dedicated login and use a direct or session-pooled connection for the session lock. [Local Supabase setup](../../supabase/README.md)
@@ -15,7 +17,7 @@ task supabase:start supabase:migrate
 task worker:import -- --mode subset --allowlist services/catalog-worker/artists.yaml
 ```
 
-The default source is the date advertised by MusicBrainz in `LATEST`. Use `--snapshot YYYYMMDD-HHMMSS` to pin a remote date, or `--directory /path/to/YYYYMMDD-HHMMSS` for local archives with their `SHA256SUMS`. Use `--mode full` alone for production. The same CLI runs in the worker image.
+The default source is the date advertised by MusicBrainz in `LATEST`. For a trusted mirror with the same directory layout, pass its HTTPS root with `--dump-base-url`. A local `--directory` takes precedence over remote sources. Use `--snapshot YYYYMMDD-HHMMSS` to pin a remote date, or `--directory /path/to/YYYYMMDD-HHMMSS` for local archives with their `SHA256SUMS`. Use `--mode full` alone for production. The same CLI runs in the worker image. Set `--batch-size` to the maximum entities per database load (1–10,000, default 500). This applies per invocation and bounds the in-memory batch.
 
 ```sh
 docker build -t discoveri-catalog-worker services/catalog-worker

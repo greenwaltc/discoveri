@@ -39,7 +39,7 @@ def main() -> int:
             try:
                 # LATEST can advance between attempts. Reconnect using the manifest already pinned.
                 if snapshot is None:
-                    snapshot = resolve(config.snapshot, config.directory)
+                    snapshot = resolve(config.snapshot, config.directory, config.dump_base_url)
                 with psycopg.connect(
                     config.database_url,
                     autocommit=True,

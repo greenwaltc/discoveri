@@ -1,6 +1,6 @@
 # Current status
 
-**Last reviewed on November 22, 2026.**
+**Last reviewed on November 23, 2026.**
 
 ## Workspace
 
@@ -13,6 +13,8 @@ Measure a complete snapshot scan with the development artist allowlist, includin
 Run the importer and its disposable integration suite from the [worker guide](../services/catalog-worker/README.md).
 
 ## Verification and open choices
+
+- The [code design and configuration standard](../standards/engineering/design-and-configuration.md) applies across components. Hosted web builds read public configuration beside the bundle. The importer accepts a trusted mirror and a bounded batch size. Flutter analysis, 14 client tests and the web release build passed. Worker lint, types and nine unit tests passed. The disposable container suite passed 33 pgTAP checks and exercised publication, failure, retry, rollback and expiry on an alternate port range.
 
 - Task recipes now select pinned Supabase, Python, and uv through mise, including for subprocesses. From zsh with shell startup files disabled, the toolchain check, Supabase status and smoke test, search contract check, worker checks, and Flutter analysis and tests passed. [Toolchain setup](../project_plan/local-development.md#install-the-project-clis)
 - Verified the Supabase tasks on a disposable Colima stack. First start seeded the catalog, the migration task applied a pending migration, stop and restart preserved data, and reset restored the seed. All 33 pgTAP checks and the anonymous search smoke test passed after reset.

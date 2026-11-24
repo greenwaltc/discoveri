@@ -13,9 +13,12 @@ from pathlib import Path
 from typing import Any
 from urllib.request import urlopen
 
-DUMPS = "https://data.metabrainz.org/pub/musicbrainz/data/json-dumps"
+DEFAULT_DUMP_BASE_URL = "https://data.metabrainz.org/pub/musicbrainz/data/json-dumps"
 # Collect track credits before scanning artists, so subset imports include collaborators.
 ENTITIES = ("recording", "release", "release-group", "artist")
+MANIFEST_TIMEOUT_SECONDS = 30
+ARCHIVE_TIMEOUT_SECONDS = 90
+COPY_BUFFER_BYTES = 1024 * 1024
 MAX_LINE = 64 * 1024 * 1024
 
 
@@ -29,19 +32,21 @@ class Snapshot:
     files: dict[str, dict[str, str]]
 
 
-def resolve(date: str | None, directory: Path | None) -> Snapshot:
+def resolve(
+    date: str | None, directory: Path | None, base_url: str = DEFAULT_DUMP_BASE_URL
+) -> Snapshot:
     """Pin the four archive URLs and digests from a single dated checksum manifest."""
     if directory:
         base = directory.resolve().as_uri()
         date = directory.name
     else:
         if date is None:
-            with urlopen(f"{DUMPS}/LATEST", timeout=30) as response:
+            with urlopen(f"{base_url}/LATEST", timeout=MANIFEST_TIMEOUT_SECONDS) as response:
                 date = response.read(64).decode().strip()
-        base = f"{DUMPS}/{date}"
+        base = f"{base_url}/{date}"
     if not re.fullmatch(r"[0-9]{8}-[0-9]{6}", date):
         raise ValueError("Expected a dated snapshot directory (YYYYMMDD-HHMMSS)")
-    with urlopen(f"{base}/SHA256SUMS", timeout=30) as response:
+    with urlopen(f"{base}/SHA256SUMS", timeout=MANIFEST_TIMEOUT_SECONDS) as response:
         sums = response.read(64 * 1024).decode()
     files = {}
     for kind in ENTITIES:
@@ -57,8 +62,11 @@ def records(snapshot: Snapshot, kind: str, scratch: Path) -> Iterator[tuple[int,
     """Yield one-based line numbers and records from the verified archive in run-owned scratch."""
     source = snapshot.files[kind]
     archive = scratch / f"{kind}.tar.xz"
-    with urlopen(source["url"], timeout=90) as response, archive.open("wb") as dest:
-        shutil.copyfileobj(response, dest, length=1024 * 1024)
+    with (
+        urlopen(source["url"], timeout=ARCHIVE_TIMEOUT_SECONDS) as response,
+        archive.open("wb") as dest,
+    ):
+        shutil.copyfileobj(response, dest, length=COPY_BUFFER_BYTES)
     with archive.open("rb") as data:
         if hashlib.file_digest(data, "sha256").hexdigest() != source["sha256"]:
             raise OSError(f"{kind}: SHA-256 mismatch")
@@ -85,7 +93,7 @@ def records(snapshot: Snapshot, kind: str, scratch: Path) -> Iterator[tuple[int,
                         raise InvalidRecord(f"{kind}:{number}: expected a JSON object")
                     yield number, row
         # Reading the xz footer also detects a truncated but checksum-matched local fixture.
-        while xz.read(1024 * 1024):
+        while xz.read(COPY_BUFFER_BYTES):
             pass
     if not found:
         raise OSError(f"{kind}: missing mbdump/{kind}")

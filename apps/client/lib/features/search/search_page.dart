@@ -3,9 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/search_repository.dart';
 import '../../models/search_results.dart';
 import 'search_controller.dart';
+import 'search_results_sliver.dart';
 
 class SearchPage extends StatefulWidget {
-  const SearchPage({required this.repository, required this.openLink, super.key});
+  const SearchPage({
+    required this.repository,
+    required this.openLink,
+    super.key,
+  });
 
   final Future<bool> Function(Uri) openLink;
   final SearchRepository? repository;
@@ -149,7 +154,10 @@ class _SearchPageState extends State<SearchPage> {
                         ),
                         ListenableBuilder(
                           listenable: _search,
-                          builder: (context, _) => _buildResults(),
+                          builder: (context, _) => SearchResultsSliver(
+                            controller: _search,
+                            onOpen: _openResult,
+                          ),
                         ),
                       ],
                     ),
@@ -203,90 +211,6 @@ class _SearchPageState extends State<SearchPage> {
             borderRadius: shape,
             borderSide: BorderSide(color: colors.primary, width: 2),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildResults() {
-    final results = _search.results;
-    if (results != null && !results.isEmpty) {
-      return SliverPadding(
-        padding: const EdgeInsets.only(bottom: 24),
-        sliver: SliverList.list(
-          children: [
-            for (final kind in SearchKind.values)
-              for (final hit in results[kind])
-                _ResultTile(hit: hit, onOpen: () => _openResult(hit)),
-          ],
-        ),
-      );
-    }
-
-    final message = switch (_search.phase) {
-      SearchPhase.idle => null,
-      SearchPhase.loading => 'Searching…',
-      SearchPhase.complete => 'No matches. Try another search.',
-      SearchPhase.failed => 'Couldn’t load results.',
-      SearchPhase.tooLong => 'Use ${CatalogSearchController.maxQueryLength} characters or fewer.',
-      SearchPhase.unavailable => 'Search is unavailable.',
-    };
-    return SliverToBoxAdapter(
-      child: message == null
-          ? const SizedBox.shrink()
-          : Padding(
-              padding: const EdgeInsets.fromLTRB(4, 12, 4, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Semantics(liveRegion: true, child: Text(message)),
-                  if (_search.phase == SearchPhase.failed)
-                    TextButton(
-                      onPressed: _search.retry,
-                      child: const Text('Retry'),
-                    ),
-                ],
-              ),
-            ),
-    );
-  }
-}
-
-class _ResultTile extends StatelessWidget {
-  const _ResultTile({required this.hit, required this.onOpen});
-
-  final SearchHit hit;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final subtitle = switch (hit.kind) {
-      SearchKind.song => 'Song · ${hit.artistCredit}',
-      SearchKind.album => '${hit.subtype} · ${hit.artistCredit}',
-      SearchKind.artist =>
-        hit.subtype == 'Unknown' ? 'Artist' : 'Artist · ${hit.subtype}',
-    };
-    final icon = switch (hit.kind) {
-      SearchKind.song => Icons.music_note_rounded,
-      SearchKind.album => Icons.album_outlined,
-      SearchKind.artist => Icons.person_outline_rounded,
-    };
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Material(
-        color: colors.surfaceContainer,
-        borderRadius: BorderRadius.circular(14),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          leading: Icon(icon, color: colors.primary),
-          title: Text(hit.displayName),
-          subtitle: Text(
-            subtitle,
-            style: TextStyle(color: colors.onSurfaceVariant),
-          ),
-          trailing: const Icon(Icons.arrow_outward_rounded, size: 16),
-          onTap: onOpen,
         ),
       ),
     );
