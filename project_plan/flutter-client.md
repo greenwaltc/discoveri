@@ -8,12 +8,12 @@ Design from the phone viewport up. Put the labeled search field in the initial v
 
 1. Trim input. Below two characters, clear the results. On **every** edit, invalidate the previous request, including when the field is cleared.
 2. After 200 ms without an edit, ask `SearchRepository` for results. Only the latest edit can update the screen. Ignore late errors as well as late successes.
-3. Show loading, results, empty and retryable error states. Show up to five results per response group in a single scrollable list, preserving rank within each group. Put Song, Album, EP, or Artist in each row’s subtitle, alongside the artist credit or artist subtype when available.
-4. On selection, build an HTTPS MusicBrainz link from the result group and validated MBID (MusicBrainz identifier). Use the paths `/recording/{mbid}`, `/release-group/{mbid}` and `/artist/{mbid}`. Both albums and EPs use the release-group path.
+3. Show loading, results, empty and retryable error states. Show up to 15 results in one scrollable list, preserving the global order received from v2. Put Song, Album, EP, or Artist in each row’s subtitle, alongside the artist credit or artist subtype when available.
+4. On selection, build an HTTPS MusicBrainz link from the result type and validated MBID (MusicBrainz identifier). Use the paths `/recording/{mbid}`, `/release-group/{mbid}` and `/artist/{mbid}`. Both albums and EPs use the release-group path.
 
 ## Development boundary
 
-The UI calls a Dart interface equivalent to `Future<SearchGroups> search(String query)`. Its Supabase implementation calls the [search RPC](search.md) using the publishable key and ordinary HTTPS. Serve the public Supabase URL and publishable key in `config.json` beside the hosted web app. Flutter validates them at startup. Mobile builds accept the pair as Dart defines. Keep the repository injectable so widget tests can supply responses in any order.
+The UI calls a Dart interface equivalent to `Future<List<SearchHit>> search(String query)`. Its Supabase implementation calls the [search RPC](search.md) using the publishable key and ordinary HTTPS. Serve the public Supabase URL and publishable key in `config.json` beside the hosted web app. Flutter validates them at startup. Mobile builds accept the pair as Dart defines. Keep the repository injectable so widget tests can supply responses in any order.
 
 Visible rows fetch release covers separately from search. Artwork failures leave the entity icon and link usable. [Artwork decision](../project_context/decisions/0015-release-artwork.md)
 

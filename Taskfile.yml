@@ -51,6 +51,11 @@ tasks:
     cmds:
       - mise exec -- python tests/integration/check_local_search.py
 
+  search:benchmark:
+    desc: Measure search RPC p95 with 20 clients (pass --version and --condition after --)
+    cmds:
+      - mise exec -- python tests/performance/search_latency.py {{.CLI_ARGS}}
+
   worker:import:
     desc: Import a MusicBrainz snapshot (pass arguments after --)
     cmds:

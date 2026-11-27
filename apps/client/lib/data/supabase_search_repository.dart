@@ -12,7 +12,7 @@ class SupabaseSearchRepository implements SearchRepository {
     this.timeout = const Duration(seconds: 10),
     required Uri baseUrl,
     required this._publishableKey,
-  }) : _endpoint = baseUrl.resolve('/rest/v1/rpc/search_catalog_v1');
+  }) : _endpoint = baseUrl.resolve('/rest/v1/rpc/search_catalog_v2');
 
   final Duration timeout;
   final http.Client _client;
@@ -20,7 +20,7 @@ class SupabaseSearchRepository implements SearchRepository {
   final String _publishableKey;
 
   @override
-  Future<SearchGroups> search(String query) async {
+  Future<List<SearchHit>> search(String query) async {
     final request = http.Request('POST', _endpoint)
       ..followRedirects = false
       ..headers.addAll({
@@ -30,7 +30,7 @@ class SupabaseSearchRepository implements SearchRepository {
       })
       ..body = jsonEncode({
         'query_text': query,
-        'per_type_limit': searchResultsPerGroup,
+        'result_limit': searchResultLimit,
       });
 
     final response = await _client
@@ -43,42 +43,38 @@ class SupabaseSearchRepository implements SearchRepository {
       );
     }
     final Object? payload = jsonDecode(utf8.decode(response.bodyBytes));
-    if (payload is! Map<String, Object?>) {
-      throw const FormatException('Expected grouped search results.');
+    if (payload case {'results': final List<Object?> rows}
+        when rows.length <= searchResultLimit) {
+      return List.unmodifiable(rows.map(_decodeHit));
     }
-    return SearchGroups({
-      for (final kind in SearchKind.values)
-        kind: _decodeGroup(kind, payload[kind.key]),
-    });
+    throw const FormatException('Expected a bounded array of ranked results.');
   }
 
-  List<SearchHit> _decodeGroup(SearchKind kind, Object? group) {
-    if (group is! List<Object?>) {
-      throw FormatException('Expected a search results array for ${kind.key}.');
-    }
-
-    return [
-      for (final row in group)
-        switch (row) {
-          {
-            'mbid': final String mbid,
-            'display_name': final String name,
-            'subtype': final String subtype,
-            'artist_credit': final String? credit,
-          } =>
-            SearchHit(
-              kind: kind,
-              mbid: mbid,
-              displayName: name,
-              subtype: subtype,
-              artistCredit: credit,
-              artworkReleaseMbid: switch (row['artwork_release_mbid']) {
-                final String id => id,
-                _ => null,
-              },
-            ),
-          _ => throw FormatException('Invalid search result for ${kind.key}.'),
+  SearchHit _decodeHit(Object? row) {
+    if (row case {
+      'type': final String type,
+      'mbid': final String mbid,
+      'display_name': final String name,
+      'subtype': final String subtype,
+      'artist_credit': final String? credit,
+    }) {
+      return SearchHit(
+        kind: switch (type) {
+          'song' => SearchKind.song,
+          'album' => SearchKind.album,
+          'artist' => SearchKind.artist,
+          _ => throw FormatException('Unknown search result type: $type'),
         },
-    ];
+        mbid: mbid,
+        displayName: name,
+        subtype: subtype,
+        artistCredit: credit,
+        artworkReleaseMbid: switch (row['artwork_release_mbid']) {
+          final String id => id,
+          _ => null,
+        },
+      );
+    }
+    throw const FormatException('Invalid ranked search result.');
   }
 }

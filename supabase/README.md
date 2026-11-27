@@ -1,11 +1,12 @@
 # Local Supabase
 
-The migrations create the private MusicBrainz catalog and expose `public.search_catalog_v1`. Search validates the JSON arguments and reads prepared documents from a single published generation. The checked-in seed contains one official edition of each of the 24 requested albums and 10 related picks. It includes 34 release groups, 34 releases, 436 recordings and 56 credited artists. The seed identifies the source editions by MusicBrainz release MBID and includes the 15-track deluxe edition of *Violator*. Album results link to release groups. [Search contract](../contracts/search/README.md) · [MusicBrainz data license](https://musicbrainz.org/doc/MusicBrainz_Database)
+The migrations create the private MusicBrainz catalog and expose globally ranked `public.search_catalog_v2` and grouped `public.search_catalog_v1`. Search validates the JSON arguments and reads prepared documents from a single published generation. The checked-in seed contains one official edition of each of the 24 requested albums and 10 related picks. It includes 34 release groups, 34 releases, 436 recordings and 56 credited artists. The seed identifies the source editions by MusicBrainz release MBID and includes the 15-track deluxe edition of *Violator*. Album results link to release groups. [Search contract](../contracts/search/README.md) · [MusicBrainz data license](https://musicbrainz.org/doc/MusicBrainz_Database)
 
 Start the local Docker runtime and run these commands from the repository root. First initialization applies migrations and loads the configured [MusicBrainz seed](seed.sql). A later start reuses the stored database. [Toolchain setup](../project_plan/local-development.md#install-the-project-clis)
 
 ```sh
 task supabase:start
+task supabase:migrate
 task supabase:test supabase:smoke
 ```
 

@@ -1,13 +1,12 @@
-const searchResultsPerGroup = 5;
+const searchResultLimit = 15;
 
 enum SearchKind {
-  song('songs', 'recording'),
-  album('albums', 'release-group'),
-  artist('artists', 'artist');
+  song('recording'),
+  album('release-group'),
+  artist('artist');
 
-  const SearchKind(this.key, this.musicBrainzPath);
+  const SearchKind(this.musicBrainzPath);
 
-  final String key;
   final String musicBrainzPath;
 }
 
@@ -63,19 +62,4 @@ class SearchHit {
 
   Uri get musicBrainzUri =>
       Uri.https('musicbrainz.org', '/${kind.musicBrainzPath}/$mbid');
-}
-
-class SearchGroups {
-  SearchGroups(Map<SearchKind, List<SearchHit>> hits)
-    : _hits = Map.unmodifiable({
-        for (final entry in hits.entries)
-          entry.key: List<SearchHit>.unmodifiable(
-            entry.value.take(searchResultsPerGroup),
-          ),
-      });
-
-  final Map<SearchKind, List<SearchHit>> _hits;
-
-  List<SearchHit> operator [](SearchKind kind) => _hits[kind] ?? const [];
-  bool get isEmpty => _hits.values.every((hits) => hits.isEmpty);
 }

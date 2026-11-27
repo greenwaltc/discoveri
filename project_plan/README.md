@@ -8,7 +8,7 @@ The diagram follows a search from the Flutter app to the catalog and shows how n
 
 ```mermaid
 flowchart LR
-    Input["Flutter search box"] -->|HTTPS| RPC["Supabase Data API<br/>search_catalog_v1"]
+    Input["Flutter search box"] -->|HTTPS| RPC["Supabase Data API<br/>search_catalog_v2"]
     RPC -->|reads| Active["Active catalog generation<br/>and indexed search documents"]
     Source["MusicBrainz JSON snapshot"] --> Worker["Weekly Python import job"]
     Worker -->|bulk load| Next["Private candidate generation"]
@@ -16,7 +16,7 @@ flowchart LR
     Input -->|select a result| MB["MusicBrainz entity page"]
 ```
 
-**During a search**, Flutter sends the latest query to a versioned database function over HTTPS. PostgreSQL ranks prepared documents from the active catalog and returns all three groups in one response. This keeps typing independent of MusicBrainz availability and bulk imports.
+**During a search**, Flutter sends the latest query to a versioned database function over HTTPS. PostgreSQL ranks prepared documents from the active catalog and returns one globally ranked list across all three entity types. This keeps typing independent of MusicBrainz availability and bulk imports.
 
 **During a refresh**, a Python worker reads one dated MusicBrainz snapshot and builds a replacement catalog. The database publishes it in one transaction after validation. Readers see one complete version throughout a request. Production bootstrap and weekly refresh use full mode, which automatically includes new artist MBIDs. Development and fixture tests use an explicit artist subset.
 

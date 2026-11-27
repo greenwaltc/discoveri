@@ -8,12 +8,12 @@ import 'package:material_ui/material_ui.dart';
 
 class _PendingSearch implements SearchRepository {
   final calls = <String>[];
-  final responses = <Completer<SearchGroups>>[];
+  final responses = <Completer<List<SearchHit>>>[];
 
   @override
-  Future<SearchGroups> search(String query) {
+  Future<List<SearchHit>> search(String query) {
     calls.add(query);
-    final response = Completer<SearchGroups>();
+    final response = Completer<List<SearchHit>>();
     responses.add(response);
     return response.future;
   }
@@ -72,11 +72,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(search.calls, ['Écho 夜', 'Night']);
 
-    search.responses.last.complete(
-      SearchGroups({
-        SearchKind.song: [_song(1, 'Night Signals')],
-      }),
-    );
+    search.responses.last.complete([_song(1, 'Night Signals')]);
     await tester.pumpAndSettle();
     search.responses.first.completeError(Exception('stale request'));
     await tester.pumpAndSettle();
@@ -86,62 +82,54 @@ void main() {
     await tester.enterText(field, 'Signals');
     await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.byTooltip('Clear search'));
-    search.responses.last.complete(
-      SearchGroups({
-        SearchKind.song: [_song(2, 'Late result')],
-      }),
-    );
+    search.responses.last.complete([_song(2, 'Late result')]);
     await tester.pumpAndSettle();
     expect(find.text('Late result'), findsNothing);
     expect(find.text('Searching…'), findsNothing);
   });
 
-  testWidgets(
-    'retry renders at most five ranked rows and keeps search pinned',
-    (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(360, 380);
-      addTearDown(tester.view.reset);
-      final search = _PendingSearch();
-      await tester.pumpWidget(DiscoveriApp(searchRepository: search));
-      final field = find.byType(TextField);
-      final idleTop = tester.getTopLeft(field).dy;
+  testWidgets('retry renders six consecutive songs and keeps search pinned', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 380);
+    addTearDown(tester.view.reset);
+    final search = _PendingSearch();
+    await tester.pumpWidget(DiscoveriApp(searchRepository: search));
+    final field = find.byType(TextField);
+    final idleTop = tester.getTopLeft(field).dy;
 
-      await tester.enterText(field, 'Night');
-      await tester.pump(const Duration(milliseconds: 200));
-      search.responses.first.completeError(Exception('offline'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Retry'));
-      expect(search.calls, ['Night', 'Night']);
-      search.responses.last.complete(
-        SearchGroups({
-          SearchKind.song: [for (var i = 1; i <= 6; i++) _song(i, 'Rank $i')],
-        }),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Rank 1'), findsOneWidget);
-      final scrollable = find
-          .descendant(
-            of: find.byType(CustomScrollView),
-            matching: find.byType(Scrollable),
-          )
-          .first;
-      await tester.scrollUntilVisible(
-        find.text('Rank 5'),
-        100,
-        scrollable: scrollable,
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Rank 5').hitTestable(), findsOneWidget);
-      expect(find.text('Rank 6'), findsNothing);
-      expect(tester.getTopLeft(field).dy, 12);
+    await tester.enterText(field, 'Night');
+    await tester.pump(const Duration(milliseconds: 200));
+    search.responses.first.completeError(Exception('offline'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Retry'));
+    expect(search.calls, ['Night', 'Night']);
+    search.responses.last.complete([
+      for (var i = 1; i <= 6; i++) _song(i, 'Rank $i'),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Rank 1'), findsOneWidget);
+    final scrollable = find
+        .descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Rank 6'),
+      100,
+      scrollable: scrollable,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Rank 6').hitTestable(), findsOneWidget);
+    expect(tester.getTopLeft(field).dy, 12);
 
-      await tester.tap(find.byTooltip('Clear search'));
-      await tester.pumpAndSettle();
-      expect(tester.getTopLeft(field).dy, idleTop);
-      expect(find.text('Rank 5'), findsNothing);
-    },
-  );
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(field).dy, idleTop);
+    expect(find.text('Rank 6'), findsNothing);
+  });
 
   testWidgets('labels each result in one list, including EPs', (tester) async {
     final search = _PendingSearch();
@@ -157,49 +145,43 @@ void main() {
     );
     await tester.enterText(find.byType(TextField), 'Écho 夜');
     await tester.pump(const Duration(milliseconds: 200));
-    search.responses.single.complete(
-      SearchGroups({
-        SearchKind.song: [_song(1, 'Night Signals')],
-        SearchKind.album: [
-          SearchHit(
-            kind: SearchKind.album,
-            mbid: 'da110000-1111-4111-8111-000000000002',
-            displayName: 'Night Signals',
-            subtype: 'Album',
-            artistCredit: 'Écho 夜',
-          ),
-          SearchHit(
-            kind: SearchKind.album,
-            mbid: 'da110000-1111-4111-8111-000000000003',
-            displayName: 'Midnight',
-            subtype: 'EP',
-            artistCredit: 'Écho 夜',
-          ),
-        ],
-        SearchKind.artist: [
-          SearchHit(
-            kind: SearchKind.artist,
-            mbid: 'da110000-1111-4111-8111-000000000004',
-            displayName: 'Écho 夜',
-            subtype: 'Group',
-            artistCredit: null,
-          ),
-        ],
-      }),
-    );
+    search.responses.single.complete([
+      SearchHit(
+        kind: SearchKind.album,
+        mbid: 'da110000-1111-4111-8111-000000000002',
+        displayName: 'Night Signals',
+        subtype: 'Album',
+        artistCredit: 'Écho 夜',
+      ),
+      _song(1, 'Night Signals'),
+      SearchHit(
+        kind: SearchKind.album,
+        mbid: 'da110000-1111-4111-8111-000000000003',
+        displayName: 'Midnight',
+        subtype: 'EP',
+        artistCredit: 'Écho 夜',
+      ),
+      SearchHit(
+        kind: SearchKind.artist,
+        mbid: 'da110000-1111-4111-8111-000000000004',
+        displayName: 'Écho 夜',
+        subtype: 'Group',
+        artistCredit: null,
+      ),
+    ]);
     await tester.pumpAndSettle();
 
     expect(
       tester.widgetList<ListTile>(find.byType(ListTile)).map((tile) {
         return (tile.subtitle! as Text).data;
       }),
-      ['Song · Écho 夜', 'Album · Écho 夜', 'EP · Écho 夜', 'Artist · Group'],
+      ['Album · Écho 夜', 'Song · Écho 夜', 'EP · Écho 夜', 'Artist · Group'],
     );
     // Widget tests serve HTTP 400 for external images.
     expect(find.byIcon(Icons.album_outlined), findsNWidgets(2));
     await tester.tap(find.text('Midnight'));
     expect(opened?.path, '/release-group/da110000-1111-4111-8111-000000000003');
-    await tester.tap(find.byType(ListTile).first);
+    await tester.tap(find.text('Song · Écho 夜'));
     expect(opened, _song(1, 'Night Signals').musicBrainzUri);
     for (final heading in ['Songs', 'Albums', 'Artists']) {
       expect(find.text(heading), findsNothing);

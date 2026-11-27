@@ -14,7 +14,7 @@ class CatalogSearchController extends ChangeNotifier {
   static const maxQueryLength = 128;
   static const debounce = Duration(milliseconds: 200);
 
-  // Use the same Unicode White_Space set as search_catalog_v1.
+  // Use the same Unicode White_Space set as search_catalog_v2.
   static final _outerWhitespace = RegExp(
     r'^[\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A'
     r'\u2028\u2029\u202F\u205F\u3000]+|'
@@ -27,10 +27,10 @@ class CatalogSearchController extends ChangeNotifier {
   int _revision = 0;
   String _query = '';
   SearchPhase _phase = SearchPhase.idle;
-  SearchGroups? _results;
+  List<SearchHit>? _results;
 
   SearchPhase get phase => _phase;
-  SearchGroups? get results => _results;
+  List<SearchHit>? get results => _results;
 
   /// Invalidate every prior edit, even if it has the same text.
   void edit(String input) {

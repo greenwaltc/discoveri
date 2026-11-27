@@ -85,6 +85,22 @@ def main() -> None:
             not request_validator.is_valid(case["request"]),
             f"{case['name']}: invalid arguments passed the request schema.",
         )
+    v2_request = load_validator("v2/request.schema.yaml")
+    v2_response = load_validator("v2/response.schema.yaml")
+    fixture = read_yaml("v2/examples.yaml")
+    for case in fixture["cases"]:
+        v2_request.validate(case["request"])
+        v2_response.validate(case["response"])
+        hits = case["response"]["results"]
+        limit = min(20, max(1, case["request"].get("result_limit", 15)))
+        identities = {(hit["type"], hit["mbid"]) for hit in hits}
+        require(len(identities) == len(hits) <= limit, f"{case['name']}: invalid ranked results.")
+    for case in invalid_requests:
+        request = dict(case["request"])
+        if "per_type_limit" in request:
+            request["result_limit"] = request.pop("per_type_limit")
+        require(not v2_request.is_valid(request), f"{case['name']}: v2 accepted invalid input.")
+    print(f"Validated v2 schemas and {len(fixture['cases'])} global ranking cases.")
     print(f"Validated search schemas, {len(cases)} RPC cases, and {len(invalid_requests)} invalid requests.")
 
 

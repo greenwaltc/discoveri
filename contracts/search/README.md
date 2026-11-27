@@ -1,10 +1,20 @@
 # Search RPC contract
 
-Call `search_catalog_v1` through the Supabase Data API with named JSON arguments. Anonymous and signed-in callers use the same read-only interface. Every successful call returns a single JSON object with results from one published catalog generation.
+## Globally ranked search (v2)
+
+Flutter calls `search_catalog_v2(query_text, result_limit = 15)` once per search. Anonymous and signed-in clients receive `{"results": [...]}` from a single published generation. The same Unicode trimming, literal input, scalar length, strict JSON argument validation and error behavior documented below apply. A short or unmatched query returns `{"results":[]}`.
+
+`result_limit` is a non-null signed 32-bit integer clamped to 1–20 total. Each hit carries `type` (`song`, `album`, or `artist`) and the display, subtype, MBID, credit and optional song artwork fields described below. EPs use `type: album`. Array position gives the global rank.
+
+For each (type, MBID), take the strongest match. An exact normalized title, name or alias leads, followed by an entity prefix, an exact or prefix artist credit, a full-text match, and finally an eligible single-token typo. Ties use ascending MBID and then type. Apply one limit after deduplication. [v2 request](v2/request.schema.yaml) · [v2 response](v2/response.schema.yaml) · [Ranked examples](v2/examples.yaml)
+
+## Grouped search (v1)
+
+Installed clients can continue to call `search_catalog_v1` through the Supabase Data API with named JSON arguments. Anonymous and signed-in callers use the same read-only interface. Every successful call returns a single JSON object with results from one published catalog generation.
 
 The repository stores the JSON Schema definitions and test fixtures as YAML. Load the fixtures as data and encode their payloads as JSON when calling Supabase.
 
-## Request
+### Request
 
 | Argument | Rule |
 |---|---|
@@ -17,7 +27,7 @@ After validating the arguments, return three empty arrays for a trimmed query sh
 
 The [request schema](request.schema.yaml) validates the JSON argument shape. Trimmed length and the effective result limit are RPC behavior.
 
-## Successful response
+### Successful response
 
 The [response schema](response.schema.yaml) defines all required fields. Every response includes `songs`, `albums` and `artists` as arrays. Array position is rank within a group. Exact entity matches precede partial and fuzzy matches. Break ties consistently and return each MBID at most once per group before applying the effective limit independently to each group.
 
@@ -31,7 +41,7 @@ Each hit has a lowercase UUID string in `mbid` and the original title or name in
 
 A song may also carry `artwork_release_mbid`, the UUID of a release containing that recording. Its absence selects the song placeholder. Albums and EPs use their existing release-group MBID for artwork.
 
-## Shared examples
+### Shared examples
 
 Use the synthetic catalog and request cases to seed SQL tests and drive Flutter fakes. The catalog contains response-shaped hits and aliases for test setup. In the cases, `response` is a successful RPC payload and `sqlstate` is the expected RPC error after accepted arguments reach the function. Invalid argument examples exercise the request schema separately. [Example catalog](examples/catalog.yaml) · [RPC cases](examples/cases.yaml) · [Invalid requests](examples/invalid-requests.yaml)
 
@@ -41,4 +51,4 @@ Run from the repository root with the [pinned toolchain](../../project_plan/loca
 task contracts:search:check
 ```
 
-This validates both schemas and the checked-in examples. Live SQL, ranking and grants need tests against the migrated database. [Search plan](../../project_plan/search.md) · [Search standards](../../standards/components/search.md)
+This validates both RPC versions and their checked-in examples. Live SQL, ranking and grants need tests against the migrated database. [Search plan](../../project_plan/search.md) · [Search standards](../../standards/components/search.md)

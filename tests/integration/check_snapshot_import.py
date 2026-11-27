@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.request import ProxyHandler, Request, build_opener
 
 import psycopg
+from check_ranked_cases import check_ranked_cases
 from worker_image import import_in_container, worker_image
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -110,14 +111,15 @@ def exercise(work: Path, status: dict) -> None:
 
     def hits(query: str, group: str) -> list[dict]:
         req = Request(
-            status["API_URL"] + "/rest/v1/rpc/search_catalog_v1",
+            status["API_URL"] + "/rest/v1/rpc/search_catalog_v2",
             json.dumps({"query_text": query}).encode(),
             {"apikey": status["PUBLISHABLE_KEY"], "Content-Type": "application/json"},
         )
         with http.open(req, timeout=10) as response:
-            return json.load(response)[group]
+            return [hit for hit in json.load(response)["results"] if hit["type"] + "s" == group]
 
     with psycopg.connect(status["DB_URL"], autocommit=True) as db:
+        check_ranked_cases(db)
         check_container_import(work, db, status["DB_URL"], a, b, hits)
         first = run(a)["generation"]
         assert hits("月灯", "artists")[0]["display_name"] == "Écho 夜"

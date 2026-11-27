@@ -18,3 +18,5 @@ Rows identify themselves as listeners scroll. Flutter presents up to five result
 ## References
 
 [Mobile-up design](0011-mobile-up-client.md) · [Client plan](../../project_plan/flutter-client.md) · [Client standards](../../standards/components/client.md) · [Search contract](../../contracts/search/README.md)
+
+The current client uses the globally ranked v2 response described in [0016](0016-globally-ranked-search.md).

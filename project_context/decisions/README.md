@@ -19,6 +19,7 @@ Each architecture decision record (ADR) captures one durable choice. The initial
 | [0013](0013-search-clear-and-row-labels.md) | Clear animation and result row subtitles |
 | [0014](0014-component-configuration.md) | Component-owned configuration and dependency injection |
 | [0015](0015-release-artwork.md) | Representative release covers in search results |
+| [0016](0016-globally-ranked-search.md) | Globally ranked search, v1 compatibility and latency ceiling |
 
 Use an ADR for a change that affects a public interface, component boundary, storage model, security policy, operating model, or another choice a future contributor is likely to revisit. Keep routine fixes and tuning in their implementation and Git history.
 

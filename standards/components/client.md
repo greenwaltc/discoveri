@@ -5,9 +5,9 @@ The web, iOS and Android builds share one search interaction in `apps/client/`. 
 ## Code and data boundaries
 
 - Use Effective Dart naming, including `UpperCamelCase` types, `lowerCamelCase` members and `lowercase_with_underscores.dart` files. Use null safety and immutable result models. Keep `dynamic` confined to decoding. Run `dart format`, `flutter analyze` and `flutter test` with the pinned SDK. [Effective Dart style](https://dart.dev/effective-dart/style)
-- Widgets render state and dispatch edits, retry and selection. A controller or view model owns input timing and state transitions. Inject a `SearchRepository` with an operation equivalent to `Future<SearchGroups> search(String query)`. Keep the Supabase implementation in `lib/data/`. Bind it at startup. [Flutter architecture recommendations](https://docs.flutter.dev/app-architecture/recommendations)
+- Widgets render state and dispatch edits, retry and selection. A controller or view model owns input timing and state transitions. Inject a `SearchRepository` with an operation equivalent to `Future<List<SearchHit>> search(String query)`. Keep the Supabase implementation in `lib/data/`. Bind it at startup. [Flutter architecture recommendations](https://docs.flutter.dev/app-architecture/recommendations)
 - Keep thumbnail requests independent of search. Verify unavailable artwork preserves row dimensions, accessible labels and the entity link.
-- The adapter calls `search_catalog_v1` over HTTPS, maps JSON once and preserves the server's order. Treat missing required groups and invalid required fields as contract failures. Accept additional object fields so compatible server additions work with installed clients. Load only the environment's public URL and publishable key. [Supabase Dart RPC](https://supabase.com/docs/reference/dart/rpc)
+- The adapter calls `search_catalog_v2` over HTTPS, maps JSON once and preserves the server's order. Treat a missing results array, unknown entity types and invalid required fields as contract failures. Accept additional object fields so compatible server additions work with installed clients. Load only the environment's public URL and publishable key. [Supabase Dart RPC](https://supabase.com/docs/reference/dart/rpc)
 
 ## Input and rendering
 

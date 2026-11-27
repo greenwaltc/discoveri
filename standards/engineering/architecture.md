@@ -5,7 +5,7 @@ Organize code around decisions that change independently. Discoveri has two exec
 | Decision | Owner | Stable boundary |
 |---|---|---|
 | Which edit may update the screen | Flutter search state | Widgets render state and send user actions |
-| How public results reach Dart | Supabase repository adapter | Typed, ordered search groups |
+| How public results reach Dart | Supabase repository adapter | Typed, globally ordered hits |
 | How entities match and rank | Search SQL | Versioned RPC and generation-scoped document builder |
 | Which generation is visible | Catalog SQL | Validated publish, rollback and expiry operations |
 | How source records enter a candidate | Python worker | Manifest, typed batches and run outcome |
@@ -18,7 +18,7 @@ Organize code around decisions that change independently. Discoveri has two exec
 
 **Dependency inversion and interface segregation.** Define the operations in terms of what their consumer needs. The search screen needs one search method. The import coordinator needs candidate writes and publication. Give neither consumer a general database client as its interface. Wire SDK clients, credentials, clocks and concrete adapters at the entry point. Keep pure decisions such as subset selection independently callable.
 
-**Substitution.** An adapter or fake must preserve ordering, empty groups and failure semantics. An empty result means the search succeeded. A transport failure enters the retryable error path. A fake that returns an empty result for a failure would hide a defect in the UI.
+**Substitution.** An adapter or fake must preserve ordering, empty results and failure semantics. An empty result means the search succeeded. A transport failure enters the retryable error path. A fake that returns an empty result for a failure would hide a defect in the UI.
 
 **Keep one owner for each rule.** Share examples across languages and keep the executable rule with the component that enforces it. The server bounds the query and result count for every caller. Flutter also checks short input for responsiveness. Import and query preparation use the same SQL normalization definition. Keep display values intact across both paths.
 

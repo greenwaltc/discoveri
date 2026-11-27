@@ -16,14 +16,13 @@ class SearchResultsSliver extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final results = controller.results;
-    if (results != null && !results.isEmpty) {
+    if (results != null && results.isNotEmpty) {
       return SliverPadding(
         padding: const EdgeInsets.only(bottom: 24),
         sliver: SliverList.list(
           children: [
-            for (final kind in SearchKind.values)
-              for (final hit in results[kind])
-                _ResultTile(hit: hit, onOpen: () => onOpen(hit)),
+            for (final hit in results)
+              _ResultTile(hit: hit, onOpen: () => onOpen(hit)),
           ],
         ),
       );

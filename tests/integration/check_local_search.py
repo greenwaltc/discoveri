@@ -66,10 +66,18 @@ def main() -> None:
     require(code == 400 and error.get("code") == "22023", "Expected the length validation error.")
     code, error = send(rpc, {"query_text": 42})
     require(code == 400 and error.get("code") == "22023", "Expected the query type validation error.")
+    ranked = "rpc/search_catalog_v2"
+    code, result = send(ranked, {"query_text": "Pink Floyd"})
+    require(code == 200 and len(result["results"]) == 15, "Expected 15 ranked hits.")
+    first, *related = result["results"]
+    require(first["type"] == "artist" and first["display_name"] == "Pink Floyd", "Expected the exact artist first.")
+    require(any(hit["type"] == "song" for hit in related), "Expected recordings by this artist.")
+    code, error = send(ranked, {"query_text": "Kid A", "result_limit": None})
+    require(code == 400 and error.get("code") == "22023", "Expected strict v2 limit validation.")
     code, _ = send("entities?select=mbid", profile="catalog")
     require(code == 406, f"Expected the private catalog schema to be unexposed, got HTTP {code}.")
 
-    print("Anonymous search verified for requested albums, a recording, and a related pick.")
+    print("Anonymous v1 groups and v2 global ranking verified against the seed.")
     print("The HTTP endpoint enforces query length and keeps the catalog schema private.")
 
 
