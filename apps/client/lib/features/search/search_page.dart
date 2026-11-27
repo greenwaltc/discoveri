@@ -100,6 +100,7 @@ class _SearchPageState extends State<SearchPage> {
                     padding: EdgeInsets.symmetric(horizontal: wide ? 40 : 24),
                     child: CustomScrollView(
                       controller: _scroll,
+                      scrollCacheExtent: const ScrollCacheExtent.pixels(0),
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
                       slivers: [

@@ -12,7 +12,7 @@ from .catalog import Counts, batches, collect
 from .reporting import event, message
 from .source import Snapshot, records
 
-PIPELINE = "1"
+PIPELINE = "2"
 
 
 def import_snapshot(

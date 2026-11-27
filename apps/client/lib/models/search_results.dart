@@ -18,6 +18,7 @@ class SearchHit {
     required this.displayName,
     required this.subtype,
     required this.artistCredit,
+    this.artworkReleaseMbid,
   }) {
     if (!_uuid.hasMatch(mbid) ||
         mbid.length != 36 ||
@@ -40,6 +41,19 @@ class SearchHit {
   final String displayName;
   final String subtype;
   final String? artistCredit;
+
+  final String? artworkReleaseMbid;
+
+  Uri? get artworkUri {
+    if (kind == SearchKind.album) {
+      return Uri.https('coverartarchive.org', '/release-group/$mbid/front-250');
+    }
+    final release = artworkReleaseMbid;
+    if (kind == SearchKind.song && release != null && _uuid.hasMatch(release)) {
+      return Uri.https('coverartarchive.org', '/release/$release/front-250');
+    }
+    return null;
+  }
 
   bool get _validSubtype => switch (kind) {
     SearchKind.song => subtype == 'Recording',

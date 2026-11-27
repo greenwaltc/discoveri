@@ -46,6 +46,9 @@ properties:
   song:
     "$ref": "#/$defs/hit"
     properties:
+      artwork_release_mbid:
+        type: string
+        format: uuid
       subtype:
         const: Recording
       artist_credit:

@@ -133,6 +133,8 @@ def collect(
 ) -> None:
     stage.executescript("""
         CREATE TABLE entity (kind TEXT, mbid TEXT, data TEXT, PRIMARY KEY(kind, mbid)) WITHOUT ROWID;
+        CREATE TABLE artwork (recording TEXT PRIMARY KEY, unofficial INTEGER, date_key TEXT,
+                              release TEXT) WITHOUT ROWID;
         CREATE TABLE needed (mbid TEXT PRIMARY KEY) WITHOUT ROWID;
     """)
     stage.executemany("INSERT INTO needed VALUES (?)", ((i,) for i in listed or ()))
@@ -142,12 +144,26 @@ def collect(
         number = 0
         try:
             for number, row in read_records(kind):
+                # ISO partial dates sort by year, month and day. Unknown dates sort last.
+                if kind == "release":
+                    release = mbid(row["id"])
+                    date_key = row.get("date") or "~"
+                    unofficial = row.get("status") != "Official"
                 for raw in entities(kind, row):
                     tally["input"] += 1
                     entity = select(stage, group, raw, listed)
                     if entity is None:
                         continue
                     tally["included"] += 1
+                    if kind == "release":
+                        stage.execute(
+                            """INSERT INTO artwork VALUES (?, ?, ?, ?)
+                               ON CONFLICT(recording) DO UPDATE SET unofficial=excluded.unofficial,
+                                   date_key=excluded.date_key, release=excluded.release
+                               WHERE (excluded.unofficial, excluded.date_key, excluded.release)
+                                   < (artwork.unofficial, artwork.date_key, artwork.release)""",
+                            (entity["mbid"], unofficial, date_key, release),
+                        )
                     inserted = stage.execute(
                         "INSERT OR IGNORE INTO entity VALUES (?, ?, ?)",
                         (group, entity["mbid"], json.dumps(entity)),
@@ -176,6 +192,13 @@ def collect(
 def batches(stage: sqlite3.Connection, batch_size: int) -> Iterator[str]:
     # Artist rows must exist before the credit foreign keys can reference them.
     for group in ("artists", "albums", "songs"):
-        rows = stage.execute("SELECT data FROM entity WHERE kind = ? ORDER BY mbid", (group,))
+        query = "SELECT data FROM entity WHERE kind = ? ORDER BY mbid"
+        if group == "songs":
+            query = """
+                SELECT CASE WHEN release IS NULL THEN data
+                       ELSE json_set(data, '$.artwork_release_mbid', release) END
+                FROM entity LEFT JOIN artwork ON recording = mbid WHERE kind = ? ORDER BY mbid
+            """
+        rows = stage.execute(query, (group,))
         for batch in batched(rows, batch_size):
             yield "[" + ",".join(row[0] for row in batch) + "]"

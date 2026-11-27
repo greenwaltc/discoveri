@@ -1,6 +1,6 @@
 # Current status
 
-**Last reviewed on November 23, 2026.**
+**Last reviewed on November 26, 2026.**
 
 ## Workspace
 
@@ -13,6 +13,8 @@ Measure a complete snapshot scan with the development artist allowlist, includin
 Run the importer and its disposable integration suite from the [worker guide](../services/catalog-worker/README.md).
 
 ## Verification and open choices
+
+- Release thumbnails are implemented and the local database is migrated. Seeded songs have artwork references immediately. Older imported songs acquire them on the next snapshot run. Worker integration, 34 local pgTAP checks, 10 worker tests, 14 Flutter tests, contract validation and the release web build passed. A live album thumbnail returned JPEG after two redirects. Visual verification on devices and public display rights remain open. [Artwork decision](decisions/0015-release-artwork.md)
 
 - The [code design and configuration standard](../standards/engineering/design-and-configuration.md) applies across components. Hosted web builds read public configuration beside the bundle. The importer accepts a trusted mirror and a bounded batch size. Flutter analysis, 14 client tests and the web release build passed. Worker lint, types and nine unit tests passed. The disposable container suite passed 33 pgTAP checks and exercised publication, failure, retry, rollback and expiry on an alternate port range.
 

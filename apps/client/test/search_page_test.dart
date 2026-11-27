@@ -195,6 +195,10 @@ void main() {
       }),
       ['Song · Écho 夜', 'Album · Écho 夜', 'EP · Écho 夜', 'Artist · Group'],
     );
+    // Widget tests serve HTTP 400 for external images.
+    expect(find.byIcon(Icons.album_outlined), findsNWidgets(2));
+    await tester.tap(find.text('Midnight'));
+    expect(opened?.path, '/release-group/da110000-1111-4111-8111-000000000003');
     await tester.tap(find.byType(ListTile).first);
     expect(opened, _song(1, 'Night Signals').musicBrainzUri);
     for (final heading in ['Songs', 'Albums', 'Artists']) {

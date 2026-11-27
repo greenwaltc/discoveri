@@ -79,6 +79,8 @@ class _ResultTile extends StatelessWidget {
       SearchKind.album => Icons.album_outlined,
       SearchKind.artist => Icons.person_outline_rounded,
     };
+    final artwork = hit.artworkUri;
+    final placeholder = Icon(icon, color: colors.primary);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(
@@ -86,7 +88,20 @@ class _ResultTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: ListTile(
-          leading: Icon(icon, color: colors.primary),
+          leading: SizedBox.square(
+            dimension: 44,
+            child: artwork == null
+                ? placeholder
+                : Image.network(
+                    artwork.toString(),
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                    webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                    frameBuilder: (_, child, frame, _) =>
+                        frame == null ? placeholder : child,
+                    errorBuilder: (_, _, _) => placeholder,
+                  ),
+          ),
           title: Text(hit.displayName),
           subtitle: Text(
             subtitle,

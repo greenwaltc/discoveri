@@ -10,7 +10,15 @@ void main() {
   const albumId = 'da110000-1111-4111-8111-000000000003';
   const artistId = 'da110000-1111-4111-8111-000000000004';
   const payload = {
-    'songs': [],
+    'songs': [
+      {
+        'mbid': 'da110000-1111-4111-8111-000000000001',
+        'display_name': 'Night Signals',
+        'subtype': 'Recording',
+        'artist_credit': 'Écho 夜',
+        'artwork_release_mbid': 'da110000-1111-4111-8111-000000000002',
+      },
+    ],
     'albums': [
       {
         'mbid': albumId,
@@ -55,10 +63,20 @@ void main() {
     );
     final result = await search.search('Écho 夜');
 
-    expect(result[SearchKind.song], isEmpty);
+    final song = result[SearchKind.song].single;
+    expect(
+      song.artworkUri?.path,
+      '/release/da110000-1111-4111-8111-000000000002/front-250',
+    );
+    expect(song.musicBrainzUri.path, '/recording/${song.mbid}');
+    expect(result[SearchKind.artist].single.artworkUri, isNull);
     final album = result[SearchKind.album].single;
     expect(album.artistCredit, 'Écho 夜');
     expect(album.subtype, 'EP');
+    expect(
+      album.artworkUri.toString(),
+      'https://coverartarchive.org/release-group/$albumId/front-250',
+    );
     expect(
       album.musicBrainzUri.toString(),
       'https://musicbrainz.org/release-group/$albumId',

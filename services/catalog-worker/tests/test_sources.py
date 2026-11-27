@@ -1,11 +1,12 @@
 import hashlib
+import json
 import sqlite3
 import unittest
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from catalog_worker.catalog import allowlist, entities, select
+from catalog_worker.catalog import allowlist, batches, collect, entities, select
 from catalog_worker.source import records, resolve
 
 DATE = "20260101-000000"
@@ -67,6 +68,45 @@ class SourceTests(unittest.TestCase):
             "data-tracks": [{"recording": {"id": 3}}],
         }
         self.assertEqual([r["id"] for r in entities("release", {"media": [medium]})], [1, 2, 3])
+
+    def test_artwork_selection_is_independent_of_track_order(self):
+        recording = {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "title": "Night",
+            "artist-credit": [
+                {
+                    "artist": {"id": "00000000-0000-4000-8000-000000000002"},
+                    "name": "Echo",
+                    "joinphrase": "",
+                }
+            ],
+        }
+        candidates = [
+            ("Bootleg", "1990"),
+            ("Official", ""),
+            ("Official", "2020-01"),
+            ("Official", "2019-12"),
+            ("Official", "2019-12"),
+        ]
+        releases = [
+            {
+                "id": f"00000000-0000-4000-8000-{i:012d}",
+                "status": status,
+                "date": date,
+                "media": [{"tracks": [{"recording": recording}]}],
+            }
+            for i, (status, date) in enumerate(candidates, start=10)
+        ]
+        for ordered in [releases, releases[::-1]]:
+            with closing(sqlite3.connect(":memory:")) as db:
+                inputs = {"release": ordered, "recording": [recording]}
+                counts = {
+                    k: dict.fromkeys(("input", "included", "emitted", "rejected"), 0)
+                    for k in ("songs", "albums", "artists")
+                }
+                collect(db, lambda kind, rows=inputs: enumerate(rows.get(kind, [])), None, counts)
+                (song,) = json.loads(next(batches(db, 5)))
+                self.assertEqual(song["artwork_release_mbid"], releases[3]["id"])
 
     def test_malformed_credit_fails(self):
         with (

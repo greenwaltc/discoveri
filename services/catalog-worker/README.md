@@ -1,6 +1,8 @@
 # Catalog worker
 
-One import publishes one dated MusicBrainz snapshot to the search RPC. Start Docker and run the fixture tests from the repository root. The integration task builds the production worker image and starts a disposable Supabase project on ports 56320–56322. It verifies a container import through anonymous search, then submits a checksummed fixture with missing songs and checks that the previous catalog remains searchable. The host CLI exercises interruption, retry and rollback against the same database.
+One import publishes one dated MusicBrainz snapshot to the search RPC. For released recordings, the worker selects a representative release MBID for artwork during the same snapshot scan. [Selection rule](../../project_context/decisions/0015-release-artwork.md)
+
+Start Docker and run the fixture tests from the repository root. The integration task builds the production worker image and starts a disposable Supabase project on ports 56320–56322. It verifies a container import through anonymous search, then submits a checksummed fixture with missing songs and checks that the previous catalog remains searchable. The host CLI exercises interruption, retry and rollback against the same database.
 
 ```sh
 task worker:check worker:integration

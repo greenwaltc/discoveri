@@ -29,6 +29,8 @@ The [response schema](response.schema.yaml) defines all required fields. Every r
 
 Each hit has a lowercase UUID string in `mbid` and the original title or name in `display_name`. Preserve accents, spelling, credited artist order and join phrases. The group and MBID give Flutter the entity link. Clients tolerate new response fields. Keep these v1 fields and semantics available to installed clients. Use a new version for breaking changes.
 
+A song may also carry `artwork_release_mbid`, the UUID of a release containing that recording. Its absence selects the song placeholder. Albums and EPs use their existing release-group MBID for artwork.
+
 ## Shared examples
 
 Use the synthetic catalog and request cases to seed SQL tests and drive Flutter fakes. The catalog contains response-shaped hits and aliases for test setup. In the cases, `response` is a successful RPC payload and `sqlstate` is the expected RPC error after accepted arguments reach the function. Invalid argument examples exercise the request schema separately. [Example catalog](examples/catalog.yaml) · [RPC cases](examples/cases.yaml) · [Invalid requests](examples/invalid-requests.yaml)

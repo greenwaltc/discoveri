@@ -1,7 +1,7 @@
 BEGIN;
 
 SET LOCAL search_path = extensions, public;
-SELECT plan(23);
+SELECT plan(24);
 
 SELECT is(
     (SELECT count(*) FROM catalog.releases WHERE generation_id = 1),
@@ -24,6 +24,12 @@ SELECT is(
 SELECT is(
     (SELECT catalog.search_catalog('Bjork') #>> '{artists,0,display_name}'),
     'Björk', 'Accent-insensitive search uses the same normalization as the seed'
+);
+
+SELECT is(
+    public.search_catalog_v1('"Kid A"'::jsonb) #>> '{songs,0,artwork_release_mbid}',
+    '57e1d657-a38d-3de5-b33e-45b661b0d5b0',
+    'Seeded recording exposes the release containing its track'
 );
 
 INSERT INTO catalog.generations (id, source) VALUES (2, 'contract_test_fixture');

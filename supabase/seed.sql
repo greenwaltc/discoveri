@@ -1590,5 +1590,12 @@ VALUES
     (1, '0123d225-e035-3728-ac3a-3758c9d4edad', 1, 14, 'a1e2a45f-f14b-43dc-b291-59d3b053f2f4'),
     (1, '0123d225-e035-3728-ac3a-3758c9d4edad', 1, 15, '4d1f4ede-aa9f-4a8d-9912-40f99c601937');
 
+-- Local seed editions are official and have no date field. Break ties by release MBID.
+UPDATE catalog.entities AS e SET artwork_release_mbid = t.release_mbid
+FROM (SELECT DISTINCT ON (generation_id, recording_mbid)
+             generation_id, recording_mbid, release_mbid
+      FROM catalog.release_tracks ORDER BY generation_id, recording_mbid, release_mbid) AS t
+WHERE e.generation_id = t.generation_id AND e.group_name = 'songs' AND e.mbid = t.recording_mbid;
+
 SELECT catalog.build_search_documents(1);
 INSERT INTO catalog.active_generation (generation_id) VALUES (1);

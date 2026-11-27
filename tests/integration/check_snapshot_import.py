@@ -57,6 +57,7 @@ def check_container_import(
         assert [song["mbid"] for song in released] == [
             "10000000-0000-4000-8000-00000000000c"
         ]
+        assert released[0]["artwork_release_mbid"] == "10000000-0000-4000-8000-00000000001e"
         assert released[0]["artist_credit"] == "Écho 夜 feat. Guest & Visitor"
         assert hits("Echo Chamber", "albums")[0]["subtype"] == "EP"
         assert hits("月灯", "artists")[0]["display_name"] == "Écho 夜"

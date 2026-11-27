@@ -72,6 +72,10 @@ class SupabaseSearchRepository implements SearchRepository {
               displayName: name,
               subtype: subtype,
               artistCredit: credit,
+              artworkReleaseMbid: switch (row['artwork_release_mbid']) {
+                final String id => id,
+                _ => null,
+              },
             ),
           _ => throw FormatException('Invalid search result for ${kind.key}.'),
         },
