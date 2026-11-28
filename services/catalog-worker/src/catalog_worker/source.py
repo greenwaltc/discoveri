@@ -1,10 +1,8 @@
 """Resolve one dated MusicBrainz dump and read its four entity archives."""
 
-import hashlib
 import json
 import lzma
 import re
-import shutil
 import tarfile
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -13,12 +11,10 @@ from pathlib import Path
 from typing import Any
 from urllib.request import urlopen
 
+from .archives import CHUNK, DATE_PATTERN, ENTITIES, MARKER, archive_path, verify_signature
+
 DEFAULT_DUMP_BASE_URL = "https://data.metabrainz.org/pub/musicbrainz/data/json-dumps"
-# Collect track credits before scanning artists, so subset imports include collaborators.
-ENTITIES = ("recording", "release", "release-group", "artist")
 MANIFEST_TIMEOUT_SECONDS = 30
-ARCHIVE_TIMEOUT_SECONDS = 90
-COPY_BUFFER_BYTES = 1024 * 1024
 MAX_LINE = 64 * 1024 * 1024
 
 
@@ -30,6 +26,9 @@ class InvalidRecord(ValueError):
 class Snapshot:
     date: str
     files: dict[str, dict[str, str]]
+    manifest: bytes
+    signature: bytes | None
+    directory: Path | None
 
 
 def resolve(
@@ -44,10 +43,20 @@ def resolve(
             with urlopen(f"{base_url}/LATEST", timeout=MANIFEST_TIMEOUT_SECONDS) as response:
                 date = response.read(64).decode().strip()
         base = f"{base_url}/{date}"
-    if not re.fullmatch(r"[0-9]{8}-[0-9]{6}", date):
+    if not re.fullmatch(DATE_PATTERN, date):
         raise ValueError("Expected a dated snapshot directory (YYYYMMDD-HHMMSS)")
     with urlopen(f"{base}/SHA256SUMS", timeout=MANIFEST_TIMEOUT_SECONDS) as response:
-        sums = response.read(64 * 1024).decode()
+        manifest = response.read(64 * 1024)
+    signature = None
+    if (
+        directory is None
+        or (directory / MARKER).exists()
+        or (directory / "SHA256SUMS.asc").exists()
+    ):
+        with urlopen(f"{base}/SHA256SUMS.asc", timeout=MANIFEST_TIMEOUT_SECONDS) as response:
+            signature = response.read(64 * 1024)
+        verify_signature(manifest, signature)
+    sums = manifest.decode()
     files = {}
     for kind in ENTITIES:
         name = f"{kind}.tar.xz"
@@ -55,22 +64,18 @@ def resolve(
         if len(matches) != 1:
             raise ValueError(f"{date}/SHA256SUMS: expected one entry for {name}")
         files[kind] = {"url": f"{base}/{name}", "sha256": matches[0].lower()}
-    return Snapshot(date, files)
+    return Snapshot(date, files, manifest, signature, directory)
 
 
-def records(snapshot: Snapshot, kind: str, scratch: Path) -> Iterator[tuple[int, dict[str, Any]]]:
-    """Yield one-based line numbers and records from the verified archive in run-owned scratch."""
-    source = snapshot.files[kind]
-    archive = scratch / f"{kind}.tar.xz"
-    with (
-        urlopen(source["url"], timeout=ARCHIVE_TIMEOUT_SECONDS) as response,
-        archive.open("wb") as dest,
-    ):
-        shutil.copyfileobj(response, dest, length=COPY_BUFFER_BYTES)
-    with archive.open("rb") as data:
-        if hashlib.file_digest(data, "sha256").hexdigest() != source["sha256"]:
-            raise OSError(f"{kind}: SHA-256 mismatch")
+def records(
+    snapshot: Snapshot, kind: str, scratch: Path, cache: Path | None = None
+) -> Iterator[tuple[int, dict[str, Any]]]:
+    """Verify bytes before exposing any record to the transformation."""
+    with archive_path(kind, snapshot.files[kind], snapshot.directory, scratch, cache) as archive:
+        yield from read_archive(archive, kind)
 
+
+def read_archive(archive: Path, kind: str) -> Iterator[tuple[int, dict[str, Any]]]:
     found = False
     with lzma.open(archive, "rb") as xz, tarfile.open(fileobj=xz, mode="r|") as tar:
         for member in tar:
@@ -93,8 +98,7 @@ def records(snapshot: Snapshot, kind: str, scratch: Path) -> Iterator[tuple[int,
                         raise InvalidRecord(f"{kind}:{number}: expected a JSON object")
                     yield number, row
         # Reading the xz footer also detects a truncated but checksum-matched local fixture.
-        while xz.read(COPY_BUFFER_BYTES):
+        while xz.read(CHUNK):
             pass
     if not found:
         raise OSError(f"{kind}: missing mbdump/{kind}")
-    archive.unlink()

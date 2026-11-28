@@ -61,6 +61,23 @@ tasks:
     cmds:
       - mise exec -- python tests/performance/search_latency.py {{.CLI_ARGS}}
 
+  worker:setup:
+    desc: Prepare the local kind cluster, worker image, cache mount and Supabase logins
+    cmds:
+      - task: supabase:start
+      - task: supabase:migrate
+      - mise exec -- uv run --locked --project services/catalog-worker python scripts/dev/worker_cluster.py setup
+
+  worker:refresh:
+    desc: Import the latest snapshot with the development allowlist and print the live log command
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-worker python scripts/dev/worker_cluster.py subset {{.CLI_ARGS}}
+
+  worker:refresh:full:
+    desc: Import the FULL catalog into local Supabase (no allowlist) and print the live log command
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-worker python scripts/dev/worker_cluster.py full {{.CLI_ARGS}}
+
   worker:import:
     desc: Import a MusicBrainz snapshot (pass arguments after --)
     cmds:
@@ -71,9 +88,14 @@ tasks:
     dir: services/catalog-worker
     cmds:
       - mise exec -- uv run --locked ruff format --check src tests
-      - mise exec -- uv run --locked ruff check src tests ../../tests/integration
+      - mise exec -- uv run --locked ruff check src tests ../../tests/integration ../../scripts/dev/worker_cluster.py ../../scripts/dev/check_worker_cluster.py
       - mise exec -- uv run --locked mypy src
       - mise exec -- uv run --locked python -m unittest discover -s tests
+
+  worker:integration:kind:
+    desc: Verify worker Jobs against fixtures in disposable kind and Supabase
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-worker python tests/integration/check_snapshot_import.py --kind
 
   worker:integration:
     desc: Build the worker image and test snapshot imports and recovery against disposable Supabase

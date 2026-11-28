@@ -8,6 +8,7 @@ from pathlib import Path
 import psycopg
 from psycopg.types.json import Jsonb
 
+from .archives import snapshot_cache
 from .catalog import Counts, batches, collect
 from .reporting import event, message
 from .source import Snapshot, records
@@ -22,6 +23,7 @@ def import_snapshot(
     listed: set[str] | None,
     revision: str,
     batch_size: int,
+    cache_dir: Path | None = None,
 ) -> None:
     """Publish or report a replay on a caller-owned autocommit session that holds the import lock."""
     db.execute("SET ROLE catalog_worker")
@@ -44,7 +46,21 @@ def import_snapshot(
         with tempfile.TemporaryDirectory(prefix="catalog-worker-") as temp:
             scratch = Path(temp)
             with closing(sqlite3.connect(scratch / "catalog.sqlite")) as stage:
-                collect(stage, lambda kind: records(snapshot, kind, scratch), listed, counts)
+                with snapshot_cache(
+                    cache_dir,
+                    snapshot.date,
+                    snapshot.manifest,
+                    snapshot.signature,
+                    snapshot.directory is not None,
+                ) as cache:
+                    collect(
+                        stage, lambda kind: records(snapshot, kind, scratch, cache), listed, counts
+                    )
+                event(
+                    "loading_database",
+                    generation=candidate,
+                    scratch_bytes=(scratch / "catalog.sqlite").stat().st_size,
+                )
                 for batch in batches(stage, batch_size):
                     db.execute("SELECT ingestion.load_batch(%s, %s::jsonb)", (candidate, batch))
             db.execute("SELECT ingestion.prepare(%s, %s)", (candidate, Jsonb(counts)))

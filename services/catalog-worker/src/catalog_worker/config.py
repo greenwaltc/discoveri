@@ -20,6 +20,7 @@ class WorkerConfig:
     directory: Path | None
     batch_size: int
     dump_base_url: str
+    cache_dir: Path | None
 
     @classmethod
     def parse(cls, argv: Sequence[str], env: Mapping[str, str]) -> "WorkerConfig":
@@ -31,6 +32,9 @@ class WorkerConfig:
         )
         parser.add_argument("--mode", required=True, choices=["subset", "full"])
         parser.add_argument("--allowlist", type=Path)
+        parser.add_argument(
+            "--cache-dir", type=Path, help="persistent directory for verified archives"
+        )
         parser.add_argument(
             "--dump-base-url",
             default=DEFAULT_DUMP_BASE_URL,
@@ -67,4 +71,5 @@ class WorkerConfig:
             args.directory,
             args.batch_size,
             args.dump_base_url.rstrip("/"),
+            args.cache_dir,
         )

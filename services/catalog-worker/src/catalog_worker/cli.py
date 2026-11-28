@@ -46,7 +46,15 @@ def main() -> int:
                     connect_timeout=CONNECT_TIMEOUT_SECONDS,
                     application_name="catalog-worker",
                 ) as db:
-                    import_snapshot(db, snapshot, config.mode, listed, revision, config.batch_size)
+                    import_snapshot(
+                        db,
+                        snapshot,
+                        config.mode,
+                        listed,
+                        revision,
+                        config.batch_size,
+                        config.cache_dir,
+                    )
                 return 0
             except (OSError, IncompleteRead, psycopg.OperationalError) as exc:
                 if attempt == MAX_ATTEMPTS or not transient(exc):

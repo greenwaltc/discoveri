@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base/catalog-worker
+patches:
+  - target: {kind: CronJob, name: catalog-refresh}
+    patch: |-
+      - op: replace
+        path: /spec/jobTemplate/spec/template/spec/containers/0/args
+        value: ["--mode", "subset", "--directory", "/fixtures/20260101-000000", "--allowlist", "/fixtures/artists.yaml"]
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/volumes/-
+        value:
+          name: fixtures
+          configMap:
+            name: catalog-fixture
+            items:
+              - {key: artists.yaml, path: artists.yaml}
+              - {key: SHA256SUMS, path: 20260101-000000/SHA256SUMS}
+              - {key: artist.tar.xz, path: 20260101-000000/artist.tar.xz}
+              - {key: release.tar.xz, path: 20260101-000000/release.tar.xz}
+              - {key: recording.tar.xz, path: 20260101-000000/recording.tar.xz}
+              - {key: release-group.tar.xz, path: 20260101-000000/release-group.tar.xz}
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/containers/0/volumeMounts/-
+        value: {name: fixtures, mountPath: /fixtures, readOnly: true}

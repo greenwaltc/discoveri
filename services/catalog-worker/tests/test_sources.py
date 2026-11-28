@@ -5,6 +5,7 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from catalog_worker.catalog import allowlist, batches, collect, entities, select
 from catalog_worker.source import records, resolve
@@ -31,7 +32,10 @@ class SourceTests(unittest.TestCase):
             (dated / "SHA256SUMS").write_text(
                 "\n".join(f"{'a' * 64}  {kind}.tar.xz" for kind in kinds)
             )
-            snapshot = resolve(None, None, mirror.as_uri())
+            (dated / "SHA256SUMS.asc").write_bytes(b"signature")
+            with patch("catalog_worker.source.verify_signature") as verify:
+                snapshot = resolve(None, None, mirror.as_uri())
+            verify.assert_called_once_with((dated / "SHA256SUMS").read_bytes(), b"signature")
             self.assertEqual(snapshot.date, DATE)
             for kind in kinds:
                 self.assertEqual(snapshot.files[kind]["url"], (dated / f"{kind}.tar.xz").as_uri())

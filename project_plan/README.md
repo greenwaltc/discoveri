@@ -18,7 +18,7 @@ flowchart LR
 
 **During a search**, Flutter sends the latest query to a versioned database function over HTTPS. PostgreSQL ranks prepared documents from the active catalog and returns one globally ranked list across all three entity types. This keeps typing independent of MusicBrainz availability and bulk imports.
 
-**During a refresh**, a Python worker reads one dated MusicBrainz snapshot and builds a replacement catalog. The database publishes it in one transaction after validation. Readers see one complete version throughout a request. Production bootstrap and weekly refresh use full mode, which automatically includes new artist MBIDs. Development and fixture tests use an explicit artist subset.
+**During a refresh**, a Python worker reads one dated MusicBrainz snapshot and builds a replacement catalog. The database publishes it in one transaction after validation. Readers see one complete version throughout a request. Production bootstrap and weekly refresh use full mode, which automatically includes new artist MBIDs. Development supports a subset and an explicit [full local import](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally). Routine tests use fixtures.
 
 ## Where each component lives
 

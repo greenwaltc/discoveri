@@ -4,15 +4,21 @@
 
 ## Workspace
 
-Local Supabase has Taskfile commands for startup, status, migrations, reseeding by reset, and data-preserving shutdown. First initialization loads the MusicBrainz seed, which publishes 34 release groups and editions, 436 recordings, and 56 credited artists. A single initial migration defines the catalog and `search_catalog_v1`. Flutter displays its globally ranked results from the active generation, with a default of 15 typed hits. Search stops when stronger tiers fill the limit and reads prepared winners for common two- and three-scalar prefixes. The containerized snapshot worker publishes both subset and full imports. Deployment workflows are planned. [Local Supabase setup](../supabase/README.md) · [Search contract](../contracts/search/README.md) · [Client setup](../apps/client/README.md)
+Local Supabase has Taskfile commands for startup, status, migrations, reseeding by reset, and data-preserving shutdown. First initialization loads the MusicBrainz seed, which publishes 34 release groups and editions, 436 recordings, and 56 credited artists. A single initial migration defines the catalog and `search_catalog_v1`. Flutter displays its globally ranked results from the active generation, with a default of 15 typed hits. Search stops when stronger tiers fill the limit and reads prepared winners for common two- and three-scalar prefixes. The worker now runs from Kubernetes Job templates. Local kind supports cached full and subset refreshes. GKE overlays use job-owned scratch and separate maintenance credentials. The Catalog worker CI workflow builds, tests and publishes the image on main. Both cloud schedules start suspended. Hosted deployment awaits staging provisioning and the first approved digest. [Local Supabase setup](../supabase/README.md) · [Search contract](../contracts/search/README.md) · [Client setup](../apps/client/README.md)
 
 ## Next milestones
 
-Provision staging from the initial database baseline. Benchmark ranked search at 20 concurrent users in steady operation and during an actual import. The ceiling is 300 ms p95, preferably below 200 ms. An existing development stack from the prior migration history needs a fresh database or a reset when its data can be discarded. [Initial database baseline](../supabase/README.md#initial-database-baseline)
+Provision staging, apply both migrations, supply the scoped login secrets and pin the tested image digest. Rehearse a full weekly refresh and validate GKE scratch reclamation before production promotion. [Catalog refresh runbook](../docs/runbooks/catalog-refresh.md)
+
+Benchmark ranked search in staging at 20 concurrent users in steady operation and during an actual import. The ceiling is 300 ms p95, preferably below 200 ms. An existing development stack from the prior migration history needs a fresh database or a reset when its data can be discarded. [Initial database baseline](../supabase/README.md#initial-database-baseline)
 
 Measure a complete snapshot scan with the development artist allowlist, including scratch space, import time and search latency during publication. Verify a representative imported catalog through the Flutter client. [Acceptance criteria](../project_plan/acceptance.md)
 
 ## Verification and open choices
+
+- Verified live archive progress through `kubectl logs -f` on disposable kind. A throttled transfer reported 2 of 3 MiB before the final chunk was released. All 14 worker tests passed in the image, including transfers with an unknown total. [Worker guide](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
+
+- Disposable kind on Colima published a subset fixture and a full-mode fixture, preserved host archives across cluster recreation, replayed a published input with an archive removed, and rebuilt an empty Supabase database offline. The maintenance Job reported active catalog age. Both cloud overlays passed strict Kubernetes server dry-runs. The image verified the live November 25 signed upstream manifest, rejected a tampered fixture, and reused the 35,350,740-byte recording archive with network access disabled for the second read. All 48 pgTAP checks passed. A complete upstream scan, hosted image publication and GKE sizing remain unverified. [Local full import](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
 
 - Verified `task supabase:clear` on a disposable local stack. It replayed the schema with zero catalog entities, and the anonymous search RPC returned an empty list. `task supabase:reset` restored all 526 seed entities. [Local Supabase setup](../supabase/README.md)
 

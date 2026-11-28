@@ -6,6 +6,7 @@ dependencies = ["psycopg[binary]>=3.2,<4", "PyYAML>=6,<7"]
 
 [project.scripts]
 catalog-worker = "catalog_worker.cli:main"
+catalog-expire = "catalog_worker.maintenance:main"
 
 [build-system]
 requires = ["uv_build==0.13.9"]

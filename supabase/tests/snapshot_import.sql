@@ -1,6 +1,6 @@
 BEGIN;
 SET LOCAL search_path = extensions, public;
-SELECT plan(10);
+SELECT plan(12);
 
 SELECT ok(NOT has_schema_privilege('anon', 'ingestion', 'USAGE')
       AND NOT has_schema_privilege('authenticated', 'ingestion', 'USAGE'),
@@ -9,6 +9,15 @@ SELECT ok(NOT has_table_privilege('catalog_worker', 'catalog.active_generation',
       AND NOT has_table_privilege('catalog_worker', 'catalog.entities', 'INSERT')
       AND NOT has_function_privilege('catalog_worker', 'ingestion.expire()', 'EXECUTE'),
       'Worker writes must go through candidate operations');
+
+SELECT ok(has_function_privilege('catalog_maintenance', 'ingestion.expire()', 'EXECUTE')
+      AND has_function_privilege('catalog_maintenance', 'ingestion.active_import()', 'EXECUTE')
+      AND NOT has_function_privilege('catalog_maintenance', 'ingestion.publish(bigint)', 'EXECUTE')
+      AND NOT has_table_privilege('catalog_maintenance', 'catalog.generations', 'DELETE'),
+      'Maintenance can inspect freshness and expire generations only through guarded operations');
+SELECT ok(NOT has_function_privilege('anon', 'ingestion.expire()', 'EXECUTE')
+      AND NOT has_function_privilege('authenticated', 'ingestion.active_import()', 'EXECUTE'),
+      'Public identities cannot execute maintenance operations');
 
 CREATE TEMP TABLE candidate AS
     SELECT run_id FROM ingestion.begin_run('20260101-000000', 'full', '', 'test', '{}');

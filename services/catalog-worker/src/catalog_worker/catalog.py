@@ -11,7 +11,8 @@ from uuid import UUID
 
 import yaml
 
-from .source import ENTITIES, InvalidRecord
+from .archives import ENTITIES
+from .source import InvalidRecord
 
 type Counts = dict[str, dict[str, int]]
 GROUP = {"recording": "songs", "release": "songs", "release-group": "albums", "artist": "artists"}

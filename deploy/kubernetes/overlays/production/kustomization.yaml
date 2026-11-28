@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: discoveri-production
+resources:
+  - ../../base/catalog-worker
+components:
+  - ../../components/gke-scratch
+# Set the tested GHCR digest with kustomize edit set image before first reconciliation.
+images:
+  - name: discoveri-catalog-worker
+    newName: ghcr.io/greenwaltc/discoveri/catalog-worker
+    newTag: requires-release-digest
+# Flip the suspension patch to false in the first approved promotion after the staging rehearsal.
+patches:
+  - target: {kind: CronJob}
+    patch: |-
+      - op: replace
+        path: /spec/suspend
+        value: true

@@ -25,3 +25,5 @@ Record the mode and, for subset runs, the allowlist revision in the import manif
 A subset can reduce database and index size while still requiring a scan of the full source files. Measure full-mode runtime, peak storage, and search performance on a production-sized rehearsal.
 
 This decision replaces the production subset assumption in ADR 0003. The snapshot source, schedule, and temporary storage decisions in that record still apply. [Snapshot refresh decision](0003-musicbrainz-snapshot-imports.md) · [Publication decision](0004-catalog-generations.md) · [Worker plan](../../project_plan/snapshot-worker.md)
+
+[ADR 0019](0019-snapshot-cache-and-jobs.md) adds a reusable local cache and an explicit full-mode development Job.

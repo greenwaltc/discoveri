@@ -20,6 +20,8 @@ task supabase:test supabase:smoke
 
 Run `task supabase:clear` from the repository root with local Supabase running. Search returns an empty list until an import publishes a catalog. Run `task supabase:reset` to reload the seed for the database and HTTP smoke tests.
 
+To populate the local database with the full MusicBrainz catalog, run `task worker:setup` and `task worker:refresh:full`. The worker setup applies the maintenance migration and provisions local Job logins. [Full and offline import instructions](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
+
 The Flutter development run tasks read the API URL and publishable key from this stack automatically. [Client setup](../apps/client/README.md)
 
 The tasks select the pinned Supabase CLI through mise. For a CLI command outside the Taskfile, use `mise exec -- supabase <args>` from the repository root.

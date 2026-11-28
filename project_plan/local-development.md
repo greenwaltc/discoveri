@@ -22,6 +22,10 @@ If `task` is already on your `PATH`, run `task <name>` directly. If Task is inst
 - **Local services.** On macOS, install Colima and the Docker CLI with `brew install colima docker`, then start Colima with `colima start`. On Linux, use a configured Docker Engine. Check `docker context show` and `docker info` before running Supabase or kind.
 - **Cloud access.** Install Google Cloud CLI and the GKE auth plugin when you need cluster access. Check the target cluster's Kubernetes version against the pinned kubectl minor before use. [GKE cluster access](https://cloud.google.com/kubernetes-engine/docs/how-to/cluster-access-for-kubectl) · [Kubernetes version skew](https://kubernetes.io/releases/version-skew-policy/)
 
+## Local catalog imports
+
+Run `task worker:setup` and then `task worker:refresh:full` to import the complete search catalog into local Supabase. Use `task worker:refresh` for the development artist subset. Both use the same suspended CronJob template. Only a manual Job runs locally. [Full import, cache sizing and offline commands](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
+
 ## Planned local workflows
 
 Use `task supabase:clear` to erase local data and replay migrations for an empty catalog. Use `task supabase:reset` to erase local data and reload the seed. [Local Supabase setup](../supabase/README.md)

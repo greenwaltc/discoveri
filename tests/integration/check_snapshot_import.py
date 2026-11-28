@@ -268,14 +268,19 @@ def main() -> None:
                 cwd=work,
                 check=True,
             )
-            exercise(work, status)
+            if "--kind" in sys.argv[1:]:
+                subprocess.run(
+                    [sys.executable, ROOT / "scripts/dev/check_worker_cluster.py", work],
+                    env={**os.environ, "CATALOG_DATABASE_URL": status["DB_URL"]},
+                    check=True,
+                )
+            else:
+                exercise(work, status)
         finally:
             subprocess.run(
                 [*cli, "stop", "--no-backup"], check=True, stdout=subprocess.DEVNULL
             )
-    print(
-        "Container import, publication guards, public search, retry, rollback and expiry passed."
-    )
+    print("Snapshot import integration checks passed.")
 
 
 if __name__ == "__main__":
