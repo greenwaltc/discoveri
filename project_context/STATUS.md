@@ -16,6 +16,8 @@ Measure a complete snapshot scan with the development artist allowlist, includin
 
 ## Verification and open choices
 
+- The root Taskfile has cold start, warm start, shutdown, cleanup, and composed database, import and check tasks. A disposable Colima test exercised real Supabase start, migrate, restart and stop, plus kind removal and Flutter cleanup. It verified seeded anonymous search after restart and kept the database volumes, snapshot cache marker and active Discoveri stack. The smoke test substituted web and mobile launch entry points, and `task dev:check` passed separately. [Local development workflows](../project_plan/local-development.md#local-development-workflows)
+
 - Physical Android runs discover local Supabase and forward a device port over the selected USB or paired wireless ADB connection. A temporary read-only emulator returned HTTP 200 and seeded `Kid A` results through the real ADB rule, then verified its removal. Nine launcher tests, Flutter analysis and 14 Flutter tests passed. Physical Android handset and Wi-Fi pairing verification are pending. [Android device guide](../apps/client/guides/android-device.md)
 
 - The physical iPhone task now discovers local Supabase and starts a scoped HTTPS proxy over Wi-Fi. A host test through Task retrieved the seeded `Kid A` result using the CA exported in the generated profile and verified that the proxy stopped after exit. Both shell and Task-variable hosted overrides passed. Flutter lists Cameron iPhone. Certificate installation and search on the phone are pending. Launcher checks, Flutter analysis and 14 Flutter tests passed. [Local iPhone setup](../apps/client/guides/ios-device.md)

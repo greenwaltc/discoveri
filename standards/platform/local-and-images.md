@@ -8,11 +8,11 @@ In Taskfile recipes, run mise-managed CLIs and the scripts that invoke them thro
 
 Use the shared SDK launcher for tasks that run Flutter or Dart. Validate the Flutter version before booting a device for an app launch. Resolve Dart from the chosen Flutter SDK. [Flutter SDK selection](../../project_context/decisions/0012-flutter-sdk-selection.md)
 
-| Planned entry point | Behavior a contributor can rely on |
+| Local workflow | Behavior a contributor can rely on |
 |---|---|
-| `task dev` | Start or reuse project-owned local Supabase, apply migrations, seed deterministic fixtures and launch Flutter with hot reload. Support a manual worker run on local files. |
-| `task verify` | Create a disposable kind environment, build both production images and load them or publish to a reachable local registry. Render and apply the CI overlay, run migrations then a fixture import, and search as a public client. Propagate any failing step to the exit status. |
-| `task down` | Stop resources for the selected local project. Preserve volumes by default. Put destructive reset behind a separate, explicitly named command scoped to the disposable environment. |
+| `dev:cold-start` and `dev:warm-start` | Prepare dependencies on cold start. Start or reuse project-owned Supabase, apply migrations and launch Flutter. Seed on the first database initialization. |
+| `dev:shutdown` and `dev:cleanup` | Scope teardown to the local project and preserve data volumes and snapshot downloads. Cleanup also removes generated Flutter files. Put database reset behind a separate, explicitly named command. |
+| `dev:check` and `worker:integration:kind` | Run offline checks and a disposable fixture import with public search, respectively. Propagate failing steps to the exit status. |
 
 Keep tasks short enough to show what they invoke. Describe public tasks and use dependencies for genuine prerequisites. Put multi-step control flow in a script with a declared interpreter, named inputs and useful error messages. Quote shell expansions, pass arguments as distinct words and propagate failures, including pipeline failures in shells that support them. Use run-specific temporary paths and cleanup traps that preserve the original exit status. Exercise scripts under their declared shell on macOS and Linux. [Shell style guide](https://google.github.io/styleguide/shellguide.html)
 

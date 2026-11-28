@@ -26,6 +26,7 @@ Each architecture decision record (ADR) captures one durable choice. The initial
 | [0020](0020-resume-snapshot-downloads.md) | Byte-range download recovery and local Job cancellation |
 | [0021](0021-local-iphone-https.md) | Session-scoped HTTPS for local iPhone debugging |
 | [0022](0022-local-android-adb.md) | Local Android debugging over an ADB reverse port |
+| [0023](0023-development-lifecycle-tasks.md) | Composed local development workflows and data-preserving teardown |
 
 Use an ADR for a change that affects a public interface, component boundary, storage model, security policy, operating model, or another choice a future contributor is likely to revisit. Keep routine fixes and tuning in their implementation and Git history.
 

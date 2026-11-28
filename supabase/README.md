@@ -2,11 +2,10 @@
 
 The initial migration creates the private MusicBrainz catalog and exposes `public.search_catalog_v1` for globally ranked search. Search validates the JSON arguments and reads prepared documents from a single published generation. The checked-in seed contains one official edition of each of the 24 requested albums and 10 related picks. It includes 34 release groups, 34 releases, 436 recordings and 56 credited artists. The seed identifies the source editions by MusicBrainz release MBID and includes the 15-track deluxe edition of *Violator*. Album results link to release groups. [Search contract](../contracts/search/README.md) · [MusicBrainz data license](https://musicbrainz.org/doc/MusicBrainz_Database)
 
-Start the local Docker runtime and run these commands from the repository root. First initialization applies migrations and loads the configured [MusicBrainz seed](seed.sql). A later start reuses the stored database. [Toolchain setup](../project_plan/local-development.md#install-the-project-clis)
+Run these commands from the repository root. First initialization applies migrations and loads the configured [MusicBrainz seed](seed.sql). A later start reuses the stored database and applies pending migrations. [Local development workflows](../project_plan/local-development.md#local-development-workflows)
 
 ```sh
-task supabase:start
-task supabase:migrate
+task dev:backend
 task supabase:test supabase:smoke
 ```
 
@@ -20,7 +19,7 @@ task supabase:test supabase:smoke
 
 Run `task supabase:clear` from the repository root with local Supabase running. Search returns an empty list until an import publishes a catalog. Run `task supabase:reset` to reload the seed for the database and HTTP smoke tests.
 
-To populate the local database with the full MusicBrainz catalog, run `task worker:setup` and `task worker:refresh:full`. The worker setup applies the maintenance migration and provisions local Job logins. [Full and offline import instructions](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
+To populate the local database with the full MusicBrainz catalog, run `task dev:import:full`. It starts the backend, provisions local Job logins and runs the worker. [Full and offline import instructions](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
 
 The Flutter development run tasks read the API URL and publishable key from this stack automatically. [Client setup](../apps/client/README.md)
 

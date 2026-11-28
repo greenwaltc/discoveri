@@ -14,29 +14,33 @@ mise exec -- task tools:check
 
 This installs Task, Supabase CLI, Pulumi, kubectl, Kustomize, kind, Argo CD CLI, Python, and uv in mise's user tool store. Apple Silicon macOS and x86-64 Linux have locked artifacts.
 
-If `task` is already on your `PATH`, run `task <name>` directly. If Task is installed only through mise, run `mise exec -- task <name>`. Tasks launch pinned tools through mise, so both forms work without shell activation. Use `task tools:install` to reinstall missing locked tools and `sh scripts/dev/check-tools.sh` to check for missing pins before Task is available. To run a tool directly, use `mise exec -- <command>`.
+If `task` is already on your `PATH`, run `task <name>` directly. If Task is installed only through mise, run `mise exec -- task <name>`. Tasks launch pinned tools through mise, so both forms work without shell activation. Use `sh scripts/dev/check-tools.sh` to check for missing pins before Task is available. To run a tool directly, use `mise exec -- <command>`.
 
 ## Install host tools for the work you do
 
 - **Flutter.** Install the SDK version pinned in the client. Task resolves it with the shared Flutter launcher and uses its bundled Dart. Keep Flutter, Chrome, Xcode, and Android Studio or the Android SDK on the host. Run `task client:doctor` to inspect your setup. The client tasks discover and run on connected phones, emulators and simulators. For local phone runs, the launcher manages ADB port forwarding on Android and an HTTPS proxy on iPhone (install Caddy on the Mac). Physical phones can also use an explicit HTTPS Supabase endpoint. [Android setup](../apps/client/guides/android-device.md) · [iPhone setup](../apps/client/guides/ios-device.md)
-- **Local services.** On macOS, install Colima and the Docker CLI with `brew install colima docker`, then start Colima with `colima start`. On Linux, use a configured Docker Engine. Check `docker context show` and `docker info` before running Supabase or kind.
+- **Local services.** On macOS, install Colima and the Docker CLI with `brew install colima docker`. Run `colima start` once to create the default Docker environment and select its context. Later starts can restart it automatically when the `colima` context is selected. For another local Docker context, start its engine yourself. Use a local Unix socket on macOS or Linux.
 - **Cloud access.** Install Google Cloud CLI and the GKE auth plugin when you need cluster access. Check the target cluster's Kubernetes version against the pinned kubectl minor before use. [GKE cluster access](https://cloud.google.com/kubernetes-engine/docs/how-to/cluster-access-for-kubectl) · [Kubernetes version skew](https://kubernetes.io/releases/version-skew-policy/)
 
-## Local catalog imports
+## Local development workflows
 
-Run `task worker:setup` and then `task worker:refresh:full` to import the complete search catalog into local Supabase. Use `task worker:refresh` for the development artist subset. Both use the same suspended CronJob template. Only a manual Job runs locally. [Full import, cache sizing and offline commands](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
+Run from the repository root. `task --list --sort=none` lists the composed tasks in file order.
 
-Use `task worker:stop` to stop a running local refresh. Rerun the same mode with the same snapshot date to continue from the host cache. [Stopping and resuming](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
+| Command | What it does |
+|---|---|
+| `task dev:cold-start` | Install or reuse locked CLIs, resolve Flutter dependencies and run warm start. Useful on a fresh checkout or after lockfile changes. |
+| `task dev:warm-start` | Start or reuse local Supabase, apply pending migrations and launch Flutter with hot reload. The first Supabase start loads the seed. |
+| `task dev:shutdown` | Delete the local worker kind cluster and its Jobs, then stop Supabase with its volumes preserved. |
+| `task dev:cleanup` | Run shutdown, then clear Flutter build output and generated package metadata. |
+| `task dev:backend` | Start and migrate Supabase for work without a Flutter session. |
+| `task dev:import` or `task dev:import:full` | Prepare the worker and run a single import with the development artist allowlist or the full catalog. |
+| `task dev:check` | Check the search contract, analyze and test Flutter, and run offline worker checks. Use `task worker:integration:kind` for a disposable fixture import and public search. |
 
-## Planned local workflows
+Starts use Chrome by default. For mobile, supply both values, for example `task dev:warm-start PLATFORM=android DEVICE=Pixel_7`. Press `q` in the Flutter terminal before shutdown or cleanup so Flutter releases its device connection and proxy. Run teardown on the same reachable Docker context used for startup. Both teardown tasks preserve database volumes, the snapshot cache and the shared Docker engine. Use `client:mobile:shutdown` to stop a selected emulator or simulator.
 
 Use `task supabase:clear` to erase local data and replay migrations for an empty catalog. Use `task supabase:reset` to erase local data and reload the seed. [Local Supabase setup](../supabase/README.md)
 
-| Planned command | What it should do |
-|---|---|
-| `task dev` | Start local Supabase, apply migrations and seed a fixture. Launch Flutter with hot reload. Allow a developer to run the worker manually on local files. |
-| `task verify` | Create a disposable kind environment, build the production images, make them available to the cluster, deploy the CI overlay, run migrations and a fixture import, then exercise the public search path. |
-| `task down` | Stop project-owned local resources. Provide separate explicit reset behavior for disposable volumes. |
+Pass `-- --snapshot YYYYMMDD-HHMMSS` or `-- --offline YYYYMMDD-HHMMSS` to either import workflow. Use `task worker:stop` to cancel one refresh and rerun the same mode and date to resume from the host cache. [Import and recovery](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
 
 Put runtime and kind registry configuration in `infrastructure/local/`, orchestration in `scripts/`, and database configuration in `supabase/config.toml`. Pin compatible tools and commit application lockfiles. Make the supplied database and HTTPS endpoints reachable from the relevant pod, host browser, emulator or device. Loopback refers to the process's own network environment.
 

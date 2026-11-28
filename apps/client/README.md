@@ -7,15 +7,11 @@ Use **Flutter 3.50.0** with its bundled **Dart 3.14.0**. Extract the SDK to `.lo
 Client tasks check the version in [`.fvmrc`](.fvmrc) before running Flutter or Dart. They look for `FLUTTER_SDK`, the project's FVM link, the repository's `.local/flutter/` installation, then Flutter on PATH, in that order. Each uses Dart from the same SDK. Install the pinned Task CLI as part of the [project toolchain setup](../../project_plan/local-development.md#install-the-project-clis).
 
 ```sh
-task client:setup
 task client:doctor
-task supabase:start
-task client:run:web
-task client:check
-task client:test
+task dev:cold-start
 ```
 
-Run these from the repository root. Use `task client:format` to apply formatting or `task client:build:web` to generate `apps/client/build/web/`.
+Run these from the repository root. Use `task dev:warm-start` for later sessions with the same dependencies. Use `task dev:check` for verification, `task client:format` to apply formatting, or `task client:build:web` to generate `apps/client/build/web/`. [Local development workflows](../../project_plan/local-development.md#local-development-workflows)
 
 The web and virtual mobile run tasks read the API URL and publishable key from the running local stack. They use the host loopback address on Chrome and iOS Simulator and `10.0.2.2` on Android emulators. Try `Kid A` against the checked-in seed. [Local Supabase setup](../../supabase/README.md)
 
@@ -43,11 +39,11 @@ If Android reports `INSTALL_FAILED_INSUFFICIENT_STORAGE`, choose an AVD with mor
 task client:mobile:list PLATFORM=android
 task client:mobile:list PLATFORM=ios
 
-task client:run:mobile PLATFORM=android DEVICE=Pixel_7
-task client:run:mobile PLATFORM=ios DEVICE=YOUR_SIMULATOR_UDID
+task dev:warm-start PLATFORM=android DEVICE=Pixel_7
+task dev:warm-start PLATFORM=ios DEVICE=YOUR_SIMULATOR_UDID
 ```
 
-Copy the exact AVD name, simulator UDID, or physical device ID from the list. `client:run:mobile` boots virtual devices as needed and attaches Flutter for hot reload. Press `q` in the Flutter terminal to quit the session.
+Copy the exact AVD name, simulator UDID, or physical device ID from the list. The launcher boots virtual devices as needed and attaches Flutter for hot reload. Press `q` in the Flutter terminal to quit the session.
 
 ### Use a hosted Supabase project on a phone
 

@@ -1,6 +1,61 @@
 version: '3'
 
 tasks:
+  # Local development workflows. Child tasks in cmds run in order.
+  dev:cold-start:
+    desc: Install pinned tools and Flutter dependencies, then start a development session
+    cmds:
+      - task: tools:install
+      - task: client:setup
+      - task: dev:warm-start
+
+  dev:warm-start:
+    desc: Start local Supabase and run Flutter (Chrome by default, or set PLATFORM and DEVICE)
+    cmds:
+      - task: dev:backend
+      - task: '{{if or .PLATFORM .DEVICE}}client:run:mobile{{else}}client:run:web{{end}}'
+
+  dev:shutdown:
+    desc: Remove the disposable worker cluster and stop Supabase, keeping database and snapshot data
+    cmds:
+      - mise exec -- sh scripts/dev/local-docker.sh check
+      - task: worker:cluster:delete
+      - task: supabase:stop
+
+  dev:cleanup:
+    desc: Shut down local services and remove generated Flutter build files
+    cmds:
+      - task: dev:shutdown
+      - task: client:clean
+
+  dev:backend:
+    desc: Start or reuse local Supabase and apply pending migrations without resetting data
+    cmds:
+      - mise exec -- sh scripts/dev/local-docker.sh start
+      - task: supabase:start
+      - task: supabase:migrate
+
+  dev:import:
+    desc: Prepare the local worker and import the latest snapshot with the development allowlist
+    cmds:
+      - task: worker:setup
+      - task: worker:refresh
+
+  dev:import:full:
+    desc: Prepare the local worker and import the full MusicBrainz catalog
+    cmds:
+      - task: worker:setup
+      - task: worker:refresh:full
+
+  dev:check:
+    desc: Run the search contract, Flutter, and offline worker checks and tests
+    cmds:
+      - task: contracts:search:check
+      - task: client:check
+      - task: client:test
+      - task: worker:check
+
+  # Component tasks for targeted development and recovery.
   tools:install:
     desc: Install the project CLI toolchain from the lockfile
     cmds:
@@ -64,9 +119,15 @@ tasks:
   worker:setup:
     desc: Prepare the local kind cluster, worker image, cache mount and Supabase logins
     cmds:
-      - task: supabase:start
-      - task: supabase:migrate
+      - task: dev:backend
       - mise exec -- uv run --locked --project services/catalog-worker python scripts/dev/worker_cluster.py setup
+
+  worker:cluster:delete:
+    internal: true
+    env:
+      KIND_EXPERIMENTAL_PROVIDER: docker
+    cmds:
+      - mise exec -- kind delete cluster --name discoveri-worker --kubeconfig .local/worker-kind/kubeconfig
 
   worker:refresh:
     desc: Import the latest snapshot with the development allowlist and print the live log command
@@ -111,6 +172,11 @@ tasks:
     desc: Resolve Flutter client dependencies
     cmds:
       - mise exec -- python scripts/dev/flutter_sdk.py flutter pub get
+
+  client:clean:
+    internal: true
+    cmds:
+      - mise exec -- python scripts/dev/flutter_sdk.py flutter clean
 
   client:run:web:
     desc: Run Flutter in Chrome with hot reload and the search RPC

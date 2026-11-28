@@ -4,19 +4,25 @@ Start with the [project plan overview](project_plan/README.md) for the architect
 
 Use the [project context](project_context/README.md) to see current progress and why significant architecture and implementation choices were made. [Agent instructions](AGENTS.md) give Codex chats the same starting point.
 
-Set up the pinned project CLIs on your host, then run `task --list` from the repository root to see the available commands. If Task is available only through mise, run `mise exec -- task --list`. The tasks select their tools through mise without shell activation. [Toolchain setup](project_plan/local-development.md#install-the-project-clis) · [Flutter setup](apps/client/README.md)
+## Local development
 
-Use the Flutter run task to search the seeded local catalog on a phone over USB or Wi-Fi. Follow the guide for your device. [Physical Android](apps/client/guides/android-device.md) · [Physical iPhone](apps/client/guides/ios-device.md) · [Emulators and simulators](apps/client/README.md#run-an-emulator-or-simulator)
+Set up the host tools and run these tasks from the repository root. If Task is available only through mise, use `mise exec -- task <name>`. Run `task --list --sort=none` to see the lifecycle workflows first. [Toolchain setup](project_plan/local-development.md#install-the-project-clis) · [Flutter setup](apps/client/README.md)
 
-With Docker running, start the seeded local database with `task supabase:start`. The initial migration creates the catalog and the ranked search RPC on the first start. [Local Supabase setup](supabase/README.md)
+| Task | When to use it |
+|---|---|
+| `task dev:cold-start` | First run or after dependency changes. Install locked tools, resolve Flutter packages and launch the app against local Supabase. |
+| `task dev:warm-start` | Daily use. Start or reuse Supabase, apply pending migrations and launch Flutter. |
+| `task dev:shutdown` | After quitting Flutter, stop Supabase and remove the disposable worker cluster, including any active Jobs. |
+| `task dev:cleanup` | Shut down local services and clear generated Flutter build files. |
+
+Both starts open Chrome by default. Pass `PLATFORM` and `DEVICE` to run on a mobile target. Shutdown and cleanup preserve the database and MusicBrainz download cache. [Lifecycle and additional workflows](project_plan/local-development.md#local-development-workflows) · [Android](apps/client/guides/android-device.md) · [iPhone](apps/client/guides/ios-device.md)
 
 ## Import the full catalog locally
 
-With Docker running, execute these commands from the repository root. The full import runs in kind and uses every eligible artist. The local cache survives restarts.
+Run this command to prepare the worker and import every eligible artist in kind. The local cache survives restarts.
 
 ```sh
-task worker:setup
-task worker:refresh:full
+task dev:import:full
 ```
 
 The refresh command prints a log command you can run in a second terminal to watch each archive download. For disk requirements, offline replays and recovery, see [Run a full MusicBrainz import locally](services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally). For deployment, see the [GKE refresh runbook](docs/runbooks/catalog-refresh.md).

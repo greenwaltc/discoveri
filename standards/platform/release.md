@@ -2,7 +2,7 @@
 
 | Stage | Required evidence and effect |
 |---|---|
-| Pull request | Format, analyze and test changed components. Validate migrations, render overlays and run the fixture import and public search through the planned `task verify` path in kind. Keep diagnostics for failures. |
+| Pull request | Format, analyze and test changed components. Validate migrations, render overlays and run the fixture import and public search through `task worker:integration:kind`. Keep diagnostics for failures. |
 | Passing merge | Build the web and worker images, publish them to GHCR and record the source revision and resulting immutable digests. Use the tested source and lockfiles. Advance the staging overlay automatically. |
 | Staging | Argo CD runs the release migration before dependent workloads. Verify a deployed web search over HTTPS, expected fixture or known catalog MBID and correct external link. Record the environment, migration revision and tested digests. |
 | Production | Obtain explicit approval for promotion of the tested digests. Update Git, use production runtime configuration and reconcile through Argo CD. Verify health, RPC compatibility and a known result after sync. |

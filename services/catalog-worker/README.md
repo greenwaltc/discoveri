@@ -4,21 +4,19 @@ One import publishes one dated MusicBrainz snapshot to the search RPC. For relea
 
 ## Run a full MusicBrainz import locally
 
-From the repository root, install the [pinned CLIs](../../project_plan/local-development.md#install-the-project-clis). On macOS, start Colima with the Docker runtime. Then run:
+Set up the [pinned CLIs and local Docker engine](../../project_plan/local-development.md), then run from the repository root.
 
 ```sh
-colima start                # macOS; use a running Docker Engine on Linux
-task worker:setup
-task worker:refresh:full
+task dev:import:full
 ```
 
-**`worker:refresh:full` imports every eligible artist, recording and Album/EP release group. It takes no artist allowlist.** Setup starts or reuses local Supabase, applies pending migrations, creates or reuses the `discoveri-worker` kind cluster, builds the worker image and configures restricted local database logins. It makes no import. Rerun setup after changing worker code, clearing/resetting the database, or recreating the cluster. Subsequent refreshes require only the last command.
+The full workflow starts or reuses local Supabase, applies pending migrations, prepares the `discoveri-worker` kind cluster, and imports every eligible artist, recording and Album/EP release group. Use `task dev:import` for the development artist allowlist. After setup, use `task worker:refresh:full` for a repeat run without rebuilding the image. Use the composed task again after worker code changes, a database reset, or cluster removal.
 
 | Local command | Input and outcome |
 |---|---|
 | `task worker:refresh:full` | Resolve upstream `LATEST`. An already-published input exits with `already_published`. A new input uses any matching archives in the cache, fetches the rest, and publishes full mode. |
-| `task worker:refresh:full -- --snapshot YYYYMMDD-HHMMSS` | Pin an exact upstream date. Use the date from the stopped Job's `loading` event to resume a download even if upstream `LATEST` has advanced. |
-| `task worker:refresh:full -- --offline YYYYMMDD-HHMMSS` | Read a cached or manually supplied dated directory entirely offline. Use a date that exists on this machine. |
+| `task dev:import:full -- --snapshot YYYYMMDD-HHMMSS` | Pin an exact upstream date. Use the date from the stopped Job's `loading` event to resume a download even if upstream `LATEST` has advanced. |
+| `task dev:import:full -- --offline YYYYMMDD-HHMMSS` | Read a cached or manually supplied dated directory without contacting MusicBrainz. A fresh worker setup may still pull container images. |
 | `task worker:refresh` | Run the same pipeline with the checked-in development artist allowlist. Accepts the same date options. |
 | `task worker:stop` | Stop the active local refresh Job. If several are active, use `task worker:stop -- JOB_NAME` with the name printed at launch. |
 | `task worker:integration:kind` | Exercise local and CI Jobs with tiny fixtures in a disposable database and cluster. |
@@ -31,7 +29,7 @@ task worker:refresh:full
 
 **Stop and resume.** From another terminal, run `task worker:stop` to delete the refresh Job and wait for its pod to exit. The host cache keeps downloaded bytes. Run the same refresh mode and pin the same snapshot date to continue. Look for `download_resumed` with the saved offset. MusicBrainz supports byte ranges. A mirror that returns the entire archive, or a partial that fails verification, triggers a clean download. After upgrading the worker, run `task worker:setup` to load the new image before retrying.
 
-**Recovery.** Closing the log stream leaves the Job running. Inspect it with `mise exec -- kubectl --kubeconfig .local/worker-kind/kubeconfig get jobs,pods`. A successful first run prints `published` and counts. The search RPC then reads that generation. After `task supabase:clear`, run `task worker:setup` followed by the offline full command to rebuild from disk. To discard only the local worker cluster, run `mise exec -- kind delete cluster --name discoveri-worker --kubeconfig .local/worker-kind/kubeconfig`. Setup recreates it.
+**Recovery.** Closing the log stream leaves the Job running. Inspect it with `mise exec -- kubectl --kubeconfig .local/worker-kind/kubeconfig get jobs,pods`. A successful first run prints `published` and counts. The search RPC then reads that generation. After `task supabase:clear`, run the offline full workflow to rebuild from disk. Shutdown or cleanup removes the worker cluster. The next composed import recreates it and reuses cached downloads.
 
 **Switching modes.** Publication history includes the import mode. If a subset displaced a full generation and both have already been published for that date, re-running the full command returns `already_published`. Restore the retained full generation with the rollback command below, or import a newer date in full mode. For a disposable database, the clear-and-offline-rebuild sequence above also works after the retention window.
 
@@ -52,7 +50,7 @@ Set `DISCOVERI_TEST_PORT_BASE` to the first of three available consecutive TCP p
 Start local Supabase and apply any pending migrations. Set `CATALOG_DATABASE_URL` to its direct PostgreSQL URL from `task supabase:status`. The CLI switches to the restricted `catalog_worker` role. For a deployed worker, grant this role to a dedicated login and use a direct or session-pooled connection for the session lock. [Local Supabase setup](../../supabase/README.md)
 
 ```sh
-task supabase:start supabase:migrate
+task dev:backend
 task worker:import -- --mode subset --allowlist services/catalog-worker/artists.yaml
 ```
 
