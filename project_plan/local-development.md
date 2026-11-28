@@ -26,6 +26,8 @@ If `task` is already on your `PATH`, run `task <name>` directly. If Task is inst
 
 Run `task worker:setup` and then `task worker:refresh:full` to import the complete search catalog into local Supabase. Use `task worker:refresh` for the development artist subset. Both use the same suspended CronJob template. Only a manual Job runs locally. [Full import, cache sizing and offline commands](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
 
+Use `task worker:stop` to stop a running local refresh. Rerun the same mode with the same snapshot date to continue from the host cache. [Stopping and resuming](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
+
 ## Planned local workflows
 
 Use `task supabase:clear` to erase local data and replay migrations for an empty catalog. Use `task supabase:reset` to erase local data and reload the seed. [Local Supabase setup](../supabase/README.md)

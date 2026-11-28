@@ -13,14 +13,93 @@ from catalog_worker.source import Snapshot
 
 
 class ArchiveTests(unittest.TestCase):
+    def test_download_retries_a_short_response_from_the_saved_offset(self):
+        data = b"abcdefgh"
+        with (
+            TemporaryDirectory() as tmp,
+            patch("catalog_worker.archives.urlopen") as fetch,
+            patch("catalog_worker.archives.sleep"),
+        ):
+            target = Path(tmp, "release.tar.xz")
+            fetch.side_effect = [
+                self.response(b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\n\r\nabc"),
+                self.response(
+                    b"HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 3-7/8\r\n"
+                    b"Content-Length: 5\r\n\r\ndefgh"
+                ),
+            ]
+            download("https://example.org/file", target, hashlib.sha256(data).hexdigest())
+            self.assertIsNone(fetch.call_args_list[0].args[0].get_header("Range"))
+            self.assertEqual(fetch.call_args_list[1].args[0].get_header("Range"), "bytes=3-")
+            self.assertEqual(target.read_bytes(), data)
+            self.assertEqual(list(Path(tmp).glob("*.part")), [])
+
+    def test_saved_prefix_handles_ignored_range_and_rejects_wrong_offset(self):
+        data = b"abcdefgh"
+        expected = hashlib.sha256(data).hexdigest()
+        for initial in (
+            [b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\n\r\nabcdefgh"],
+            [
+                (
+                    b"HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 4-7/8\r\n"
+                    b"Content-Length: 4\r\n\r\nefgh"
+                ),
+                b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\n\r\nabcdefgh",
+            ],
+        ):
+            with (
+                self.subTest(status=initial[0][:12]),
+                TemporaryDirectory() as tmp,
+                patch(
+                    "catalog_worker.archives.urlopen", side_effect=map(self.response, initial)
+                ) as fetch,
+                patch("catalog_worker.archives.sleep"),
+            ):
+                target = Path(tmp, "release.tar.xz")
+                Path(tmp, f"{target.name}.{expected}.part").write_bytes(data[:3])
+                download("https://example.org/file", target, expected)
+                self.assertEqual(fetch.call_args_list[0].args[0].get_header("Range"), "bytes=3-")
+                if len(initial) == 2:
+                    self.assertIsNone(fetch.call_args_list[1].args[0].get_header("Range"))
+                self.assertEqual(target.read_bytes(), data)
+
+    def test_legacy_partial_with_wrong_bytes_restarts_after_hash_mismatch(self):
+        data = b"abcdefgh"
+        expected = hashlib.sha256(data).hexdigest()
+        with (
+            TemporaryDirectory() as tmp,
+            patch("catalog_worker.archives.urlopen") as fetch,
+            patch("catalog_worker.archives.sleep"),
+        ):
+            target = Path(tmp, "release.tar.xz")
+            legacy = target.with_suffix(".xz.part")
+            legacy.write_bytes(b"ABC")
+            fetch.side_effect = [
+                self.response(
+                    b"HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 3-7/8\r\n"
+                    b"Content-Length: 5\r\n\r\ndefgh"
+                ),
+                self.response(b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\n\r\nabcdefgh"),
+            ]
+            download("https://example.org/file", target, expected)
+            self.assertEqual(fetch.call_args_list[0].args[0].get_header("Range"), "bytes=3-")
+            self.assertIsNone(fetch.call_args_list[1].args[0].get_header("Range"))
+            self.assertFalse(legacy.exists())
+            self.assertEqual(target.read_bytes(), data)
+
+    @staticmethod
+    def response(raw: bytes) -> HTTPResponse:
+        socket = MagicMock()
+        socket.makefile.return_value = BytesIO(raw)
+        response = HTTPResponse(socket)
+        response.begin()
+        return response
+
     def test_download_reports_live_bytes_with_and_without_content_length(self):
         data = b"x" * (4 * CHUNK + 7)
         for length in (len(data), None):
             header = f"Content-Length: {length}\r\n".encode() if length else b""
-            socket = MagicMock()
-            socket.makefile.return_value = BytesIO(b"HTTP/1.1 200 OK\r\n" + header + b"\r\n" + data)
-            response = HTTPResponse(socket)
-            response.begin()
+            response = self.response(b"HTTP/1.1 200 OK\r\n" + header + b"\r\n" + data)
             with (
                 self.subTest(length=length),
                 TemporaryDirectory() as tmp,
@@ -83,25 +162,30 @@ class ArchiveTests(unittest.TestCase):
                     self.assertEqual(archive.read_bytes(), data)
 
             first, second = "20260101-000000", "20260108-000000"
-            acquire(first, MagicMock(return_value=BytesIO(data)))
+
+            def source(body):
+                response = b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n" % len(body) + body
+                return MagicMock(side_effect=lambda *args, **kwargs: self.response(response))
+
+            acquire(first, source(data))
             acquire(first, MagicMock(side_effect=AssertionError("unexpected download")))
             (root / first / "artist.tar.xz").write_bytes(b"corrupt")
-            acquire(first, MagicMock(return_value=BytesIO(data)))
+            acquire(first, source(data))
             with (
                 patch("catalog_worker.archives.event") as report,
                 self.assertRaisesRegex(OSError, "SHA-256 mismatch"),
             ):
-                acquire(second, MagicMock(return_value=BytesIO(b"partial")))
+                acquire(second, source(b"partial"))
             self.assertNotIn(
                 "download_complete", [entry.args[0] for entry in report.call_args_list]
             )
             self.assertTrue((root / first / "SHA256SUMS").is_file())
-            self.assertFalse((root / second / "artist.tar.xz.part").exists())
+            self.assertEqual(list((root / second).glob("*.part")), [])
             self.assertFalse((root / second / "SHA256SUMS").exists())
             (root / first / "my-notes").touch()
-            acquire(second, MagicMock(return_value=BytesIO(data)))
+            acquire(second, source(data))
             self.assertEqual(list((root / first).iterdir()), [root / first / "my-notes"])
             self.assertEqual((root / second / "SHA256SUMS.asc").read_bytes(), b"sig")
-            acquire(first, MagicMock(return_value=BytesIO(data)))
+            acquire(first, source(data))
             self.assertFalse((root / first / "artist.tar.xz").exists())
             self.assertTrue((root / second / "artist.tar.xz").exists())

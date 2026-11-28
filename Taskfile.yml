@@ -78,6 +78,11 @@ tasks:
     cmds:
       - mise exec -- uv run --locked --project services/catalog-worker python scripts/dev/worker_cluster.py full {{.CLI_ARGS}}
 
+  worker:stop:
+    desc: Stop the active local catalog refresh Job (pass a Job name after -- when several are active)
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-worker python scripts/dev/worker_cluster.py stop {{.CLI_ARGS}}
+
   worker:import:
     desc: Import a MusicBrainz snapshot (pass arguments after --)
     cmds:

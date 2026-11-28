@@ -23,6 +23,7 @@ Each architecture decision record (ADR) captures one durable choice. The initial
 | [0017](0017-search-candidate-work.md) | Tier-by-tier search and generation-scoped short prefixes |
 | [0018](0018-initial-database-baseline.md) | Initial database migration and sole ranked RPC |
 | [0019](0019-snapshot-cache-and-jobs.md) | Signed snapshots, local cache, full-mode Jobs and GKE scratch |
+| [0020](0020-resume-snapshot-downloads.md) | Byte-range download recovery and local Job cancellation |
 
 Use an ADR for a change that affects a public interface, component boundary, storage model, security policy, operating model, or another choice a future contributor is likely to revisit. Keep routine fixes and tuning in their implementation and Git history.
 

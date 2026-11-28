@@ -16,6 +16,8 @@ Measure a complete snapshot scan with the development artist allowlist, includin
 
 ## Verification and open choices
 
+- Verified local refresh cancellation and byte-range recovery on disposable kind. The replacement Job resumed at byte 1,048,581 and verified the complete archive. MusicBrainz returned HTTP 206 for a 16-byte range probe. The Supabase integration suite passed all 48 database checks. GKE scratch retains partial bytes for transfer retries within a pod. [Stop and resume](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
+
 - Verified live archive progress through `kubectl logs -f` on disposable kind. A throttled transfer reported 2 of 3 MiB before the final chunk was released. All 14 worker tests passed in the image, including transfers with an unknown total. [Worker guide](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
 
 - Disposable kind on Colima published a subset fixture and a full-mode fixture, preserved host archives across cluster recreation, replayed a published input with an archive removed, and rebuilt an empty Supabase database offline. The maintenance Job reported active catalog age. Both cloud overlays passed strict Kubernetes server dry-runs. The image verified the live November 25 signed upstream manifest, rejected a tampered fixture, and reused the 35,350,740-byte recording archive with network access disabled for the second read. All 48 pgTAP checks passed. A complete upstream scan, hosted image publication and GKE sizing remain unverified. [Local full import](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)

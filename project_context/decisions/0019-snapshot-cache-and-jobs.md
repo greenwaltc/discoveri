@@ -9,3 +9,5 @@ This updates [0003](0003-musicbrainz-snapshot-imports.md) for developer machines
 This extends [0009](0009-catalog-import-scope.md) with an explicit local full-catalog command. Fixtures and the allowlist remain available for everyday development. GKE uses full mode. Measure peak storage, import time and concurrent search latency before promoting the production schedule.
 
 [Worker guide](../../services/catalog-worker/README.md) · [GKE runbook](../../docs/runbooks/catalog-refresh.md)
+
+[ADR 0020](0020-resume-snapshot-downloads.md) extends local cache reuse to partial downloads and specifies byte-range retries in production scratch.

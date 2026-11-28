@@ -20,6 +20,7 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 ROOT = Path(__file__).resolve().parents[2]
 IMAGE = "discoveri-catalog-worker:local"
+REFRESH = "catalog-refresh"
 
 
 def output(*args: str) -> str:
@@ -247,12 +248,17 @@ class LocalCluster:
             f"Created {ref}. Follow progress in another terminal with\n{follow}",
             flush=True,
         )
+        if cron == REFRESH:
+            print(f"Stop this refresh with task worker:stop -- {ref}", flush=True)
         started = time.monotonic()
         deadline = started + job["spec"]["activeDeadlineSeconds"] + 120
         while time.monotonic() < deadline:
-            status = json.loads(output(*self.kubectl, "get", ref, "-o", "json")).get(
-                "status", {}
+            job_state = output(
+                *self.kubectl, "get", ref, "--ignore-not-found", "-o", "json"
             )
+            if not job_state:
+                raise ValueError(f"{ref} was removed before reporting completion")
+            status = json.loads(job_state).get("status", {})
             for condition in status.get("conditions", []):
                 if condition["status"] == "True" and condition["type"] in {
                     "Complete",
@@ -267,10 +273,54 @@ class LocalCluster:
             time.sleep(2 if time.monotonic() - started < 60 else 15)
         raise TimeoutError(f"Timed out waiting for {ref}")
 
+    def stop_refresh(self, requested: str | None) -> None:
+        jobs = json.loads(output(*self.kubectl, "get", "jobs", "-o", "json"))["items"]
+        active = []
+        for job in jobs:
+            name = job["metadata"]["name"]
+            labels = job["spec"]["template"].get("metadata", {}).get("labels", {})
+            finished = any(
+                condition["type"] in {"Complete", "Failed"}
+                and condition["status"] == "True"
+                for condition in job.get("status", {}).get("conditions", [])
+            )
+            if (
+                name.startswith(REFRESH + "-")
+                and labels.get("app.kubernetes.io/name") == REFRESH
+                and not finished
+            ):
+                active.append(name)
+        if requested:
+            name = requested.removeprefix("job.batch/").removeprefix("job/")
+            if name not in active:
+                raise ValueError(f"No active local catalog refresh named {name}")
+        elif not active:
+            print("No active local catalog refresh.")
+            return
+        elif len(active) > 1:
+            raise ValueError(
+                "Multiple local refresh Jobs. Pass one to task worker:stop -- JOB: "
+                + ", ".join(sorted(active))
+            )
+        else:
+            (name,) = active
+        subprocess.run(
+            [
+                *self.kubectl,
+                "delete",
+                f"job/{name}",
+                "--cascade=foreground",
+                "--ignore-not-found",
+                "--timeout=90s",
+            ],
+            check=True,
+        )
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["setup", "subset", "full"])
+    parser.add_argument("action", choices=["setup", "subset", "full", "stop"])
+    parser.add_argument("job", nargs="?", help="local refresh Job name for stop")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--snapshot", help="pin an upstream YYYYMMDD-HHMMSS")
     source.add_argument("--offline", help="read this dated subdirectory of the cache")
@@ -285,6 +335,11 @@ def main() -> None:
     if args.action == "setup":
         cluster.setup(ROOT)
         return
+    if args.action == "stop":
+        cluster.stop_refresh(args.job)
+        return
+    if args.job:
+        parser.error("a Job name is only used with stop")
     worker_args = ["--mode", args.action, "--cache-dir", "/cache"]
     if args.action == "subset":
         worker_args.extend(["--allowlist", "/worker/artists.yaml"])
@@ -292,7 +347,7 @@ def main() -> None:
         worker_args.extend(["--directory", "/cache/" + args.offline])
     elif args.snapshot:
         worker_args.extend(["--snapshot", args.snapshot])
-    cluster.run_job("catalog-refresh", worker_args)
+    cluster.run_job(REFRESH, worker_args)
 
 
 if __name__ == "__main__":

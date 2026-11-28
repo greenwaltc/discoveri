@@ -7,11 +7,11 @@ import sys
 import tarfile
 import time
 from http.client import IncompleteRead
-from urllib.error import HTTPError, URLError
 
 import psycopg
 import yaml
 
+from .archives import transient_http_error
 from .catalog import allowlist
 from .config import WorkerConfig
 from .publication import import_snapshot
@@ -23,11 +23,9 @@ CONNECT_TIMEOUT_SECONDS = 10
 
 
 def transient(exc: Exception) -> bool:
-    if isinstance(exc, HTTPError):
-        return exc.code == 429 or 500 <= exc.code < 600
     if isinstance(exc, psycopg.OperationalError):
         return not exc.sqlstate or exc.sqlstate.startswith("08")
-    return isinstance(exc, (TimeoutError, ConnectionError, IncompleteRead, URLError))
+    return transient_http_error(exc)
 
 
 def main() -> int:

@@ -17,9 +17,10 @@ task worker:refresh:full
 | Local command | Input and outcome |
 |---|---|
 | `task worker:refresh:full` | Resolve upstream `LATEST`. An already-published input exits with `already_published`. A new input uses any matching archives in the cache, fetches the rest, and publishes full mode. |
-| `task worker:refresh:full -- --snapshot YYYYMMDD-HHMMSS` | Pin an exact upstream date. Use this to repeat a particular download while the source is available. |
+| `task worker:refresh:full -- --snapshot YYYYMMDD-HHMMSS` | Pin an exact upstream date. Use the date from the stopped Job's `loading` event to resume a download even if upstream `LATEST` has advanced. |
 | `task worker:refresh:full -- --offline YYYYMMDD-HHMMSS` | Read a cached or manually supplied dated directory entirely offline. Use a date that exists on this machine. |
 | `task worker:refresh` | Run the same pipeline with the checked-in development artist allowlist. Accepts the same date options. |
+| `task worker:stop` | Stop the active local refresh Job. If several are active, use `task worker:stop -- JOB_NAME` with the name printed at launch. |
 | `task worker:integration:kind` | Exercise local and CI Jobs with tiny fixtures in a disposable database and cluster. |
 
 **Existing downloads.** Put `artist.tar.xz`, `recording.tar.xz`, `release-group.tar.xz`, `release.tar.xz`, `SHA256SUMS` and `SHA256SUMS.asc` together in `.local/musicbrainz/YYYYMMDD-HHMMSS/`. Keep them compressed. The normal online command checks a signed upstream manifest and can repair a missing or corrupt archive. Offline mode verifies the files in place. Explicit local fixture directories can use an unsigned checksum manifest. See the [JSON dump index](https://data.metabrainz.org/pub/musicbrainz/data/json-dumps/).
@@ -27,6 +28,8 @@ task worker:refresh:full
 **Disk and restarts.** The Git-ignored cache lives on the host and must be writable through Colima. It survives pod, cluster, and database recreation. Worker-managed dates rotate after all four replacement archives have been verified and parsed. Allow space for two compressed sets during rotation, plus SQLite staging and PostgreSQL data/indexes inside the Docker VM. For scale, the November 25, 2026 release archive alone was listed at 21 GB. Check host disk (`df -h .`) and VM disk (`colima ssh -- df -h /var/lib/docker`) before a full run. Small allowlists still scan the four full inputs. [Example archive sizes](https://data.metabrainz.org/pub/musicbrainz/data/json-dumps/20261125-001001/)
 
 **Watch a download.** When `task worker:refresh:full` or `task worker:refresh` creates a Job, copy the printed `mise exec -- kubectl … logs -f …` command into a second terminal. Every ten seconds as data arrives, `download_progress` shows the archive name, bytes received, and average MiB/s. If the server supplies a total size, it also shows bytes expected and percent complete for that archive. `download_complete` confirms the checksum passed, including for downloads that finish before the first update. A reused archive logs `cache_hit`. The direct worker CLI prints the same events in its own terminal.
+
+**Stop and resume.** From another terminal, run `task worker:stop` to delete the refresh Job and wait for its pod to exit. The host cache keeps downloaded bytes. Run the same refresh mode and pin the same snapshot date to continue. Look for `download_resumed` with the saved offset. MusicBrainz supports byte ranges. A mirror that returns the entire archive, or a partial that fails verification, triggers a clean download. After upgrading the worker, run `task worker:setup` to load the new image before retrying.
 
 **Recovery.** Closing the log stream leaves the Job running. Inspect it with `mise exec -- kubectl --kubeconfig .local/worker-kind/kubeconfig get jobs,pods`. A successful first run prints `published` and counts. The search RPC then reads that generation. After `task supabase:clear`, run `task worker:setup` followed by the offline full command to rebuild from disk. To discard only the local worker cluster, run `mise exec -- kind delete cluster --name discoveri-worker --kubeconfig .local/worker-kind/kubeconfig`. Setup recreates it.
 
