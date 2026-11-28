@@ -1,6 +1,6 @@
 BEGIN;
 SET LOCAL search_path = extensions, public;
-SELECT plan(15);
+SELECT plan(21);
 SELECT ok(NOT pg_has_role('anon', 'catalog_search_reader', 'MEMBER')
           AND NOT pg_has_role('authenticated', 'catalog_search_reader', 'MEMBER'),
           'Clients cannot assume the internal reader role');
@@ -10,7 +10,16 @@ SELECT ok(NOT has_table_privilege('catalog_search_reader', 'catalog.entities', '
           'Search reader has only read access to the catalog');
 SELECT ok(NOT (SELECT rolcanlogin OR rolsuper OR rolbypassrls FROM pg_roles
                WHERE rolname = 'catalog_search_reader'), 'Function owner cannot log in or bypass RLS');
+SELECT ok(NOT has_table_privilege('catalog_worker', 'catalog.short_prefix_winners', 'SELECT')
+          AND NOT has_table_privilege('catalog_worker', 'catalog.short_prefix_winners', 'INSERT'),
+          'The worker only builds winners through preparation');
+SELECT ok(NOT has_table_privilege('catalog_search_reader', 'catalog.short_prefix_winners', 'INSERT'),
+          'The search reader has read-only access to winners');
 SET LOCAL ROLE anon;
+SELECT throws_ok('SELECT * FROM catalog.short_prefix_winners', '42501', NULL,
+                 'Anonymous callers cannot read prefix winners');
+SELECT throws_ok('SELECT catalog.build_search_documents(1)', '42501', NULL,
+                 'Anonymous callers cannot invoke the builder');
 
 SELECT is(public.search_catalog_v2('"𠮷"'), '{"results":[]}'::jsonb, 'One Unicode scalar clears results');
 SELECT is(public.search_catalog_v2('"%%__"'), '{"results":[]}'::jsonb, 'Wildcards are literal');
@@ -29,6 +38,10 @@ SELECT throws_ok($$SELECT public.search_catalog_v2(to_jsonb(repeat('𠮷',129)))
 SELECT is(public.search_catalog_v2(to_jsonb(repeat('𠮷',128))), '{"results":[]}'::jsonb, 'Accept 128 Unicode scalars');
 
 SET LOCAL ROLE authenticated;
+SELECT throws_ok('SELECT * FROM catalog.short_prefix_winners', '42501', NULL,
+                 'Authenticated callers cannot read prefix winners');
+SELECT throws_ok('SELECT catalog.build_search_documents(1)', '42501', NULL,
+                 'Authenticated callers cannot invoke the builder');
 SELECT is(public.search_catalog_v2('"Bjork"', '1') #>> '{results,0,display_name}', 'Björk',
           'Authenticated clients use the same normalized search');
 RESET ROLE;

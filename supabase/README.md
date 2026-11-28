@@ -22,3 +22,9 @@ The Flutter development run tasks read the API URL and publishable key from this
 The tasks select the pinned Supabase CLI through mise. For a CLI command outside the Taskfile, use `mise exec -- supabase <args>` from the repository root.
 
 The seed-specific tests expect generation 1 to be active. The SQL tests use a synthetic second generation in a rolled-back transaction. The HTTP smoke test searches the seed with the local publishable key and checks that the catalog schema is private. Use the worker integration task for a disposable publication and rollback test. [Worker setup](../services/catalog-worker/README.md)
+
+## Search migration and recovery
+
+Apply the [early-stopping migration](migrations/20261127000200_stop_search_after_limit.sql) before the [short-prefix migration](migrations/20261127000300_materialize_short_prefix_winners.sql). Existing generations use live search on a prefix miss. Fresh seeds and the regular snapshot preparation build prefix rows with their documents.
+
+To recover the previous reader, ship a forward migration that restores the `catalog.ranked_hits` definition from the [indexed v2 migration](migrations/20261127000100_index_global_candidates.sql) with `CREATE OR REPLACE FUNCTION`. Use the temporary schema grant and `SET LOCAL ROLE catalog_search_reader` sequence from the early-stopping migration to preserve ownership and existing execution grants. Restore the [original document builder](migrations/20261121021000_search_bootstrap.sql) in that migration as well if prefix preparation needs to stop. Existing prefix rows can expire with their documents. Verify both RPC versions on the migrated database. [Candidate decision](../project_context/decisions/0017-search-candidate-work.md)

@@ -4,17 +4,17 @@
 
 ## Workspace
 
-Local Supabase has Taskfile commands for startup, status, migrations, reseeding by reset, and data-preserving shutdown. First initialization loads the MusicBrainz seed, which publishes 34 release groups and editions, 436 recordings, and 56 credited artists. Flutter calls the public v2 RPC and displays one globally ranked list of up to 15 typed results. The grouped v1 RPC remains available to installed clients. Both read the active catalog generation. The containerized snapshot worker publishes both subset and full imports. Deployment workflows are planned. [Local Supabase setup](../supabase/README.md) · [Search contract](../contracts/search/README.md) · [Client setup](../apps/client/README.md)
+Local Supabase has Taskfile commands for startup, status, migrations, reseeding by reset, and data-preserving shutdown. First initialization loads the MusicBrainz seed, which publishes 34 release groups and editions, 436 recordings, and 56 credited artists. Flutter calls the public v2 RPC and displays one globally ranked list of up to 15 typed results. The grouped v1 RPC remains available to installed clients. Both read the active catalog generation. V2 stops when stronger tiers fill the limit and reads prepared winners for common two- and three-scalar prefixes. The containerized snapshot worker publishes both subset and full imports. Deployment workflows are planned. [Local Supabase setup](../supabase/README.md) · [Search contract](../contracts/search/README.md) · [Client setup](../apps/client/README.md)
 
 ## Next milestones
 
-Benchmark v2 at 20 concurrent users on representative staging data in steady operation and during an actual import. Use the 300 ms p95 ceiling, with below 200 ms preferred. Deploy the migration before distributing the client.
+Apply migrations `20261127000200` (early stopping) and `20261127000300` (short-prefix winners) in order. Fresh seeds and snapshot preparation populate winners. Older generations stay searchable through live retrieval. Benchmark v2 at 20 concurrent users on representative staging data in steady operation and during an actual import. Use the 300 ms p95 ceiling, with below 200 ms preferred. [Migration and recovery guide](../supabase/README.md#search-migration-and-recovery)
 
 Measure a complete snapshot scan with the development artist allowlist, including scratch space, import time and search latency during publication. Verify a representative imported catalog through the Flutter client. [Acceptance criteria](../project_plan/acceptance.md)
 
-Run the importer and its disposable integration suite from the [worker guide](../services/catalog-worker/README.md).
-
 ## Verification and open choices
+
+- Both optimizations reproduced all 95 captured v2 responses and validation errors. Fresh migration replay passed 55 pgTAP checks, both anonymous HTTP contracts, shared fixtures and the worker lifecycle suite. Nested plans confirmed a bounded prefix lookup and skipped weaker tiers. Matched local v2 p95 was 30–33 ms steady and 49–58 ms during import with 20 concurrent users. [Candidate decision](decisions/0017-search-candidate-work.md) · [Benchmark results](../tests/performance/2026-11-27-search-candidates.md)
 
 - Global search passed the v1 and v2 YAML checks, 49 database assertions, anonymous HTTP smoke checks, 14 Flutter tests, static analysis and the release web build. Local steady v2 p95 was 35–37 ms and import-run p95 was 39–43 ms with 20 concurrent clients on a 2,006-entity fixture. [Benchmark results](../tests/performance/2026-11-27-global-search.md) · [Ranking decision](decisions/0016-globally-ranked-search.md)
 

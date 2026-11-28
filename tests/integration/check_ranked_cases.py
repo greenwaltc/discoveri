@@ -1,4 +1,4 @@
-"""Run shared v2 examples in a private transaction on the disposable test database."""
+"""Verify ordered v2 responses and short-prefix reuse on a disposable database."""
 
 from pathlib import Path
 
@@ -9,44 +9,157 @@ from psycopg.types.json import Jsonb
 FIXTURE = Path(__file__).resolve().parents[2] / "contracts/search/v2/examples.yaml"
 
 
-def check_ranked_cases(db: psycopg.Connection) -> None:
+def load_ranked_fixture(db: psycopg.Connection) -> list[dict]:
     fixture = yaml.safe_load(FIXTURE.read_text(encoding="utf-8"))
-    with db.transaction(force_rollback=True):
+    db.execute(
+        "INSERT INTO catalog.generations (id, source) VALUES (-1, 'ranked fixture')"
+    )
+
+    def add(group, mbid, title, subtype, credit, aliases=(), artwork=None):
         db.execute(
-            "INSERT INTO catalog.generations (id, source) VALUES (-1, 'ranked fixture')"
+            """INSERT INTO catalog.entities
+               (generation_id, group_name, mbid, display_name, subtype, artist_credit,
+                aliases, artwork_release_mbid)
+               VALUES (-1, %s, %s, %s, %s, %s, %s, %s)""",
+            (group, mbid, title, subtype, credit, list(aliases), artwork),
         )
-        for hit in fixture["catalog"]:
-            db.execute(
-                """INSERT INTO catalog.entities
-                   (generation_id, group_name, mbid, display_name, subtype, artist_credit, aliases)
-                   VALUES (-1, %s, %s, %s, %s, %s, %s)""",
-                (
-                    hit["type"] + "s",
-                    hit["mbid"],
-                    hit["display_name"],
-                    hit["subtype"],
-                    hit["artist_credit"],
-                    fixture["aliases_by_mbid"].get(hit["mbid"], []),
-                ),
+
+    for hit in fixture["catalog"]:
+        add(
+            hit["type"] + "s",
+            hit["mbid"],
+            hit["display_name"],
+            hit["subtype"],
+            hit["artist_credit"],
+            fixture["aliases_by_mbid"].get(hit["mbid"], []),
+        )
+
+    # The exact alias has the highest MBID and must lead despite its ID.
+    mbid = "ef110000-1111-4111-8111-{:012}".format
+    add("artists", mbid(99), "Umbrella", "Group", None, ["Rai"])
+    add("albums", mbid(1), "Rain album", "Album", "Local")
+    for n in range(1, 23):
+        add(
+            "songs",
+            mbid(n),
+            f"Rain {n}",
+            "Recording",
+            "Rai Credit",
+            [f"Rain alias {n}a", f"Rain alias {n}b"],
+            mbid(998) if n == 1 else None,
+        )
+    add("songs", mbid(90), "The rai", "Recording", "Local")
+    # Expensive in raw keys, even with only one distinct identity.
+    add("artists", mbid(91), "%_!", "Group", None, [f"%_!{n}" for n in range(21)])
+    add("artists", mbid(92), "𠮷æ", "Group", None, [f"𠮷æ name {n}" for n in range(21)])
+    add("songs", mbid(94), "Another lim", "Recording", "Local")
+    add("artists", mbid(93), "Limit case prefix", "Group", None)
+    for n in range(30, 44):
+        add("artists", mbid(n), "Limit case", "Group", None, [f"Limit case alias {n}"])
+    db.execute("SELECT catalog.build_search_documents(-1)")
+    cases = list(fixture["cases"])
+    for query in (
+        "ra",
+        "rai",
+        "Rái",
+        "Ra\u0301i",
+        "Li\u0301m",
+        "%_",
+        "%_!",
+        "𠮷æ",
+        "𠮷",
+        "𠮷夜",
+        "𠮷" * 128,
+        "Ra!",
+        "Limit case",
+        "  ",
+        "Rain alias",
+        "Raain",
+    ):
+        for limit in (0, 1, 15, 20, 21):
+            cases.append(
+                {
+                    "name": f"{query!r} limit {limit}",
+                    "request": {"query_text": query, "result_limit": limit},
+                }
             )
-        db.execute("SELECT catalog.build_search_documents(-1)")
-        db.execute("SET LOCAL ROLE anon")
-        candidate = db.execute(
-            """SELECT public.search_catalog_v2('"Beacon 1"')"""
+    return cases
+
+
+def search(db: psycopg.Connection, request: dict) -> dict:
+    query = Jsonb(request["query_text"])
+    if "result_limit" in request:
+        result = db.execute(
+            "SELECT public.search_catalog_v2(%s, %s)",
+            (query, Jsonb(request["result_limit"])),
         ).fetchone()
-        assert candidate and not any(
-            hit["mbid"].startswith("da110000-") for hit in candidate[0]["results"]
-        ), "v2 exposed an unpublished candidate"
+    else:
+        result = db.execute("SELECT public.search_catalog_v2(%s)", (query,)).fetchone()
+    assert result
+    return result[0]
+
+
+def check_ranked_cases(db: psycopg.Connection) -> None:
+    with db.transaction(force_rollback=True):
+        cases = load_ranked_fixture(db)
+        db.execute("SET LOCAL ROLE anon")
+        candidate = search(db, {"query_text": "Rai"})
+        assert not any(
+            hit["mbid"].startswith("ef110000-") for hit in candidate["results"]
+        )
         db.execute("RESET ROLE")
+
+        prefix_counts = """
+            SELECT prefix, count(*) FROM catalog.short_prefix_winners
+            WHERE generation_id = -1 GROUP BY prefix
+        """
+        prefixes = dict(db.execute(prefix_counts))
+        assert prefixes == {
+            "%_": 1,
+            "%_!": 1,
+            "ra": 20,
+            "rai": 20,
+            "li": 15,
+            "lim": 15,
+            "𠮷a": 1,
+            "𠮷ae": 1,
+        }, prefixes
+        db.execute("SELECT catalog.build_search_documents(-1)")
+        assert dict(db.execute(prefix_counts)) == prefixes
+        with db.transaction(force_rollback=True):
+            db.execute(
+                "UPDATE catalog.entities SET aliases = '{}' WHERE generation_id = -1 AND display_name = '%_!'"
+            )
+            db.execute("SELECT catalog.build_search_documents(-1)")
+            assert "%_!" not in dict(db.execute(prefix_counts))
+
         db.execute("UPDATE catalog.active_generation SET generation_id = -1")
         db.execute("SET LOCAL ROLE anon")
-        for case in fixture["cases"]:
-            request = case["request"]
-            params = [Jsonb(request["query_text"])]
-            if "result_limit" in request:
-                params.append(Jsonb(request["result_limit"]))
-            placeholders = ", ".join(["%s"] * len(params))
-            actual = db.execute(
-                f"SELECT public.search_catalog_v2({placeholders})", params
-            ).fetchone()
-            assert actual and actual[0] == case["response"], case["name"]
+        stored = {case["name"]: search(db, case["request"]) for case in cases}
+        for case in cases:
+            if "response" in case:
+                assert stored[case["name"]] == case["response"], case["name"]
+        rai = stored["'rai' limit 20"]["results"]
+        assert len(rai) == 20
+        assert [hit["type"] for hit in rai[:3]] == ["artist", "album", "song"]
+        assert rai[0]["display_name"] == "Umbrella"
+        assert rai[1]["mbid"] == rai[2]["mbid"] and rai[2]["artwork_release_mbid"]
+        assert (
+            stored["'Limit case' limit 15"]["results"][-1]["display_name"]
+            == "Limit case prefix"
+        )
+        combined = search(db, {"query_text": "Li\u0301m", "result_limit": 20})[
+            "results"
+        ]
+        assert any(hit["display_name"] == "Another lim" for hit in combined)
+
+        db.execute("RESET ROLE")
+        for prefix_filter in ("AND prefix = 'rai'", ""):
+            db.execute(
+                "DELETE FROM catalog.short_prefix_winners WHERE generation_id = -1 "
+                + prefix_filter
+            )
+            db.execute("SET LOCAL ROLE anon")
+            for case in cases:
+                assert search(db, case["request"]) == stored[case["name"]], case["name"]
+            db.execute("RESET ROLE")

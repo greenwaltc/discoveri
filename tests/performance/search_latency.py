@@ -16,6 +16,8 @@ from urllib.parse import urlsplit
 QUERIES = (
     "Kid A",
     "ra",
+    "rai",
+    "Rain Song",
     "Björk",
     "Violator (Deluxe)",
     "Right Place",

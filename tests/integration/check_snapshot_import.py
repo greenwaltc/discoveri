@@ -58,16 +58,25 @@ def check_container_import(
         assert [song["mbid"] for song in released] == [
             "10000000-0000-4000-8000-00000000000c"
         ]
-        assert released[0]["artwork_release_mbid"] == "10000000-0000-4000-8000-00000000001e"
+        assert (
+            released[0]["artwork_release_mbid"]
+            == "10000000-0000-4000-8000-00000000001e"
+        )
         assert released[0]["artist_credit"] == "Écho 夜 feat. Guest & Visitor"
         assert hits("Echo Chamber", "albums")[0]["subtype"] == "EP"
         assert hits("月灯", "artists")[0]["display_name"] == "Écho 夜"
+        assert [hit["display_name"] for hit in hits("lif", "artists")] == ["Écho 夜"]
 
         rejected = import_in_container(image, work.name, db_url, reduced)
         assert (
             rejected.returncode != 0
             and "Count for songs fell by more than 20 percent" in rejected.stderr
         ), rejected.stderr
+        assert not db.execute("""
+            SELECT 1 FROM catalog.short_prefix_winners AS p
+            JOIN ingestion.runs AS r ON r.id = p.generation_id
+            WHERE r.status = 'failed'
+        """).fetchone()
         assert db.execute(
             "SELECT generation_id FROM catalog.active_generation"
         ).fetchone() == (published["generation"],)
@@ -116,13 +125,18 @@ def exercise(work: Path, status: dict) -> None:
             {"apikey": status["PUBLISHABLE_KEY"], "Content-Type": "application/json"},
         )
         with http.open(req, timeout=10) as response:
-            return [hit for hit in json.load(response)["results"] if hit["type"] + "s" == group]
+            return [
+                hit
+                for hit in json.load(response)["results"]
+                if hit["type"] + "s" == group
+            ]
 
     with psycopg.connect(status["DB_URL"], autocommit=True) as db:
         check_ranked_cases(db)
         check_container_import(work, db, status["DB_URL"], a, b, hits)
         first = run(a)["generation"]
         assert hits("月灯", "artists")[0]["display_name"] == "Écho 夜"
+        assert [hit["display_name"] for hit in hits("lif", "artists")] == ["Écho 夜"]
         night = hits("Night Signals", "songs")
         assert (
             len(night) == 1
@@ -156,6 +170,9 @@ def exercise(work: Path, status: dict) -> None:
                     assert hits("Copper Bell", "songs") and not hits(
                         "Tidal Pool", "songs"
                     )
+                    assert [hit["display_name"] for hit in hits("lif", "artists")] == [
+                        "Écho 夜"
+                    ]
                     run(b, error="Another snapshot import")
                 finally:
                     p.kill()
@@ -176,7 +193,14 @@ def exercise(work: Path, status: dict) -> None:
         run(broken, error="Missing listed or credited artists")
         assert hits("Copper Bell", "songs")
 
-        second = run(b)["generation"]
+        with psycopg.connect(status["DB_URL"]) as reader:
+            reader.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            reader.execute("SET LOCAL ROLE anon")
+            query = """SELECT public.search_catalog_v2('"lif"')"""
+            original = reader.execute(query).fetchone()
+            second = run(b)["generation"]
+            assert original and reader.execute(query).fetchone() == original
+        assert [hit["display_name"] for hit in hits("lif", "artists")] == ["Lunar Echo"]
         assert hits("月灯", "artists")[0]["display_name"] == "Lunar Echo"
         assert hits("Tidal Pool", "songs") and not hits("Copper Bell", "songs")
         assert not hits("Orchid", "artists")
@@ -185,6 +209,7 @@ def exercise(work: Path, status: dict) -> None:
         full = run(b, "full")["generation"]
         assert hits("Orchid Solo", "songs") and hits("Visitor Solo", "songs")
         db.execute("SELECT ingestion.rollback(%s, %s)", (full, first))
+        assert [hit["display_name"] for hit in hits("lif", "artists")] == ["Écho 夜"]
         assert hits("Copper Bell", "songs") and not hits("Tidal Pool", "songs")
         assert run(b, "full")["status"] == "already_published"
         assert hits("Copper Bell", "songs")
@@ -192,8 +217,16 @@ def exercise(work: Path, status: dict) -> None:
             "UPDATE catalog.generations SET displaced_at = now() - interval '49 hours' WHERE id = %s",
             (full,),
         )
+        prefix_generations = """
+            SELECT DISTINCT generation_id FROM catalog.short_prefix_winners WHERE prefix = 'lif'
+        """
+        before_expiry = {row[0] for row in db.execute(prefix_generations)}
+        assert {first, second, full} <= before_expiry
         expired = {r[0] for r in db.execute("SELECT ingestion.expire()")}
         assert full in expired and first not in expired and second not in expired
+        assert {
+            row[0] for row in db.execute(prefix_generations)
+        } == before_expiry - expired
         assert hits("Copper Bell", "songs")
         assert (
             db.execute(

@@ -13,11 +13,13 @@ Build documents for a specified [catalog generation](catalog.md) before it becom
 | Input or match | Retrieval and ranking behavior |
 |---|---|
 | Exact normalized title, name or alias | Use an indexed lookup and give exact entity matches first priority across all types. |
-| Short input, such as `ra` | Use indexed exact and prefix matching. |
+| Short input, such as `ra` | Read stored winners for selected two- and three-scalar prefixes. Use live exact and prefix matching on a miss. |
 | Longer input, such as an artist plus part of a title | Combine prefix candidates with indexed PostgreSQL full-text search across prepared fields. |
 | Misspelled token of at least four characters | Include indexed `pg_trgm` similarity candidates. Exact matches outrank partial and fuzzy matches. |
 
 Choose the best tier per entity, order by tier, MBID and type, then apply one global limit. The contract defines entity-prefix, credit, full-text and fuzzy precedence. Resolve the active generation once per request. Configure an exposed, read-only RPC with explicit execution grants for anonymous and signed-in callers. The v2 invoker RPC delegates retrieval to a fixed query owned by a read-only role. Each lookup is restricted to the active generation. Keep staging, candidate generations, worker procedures and private user data inaccessible to client roles, including through direct Data API requests.
+
+Run tiers separately so weaker tiers can be skipped once the limit fills. Deduplicate identities within each tier and exclude previously selected identities before limiting. Store the top 20 for each short prefix with more than 20 matching normalized key rows. Only use stored results when both the trimmed and normalized text have two or three scalars. [Candidate decision](../project_context/decisions/0017-search-candidate-work.md)
 
 **Ready when** the contract examples pass as a public caller, the short-input path avoids fuzzy scans, and representative queries meet the [acceptance targets](acceptance.md). Review actual query plans and tune field weights, index types and thresholds against the same benchmark corpus.
 
