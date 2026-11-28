@@ -24,7 +24,7 @@ If `task` is already on your `PATH`, run `task <name>` directly. If Task is inst
 
 ## Planned local workflows
 
-The local Supabase tasks already cover startup, migrations, status, shutdown, and checks. Use `task supabase:reset` when you want to discard local data and reload the seed. [Local Supabase setup](../supabase/README.md)
+Use `task supabase:clear` to erase local data and replay migrations for an empty catalog. Use `task supabase:reset` to erase local data and reload the seed. [Local Supabase setup](../supabase/README.md)
 
 | Planned command | What it should do |
 |---|---|

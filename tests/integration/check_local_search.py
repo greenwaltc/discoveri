@@ -14,11 +14,14 @@ def require(condition: bool, message: str) -> None:
 
 
 def main() -> None:
-    status = json.loads(subprocess.check_output(["supabase", "status", "--output", "json"]))
+    status = json.loads(
+        subprocess.check_output(["supabase", "status", "--output", "json"])
+    )
     base_url = status["API_URL"].rstrip("/")
     parsed = urlsplit(base_url)
     require(
-        parsed.scheme in ("http", "https") and parsed.hostname in ("localhost", "127.0.0.1", "::1"),
+        parsed.scheme in ("http", "https")
+        and parsed.hostname in ("localhost", "127.0.0.1", "::1"),
         "Expected a loopback Supabase API URL.",
     )
     key = status["PUBLISHABLE_KEY"]
@@ -42,43 +45,62 @@ def main() -> None:
 
     rpc = "rpc/search_catalog_v1"
     expected = {
-        "Kid A": ("albums", "e75c0549-ad55-39e3-8025-c72c5d4a3c5d"),
-        "Everything in Its Right Place": ("songs", "60bd9d53-01ff-4562-8058-eb44b3940317"),
-        "Violator (Deluxe)": ("albums", "71f1482e-e63f-3b2c-811b-939f62708f2a"),
-        "Black Sands": ("albums", "f382cd44-9195-46ce-9362-dadbe16cefe9"),
+        "Kid A": ("album", "e75c0549-ad55-39e3-8025-c72c5d4a3c5d"),
+        "Everything in Its Right Place": (
+            "song",
+            "60bd9d53-01ff-4562-8058-eb44b3940317",
+        ),
+        "Violator (Deluxe)": ("album", "71f1482e-e63f-3b2c-811b-939f62708f2a"),
+        "Black Sands": ("album", "f382cd44-9195-46ce-9362-dadbe16cefe9"),
     }
-    for query, (group, mbid) in expected.items():
-        code, result = send(rpc, {"query_text": query, "per_type_limit": 1})
+    for query, (kind, mbid) in expected.items():
+        code, result = send(rpc, {"query_text": query})
         require(code == 200, f"Search failed for {query!r} with HTTP {code}.")
-        require(set(result) == {"songs", "albums", "artists"}, "Expected exactly three result groups.")
         require(
-            all(isinstance(hits, list) and len(hits) <= 1 for hits in result.values()),
-            "Invalid group limit.",
-        )
-        require(
-            result[group] and result[group][0]["mbid"] == mbid,
-            f"Unexpected top result for {query!r}.",
+            any(
+                hit["type"] == kind and hit["mbid"] == mbid for hit in result["results"]
+            ),
+            f"Missing {kind} match for {query!r}.",
         )
 
     code, result = send(rpc, {"query_text": "𠮷"})
-    require(code == 200 and result == {"songs": [], "albums": [], "artists": []}, "Short-query payload differed.")
+    require(code == 200 and result == {"results": []}, "Short-query payload differed.")
     code, error = send(rpc, {"query_text": "𠮷" * 129})
-    require(code == 400 and error.get("code") == "22023", "Expected the length validation error.")
+    require(
+        code == 400 and error.get("code") == "22023",
+        "Expected the length validation error.",
+    )
     code, error = send(rpc, {"query_text": 42})
-    require(code == 400 and error.get("code") == "22023", "Expected the query type validation error.")
-    ranked = "rpc/search_catalog_v2"
-    code, result = send(ranked, {"query_text": "Pink Floyd"})
+    require(
+        code == 400 and error.get("code") == "22023",
+        "Expected the query type validation error.",
+    )
+    code, result = send(rpc, {"query_text": "Pink Floyd"})
     require(code == 200 and len(result["results"]) == 15, "Expected 15 ranked hits.")
     first, *related = result["results"]
-    require(first["type"] == "artist" and first["display_name"] == "Pink Floyd", "Expected the exact artist first.")
-    require(any(hit["type"] == "song" for hit in related), "Expected recordings by this artist.")
-    code, error = send(ranked, {"query_text": "Kid A", "result_limit": None})
-    require(code == 400 and error.get("code") == "22023", "Expected strict v2 limit validation.")
+    require(
+        first["type"] == "artist" and first["display_name"] == "Pink Floyd",
+        "Expected the exact artist first.",
+    )
+    require(
+        any(hit["type"] == "song" for hit in related),
+        "Expected recordings by this artist.",
+    )
+    code, error = send(rpc, {"query_text": "Kid A", "result_limit": None})
+    require(
+        code == 400 and error.get("code") == "22023",
+        "Expected strict limit validation.",
+    )
     code, _ = send("entities?select=mbid", profile="catalog")
-    require(code == 406, f"Expected the private catalog schema to be unexposed, got HTTP {code}.")
+    require(
+        code == 406,
+        f"Expected the private catalog schema to be unexposed, got HTTP {code}.",
+    )
 
-    print("Anonymous v1 groups and v2 global ranking verified against the seed.")
-    print("The HTTP endpoint enforces query length and keeps the catalog schema private.")
+    print("Anonymous ranked search verified against the seed.")
+    print(
+        "The HTTP endpoint enforces query length and keeps the catalog schema private."
+    )
 
 
 if __name__ == "__main__":

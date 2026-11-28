@@ -120,7 +120,7 @@ def exercise(work: Path, status: dict) -> None:
 
     def hits(query: str, group: str) -> list[dict]:
         req = Request(
-            status["API_URL"] + "/rest/v1/rpc/search_catalog_v2",
+            status["API_URL"] + "/rest/v1/rpc/search_catalog_v1",
             json.dumps({"query_text": query}).encode(),
             {"apikey": status["PUBLISHABLE_KEY"], "Content-Type": "application/json"},
         )
@@ -196,7 +196,7 @@ def exercise(work: Path, status: dict) -> None:
         with psycopg.connect(status["DB_URL"]) as reader:
             reader.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
             reader.execute("SET LOCAL ROLE anon")
-            query = """SELECT public.search_catalog_v2('"lif"')"""
+            query = """SELECT public.search_catalog_v1('"lif"')"""
             original = reader.execute(query).fetchone()
             second = run(b)["generation"]
             assert original and reader.execute(query).fetchone() == original

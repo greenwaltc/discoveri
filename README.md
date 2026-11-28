@@ -8,7 +8,7 @@ Set up the pinned project CLIs on your host, then run `task --list` from the rep
 
 Use the Flutter tasks to run the search screen on a selected Android AVD or iOS simulator. The development run tasks use the seeded local Supabase RPC by default. [Mobile device workflow](apps/client/README.md#choose-a-mobile-device)
 
-With Docker running, start the seeded local database with `task supabase:start`. [Local Supabase setup](supabase/README.md)
+With Docker running, start the seeded local database with `task supabase:start`. The initial migration creates the catalog and the ranked search RPC on the first start. [Local Supabase setup](supabase/README.md)
 
 | Directory | What belongs there |
 |---|---|

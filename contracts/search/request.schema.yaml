@@ -10,9 +10,9 @@ properties:
     not:
       pattern: "\\u0000"
     description: Literal search text. The RPC checks the length after trimming.
-  per_type_limit:
+  result_limit:
     type: integer
     minimum: -2147483648
     maximum: 2147483647
-    default: 5
+    default: 15
     description: PostgreSQL integer. The RPC clamps supplied values to 1 through 20.

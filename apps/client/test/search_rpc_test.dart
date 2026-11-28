@@ -46,11 +46,11 @@ void main() {
     );
   }
 
-  test('calls the v2 RPC and decodes ordered MusicBrainz hits', () async {
+  test('calls the ranked RPC and decodes ordered MusicBrainz hits', () async {
     final search = repository(
       MockClient((request) async {
         expect(request.method, 'POST');
-        expect(request.url.path, '/rest/v1/rpc/search_catalog_v2');
+        expect(request.url.path, '/rest/v1/rpc/search_catalog_v1');
         expect(request.headers['apikey'], 'sb_publishable_test');
         expect(request.headers['authorization'], isNull);
         expect(jsonDecode(request.body), {
@@ -90,7 +90,7 @@ void main() {
 
   test('a missing results array is a contract failure', () async {
     final search = repository(
-      MockClient((_) async => http.Response('{"songs":[]}', 200)),
+      MockClient((_) async => http.Response('{}', 200)),
     );
     await expectLater(search.search('Night'), throwsFormatException);
   });

@@ -1,4 +1,4 @@
-"""Verify ordered v2 responses and short-prefix reuse on a disposable database."""
+"""Verify ordered search responses and short-prefix reuse on a disposable database."""
 
 from pathlib import Path
 
@@ -6,7 +6,7 @@ import psycopg
 import yaml
 from psycopg.types.json import Jsonb
 
-FIXTURE = Path(__file__).resolve().parents[2] / "contracts/search/v2/examples.yaml"
+FIXTURE = Path(__file__).resolve().parents[2] / "contracts/search/examples/ranked.yaml"
 
 
 def load_ranked_fixture(db: psycopg.Connection) -> list[dict]:
@@ -90,11 +90,11 @@ def search(db: psycopg.Connection, request: dict) -> dict:
     query = Jsonb(request["query_text"])
     if "result_limit" in request:
         result = db.execute(
-            "SELECT public.search_catalog_v2(%s, %s)",
+            "SELECT public.search_catalog_v1(%s, %s)",
             (query, Jsonb(request["result_limit"])),
         ).fetchone()
     else:
-        result = db.execute("SELECT public.search_catalog_v2(%s)", (query,)).fetchone()
+        result = db.execute("SELECT public.search_catalog_v1(%s)", (query,)).fetchone()
     assert result
     return result[0]
 

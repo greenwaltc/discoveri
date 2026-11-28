@@ -8,7 +8,7 @@ Design from the phone viewport up. Put the labeled search field in the initial v
 
 1. Trim input. Below two characters, clear the results. On **every** edit, invalidate the previous request, including when the field is cleared.
 2. After 200 ms without an edit, ask `SearchRepository` for results. Only the latest edit can update the screen. Ignore late errors as well as late successes.
-3. Show loading, results, empty and retryable error states. Show up to 15 results in one scrollable list, preserving the global order received from v2. Put Song, Album, EP, or Artist in each row’s subtitle, alongside the artist credit or artist subtype when available.
+3. Show loading, results, empty and retryable error states. Show up to 15 results in one scrollable list, preserving the global order received from the search RPC. Put Song, Album, EP, or Artist in each row’s subtitle, alongside the artist credit or artist subtype when available.
 4. On selection, build an HTTPS MusicBrainz link from the result type and validated MBID (MusicBrainz identifier). Use the paths `/recording/{mbid}`, `/release-group/{mbid}` and `/artist/{mbid}`. Both albums and EPs use the release-group path.
 
 ## Development boundary

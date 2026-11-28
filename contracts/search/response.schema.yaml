@@ -1,26 +1,16 @@
 "$schema": https://json-schema.org/draft/2020-12/schema
 title: search_catalog_v1 successful response
 type: object
-required:
-- songs
-- albums
-- artists
+required: [results]
 properties:
-  songs:
+  results:
     type: array
     maxItems: 20
     items:
-      "$ref": "#/$defs/song"
-  albums:
-    type: array
-    maxItems: 20
-    items:
-      "$ref": "#/$defs/album"
-  artists:
-    type: array
-    maxItems: 20
-    items:
-      "$ref": "#/$defs/artist"
+      oneOf:
+      - "$ref": "#/$defs/song"
+      - "$ref": "#/$defs/album"
+      - "$ref": "#/$defs/artist"
 "$defs":
   nonblankString:
     type: string
@@ -28,6 +18,7 @@ properties:
   hit:
     type: object
     required:
+    - type
     - mbid
     - display_name
     - subtype
@@ -46,6 +37,8 @@ properties:
   song:
     "$ref": "#/$defs/hit"
     properties:
+      type:
+        const: song
       artwork_release_mbid:
         type: string
         format: uuid
@@ -56,6 +49,8 @@ properties:
   album:
     "$ref": "#/$defs/hit"
     properties:
+      type:
+        const: album
       subtype:
         enum:
         - Album
@@ -65,5 +60,7 @@ properties:
   artist:
     "$ref": "#/$defs/hit"
     properties:
+      type:
+        const: artist
       artist_credit:
         type: 'null'

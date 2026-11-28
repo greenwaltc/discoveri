@@ -36,6 +36,11 @@ tasks:
     cmds:
       - mise exec -- supabase db reset
 
+  supabase:clear:
+    desc: Erase the local database and replay migrations without loading the seed
+    cmds:
+      - mise exec -- supabase db reset --no-seed
+
   supabase:stop:
     desc: Stop local Supabase and keep its data volumes
     cmds:
@@ -52,7 +57,7 @@ tasks:
       - mise exec -- python tests/integration/check_local_search.py
 
   search:benchmark:
-    desc: Measure search RPC p95 with 20 clients (pass --version and --condition after --)
+    desc: Measure search RPC p95 with 20 clients (pass --condition after --)
     cmds:
       - mise exec -- python tests/performance/search_latency.py {{.CLI_ARGS}}
 

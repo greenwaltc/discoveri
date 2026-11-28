@@ -12,7 +12,7 @@ class SupabaseSearchRepository implements SearchRepository {
     this.timeout = const Duration(seconds: 10),
     required Uri baseUrl,
     required this._publishableKey,
-  }) : _endpoint = baseUrl.resolve('/rest/v1/rpc/search_catalog_v2');
+  }) : _endpoint = baseUrl.resolve('/rest/v1/rpc/search_catalog_v1');
 
   final Duration timeout;
   final http.Client _client;

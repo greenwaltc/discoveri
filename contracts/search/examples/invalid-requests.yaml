@@ -12,12 +12,12 @@
 - name: null_limit
   request:
     query_text: Night Signals
-    per_type_limit:
+    result_limit:
 - name: fractional_limit
   request:
     query_text: Night Signals
-    per_type_limit: 2.5
+    result_limit: 2.5
 - name: limit_outside_int32
   request:
     query_text: Night Signals
-    per_type_limit: 2147483648
+    result_limit: 2147483648

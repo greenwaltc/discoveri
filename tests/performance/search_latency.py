@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from time import perf_counter
 from urllib.parse import urlsplit
 
-# Keep the same workload, including hard cases, for both RPC versions.
+# Keep the same workload, including hard cases, for comparable runs.
 QUERIES = (
     "Kid A",
     "ra",
@@ -32,7 +32,6 @@ def percentile95(values: list[float]) -> float | None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", choices=("v1", "v2"), required=True)
     parser.add_argument("--condition", choices=("steady", "import"), required=True)
     parser.add_argument("--rounds", type=int, default=10, help="Query cycles per user")
     args = parser.parse_args()
@@ -57,7 +56,7 @@ def main() -> int:
         connection = http.client.HTTPConnection
     else:
         parser.error("Use a loopback HTTP or HTTPS Supabase URL.")
-    path = f"{endpoint.path.rstrip('/')}/rest/v1/rpc/search_catalog_{args.version}"
+    path = f"{endpoint.path.rstrip('/')}/rest/v1/rpc/search_catalog_v1"
 
     def replay(user: int) -> tuple[list[tuple[str, float]], Counter[str]]:
         samples = []
@@ -104,7 +103,6 @@ def main() -> int:
     print(
         json.dumps(
             {
-                "version": args.version,
                 "condition": args.condition,
                 "started": started.isoformat(),
                 "users": 20,
@@ -118,7 +116,7 @@ def main() -> int:
             indent=2,
         )
     )
-    return int(bool(failures) or p95 is None or (args.version == "v2" and p95 > 300))
+    return int(bool(failures) or p95 is None or p95 > 300)
 
 
 if __name__ == "__main__":
