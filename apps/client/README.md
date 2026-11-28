@@ -29,6 +29,10 @@ For a hosted web build, serve a public `config.json` beside `index.html` with th
 
 ## Choose a mobile device
 
+For setup, pairing and a first search on a phone, follow the [physical Android guide](guides/android-device.md) or the [physical iPhone guide](guides/ios-device.md).
+
+### Run an emulator or simulator
+
 Install an AVD with Android Studio or an iOS simulator runtime and device with Xcode. Android tools are resolved from `ANDROID_HOME`, `ANDROID_SDK_ROOT`, PATH, or the default macOS Android SDK directory. iOS uses the selected Xcode on macOS.
 
 If the simulator boots but Xcode rejects it as a build destination, install the platform component named by Xcode in **Settings → Components**, then rerun `client:doctor`.
@@ -45,38 +49,17 @@ task client:run:mobile PLATFORM=ios DEVICE=YOUR_SIMULATOR_UDID
 
 Copy the exact AVD name, simulator UDID, or physical device ID from the list. `client:run:mobile` boots virtual devices as needed and attaches Flutter for hot reload. Press `q` in the Flutter terminal to quit the session.
 
-### Run on a physical phone
+### Use a hosted Supabase project on a phone
 
-Pair your iPhone in Xcode, enable Developer Mode and select a signing team for Runner. Enable USB or wireless debugging and authorize the Mac on Android. After pairing, use the device list to confirm that Flutter can reach the unlocked phone over USB or Wi-Fi. For wireless iOS hot reload, grant Discoveri Local Network access when prompted. [Flutter iOS setup](https://docs.flutter.dev/platform-integration/ios/setup#set-up-an-ios-device) · [Flutter Android setup](https://docs.flutter.dev/platform-integration/android/setup#set-up-an-android-device) · [Flutter iOS debugging](https://docs.flutter.dev/platform-integration/ios/ios-debugging)
-
-#### Use local Supabase on an iPhone
-
-Install Caddy with `brew install caddy` if needed. Connect the Mac and iPhone to the same Wi-Fi network, then run these from the repo root. Use the physical device ID from `task client:mobile:list PLATFORM=ios`.
+Pass both public settings as Task arguments or export them in your shell. Use the project's HTTPS base URL without `/rest/v1`. Supplying these settings skips local Supabase discovery and the device tunnel or proxy.
 
 ```sh
-task supabase:start
-task client:run:mobile PLATFORM=ios DEVICE=YOUR_IPHONE_DEVICE_ID
-```
-
-Leave both Supabase overrides unset. The run task discovers the local publishable key and the Mac’s Wi-Fi address, verifies the catalog RPC through Caddy, and launches Flutter with the HTTPS base URL. The proxy binds port 8443 on the Wi-Fi address and stops when the Flutter session ends. After the first start, reuse the running Supabase stack and run just the mobile command.
-
-To check certificate trust, open the URL printed by the task in Safari on the iPhone while the task is running. If Safari shows a certificate warning, AirDrop `.local/Discoveri-Caddy.mobileconfig` from the Mac to the phone. Install it under **Settings → General → VPN & Device Management**, then enable full trust for **Caddy Local Authority** under **Settings → General → About → Certificate Trust Settings**. Safari should load the URL without a certificate warning. Trust usually needs to be configured once per Mac and phone. Deleting Caddy’s certificate storage generates a new root. [Apple certificate trust](https://support.apple.com/en-us/102390)
-
-With Apple Configurator, you can add the same profile over USB using **Actions → Add → Profiles**. Apple Configurator configures SSL trust, and an unsupervised iPhone may still ask you to approve the install. The Task workflow prepares the profile for either installation method. [Apple Configurator profiles](https://support.apple.com/guide/apple-configurator-mac/add-or-remove-configuration-profiles-cadb67fcd4f/mac)
-
-If port 8443 is occupied, stop the process that serves the old manual proxy before launching the task. If Safari cannot connect at all, check the Mac’s firewall and whether the Wi-Fi network allows devices to reach one another. If Safari works, grant Discoveri Local Network access when prompted and search for `Kid A` against the local seed.
-
-#### Use an existing HTTPS endpoint
-
-Pass both public settings as Task arguments or export them in your shell. Use the Supabase project’s base URL, without `/rest/v1`. Use this workflow for a physical Android phone or an iPhone pointed at a hosted project.
-
-```sh
-task client:run:mobile PLATFORM=ios DEVICE=YOUR_IPHONE_DEVICE_ID \
-  SUPABASE_URL='https://your-supabase-endpoint' \
+task client:run:mobile PLATFORM=android DEVICE='YOUR_ANDROID_ID' \
+  SUPABASE_URL='https://your-project.supabase.co' \
   SUPABASE_PUBLISHABLE_KEY='sb_publishable_REPLACE_ME'
 ```
 
-Set `PLATFORM=android` and use the listed serial for a physical Android phone.
+For iPhone, set `PLATFORM=ios` and use its listed device ID.
 
 ### Manage the app and virtual devices
 

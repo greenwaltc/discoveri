@@ -2,10 +2,16 @@ import json
 import unittest
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from client_config import search_defines
-from mobile_devices import main, manage_iphone, mobile_search_defines, physical_devices
+from mobile_devices import (
+    android_supabase,
+    main,
+    manage_iphone,
+    mobile_search_defines,
+    physical_devices,
+)
 
 SDK = Path("/flutter/bin")
 
@@ -58,7 +64,9 @@ class MobileDeviceTests(unittest.TestCase):
                 self.assertEqual(main(), 0)
                 self.assertEqual(phones.called, physical)
                 self.assertEqual(simulator.called, not physical)
-                settings.assert_called_once_with("ios", physical=physical)
+                settings.assert_called_once_with(
+                    "ios", physical_device=device if physical else None
+                )
                 launch.assert_called_once_with(
                     SDK, "flutter", ["run", "-d", device, *discovery, *defines]
                 )
@@ -84,7 +92,7 @@ class MobileDeviceTests(unittest.TestCase):
                 return_value=("http://127.0.0.1:54321", key),
             ),
             patch("mobile_devices.iphone_supabase", side_effect=proxy),
-            mobile_search_defines("ios", physical=True) as defines,
+            mobile_search_defines("ios", physical_device="phone") as defines,
         ):
             self.assertTrue(running)
             self.assertEqual(
@@ -105,7 +113,7 @@ class MobileDeviceTests(unittest.TestCase):
             patch.dict("os.environ", overrides, clear=True),
             patch("mobile_devices.iphone_supabase") as proxy,
         ):
-            with mobile_search_defines("ios", physical=True) as defines:
+            with mobile_search_defines("ios", physical_device="phone") as defines:
                 self.assertIn("--dart-define=SUPABASE_URL=https://example.test", defines)
             proxy.assert_not_called()
         with self.assertRaisesRegex(ValueError, "without /rest/v1"):
@@ -117,6 +125,78 @@ class MobileDeviceTests(unittest.TestCase):
                     overrides["SUPABASE_PUBLISHABLE_KEY"],
                 ),
             )
+
+    def test_android_run_uses_the_selected_adb_transport_and_cleans_up(self):
+        device = "192.168.1.42:37551"
+        adb = ("adb", "-s", device, "reverse")
+        key = "sb_publishable_fixture"
+        with (
+            patch("sys.argv", ["mobile_devices.py", "run"]),
+            patch.dict("os.environ", {"PLATFORM": "android", "DEVICE": device}, clear=True),
+            patch("mobile_devices.android_avds", return_value=[]),
+            patch("mobile_devices.flutter_bin", return_value=SDK),
+            patch("mobile_devices.physical_devices", return_value=[{"id": device}]),
+            patch("mobile_devices.local_settings", return_value=("http://localhost:55421", key)),
+            patch("mobile_devices.android_tool", return_value="adb"),
+            patch("mobile_devices.run", return_value=Mock(stdout="40321\n")) as run,
+            patch("mobile_devices.run_sdk_command") as launch,
+        ):
+
+            def flutter(bin_dir, tool, args):
+                run.assert_called_once_with(*adb, "tcp:0", "tcp:55421")
+                self.assertEqual((bin_dir, tool), (SDK, "flutter"))
+                self.assertEqual(
+                    args,
+                    [
+                        "run",
+                        "-d",
+                        device,
+                        "--device-timeout",
+                        "10",
+                        "--dart-define=SUPABASE_URL=http://127.0.0.1:40321",
+                        f"--dart-define=SUPABASE_PUBLISHABLE_KEY={key}",
+                    ],
+                )
+                return 1
+
+            launch.side_effect = flutter
+            self.assertEqual(main(), 1)
+            self.assertEqual(
+                run.call_args_list,
+                [
+                    call(*adb, "tcp:0", "tcp:55421"),
+                    call(*adb, "--remove", "tcp:40321"),
+                ],
+            )
+
+    def test_android_cleans_up_after_interrupt(self):
+        with (
+            patch("mobile_devices.android_tool", return_value="adb"),
+            patch("mobile_devices.run", return_value=Mock(stdout="40321")) as run,
+            self.assertRaises(KeyboardInterrupt),
+            android_supabase("usb-serial", "http://127.0.0.1:54321"),
+        ):
+            raise KeyboardInterrupt
+        run.assert_called_with("adb", "-s", "usb-serial", "reverse", "--remove", "tcp:40321")
+
+    def test_android_overrides_skip_local_setup_even_when_incomplete(self):
+        with (
+            patch.dict("os.environ", {"SUPABASE_URL": "https://example.test"}, clear=True),
+            patch("mobile_devices.local_settings") as local,
+            patch("mobile_devices.android_supabase") as tunnel,
+        ):
+            with (
+                self.assertRaisesRegex(ValueError, "SUPABASE_PUBLISHABLE_KEY"),
+                mobile_search_defines("android", physical_device="phone"),
+            ):
+                self.fail("Partial settings must fail before launch")
+            with (
+                patch.dict("os.environ", {"SUPABASE_PUBLISHABLE_KEY": "sb_publishable_example"}),
+                mobile_search_defines("android", physical_device="phone") as defines,
+            ):
+                self.assertIn("--dart-define=SUPABASE_URL=https://example.test", defines)
+            local.assert_not_called()
+            tunnel.assert_not_called()
 
     def test_close_terminates_only_the_process_in_the_configured_app_bundle(self):
         with (

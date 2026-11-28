@@ -14,7 +14,12 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
 
-from client_config import flutter_defines, local_settings, search_defines, supplied_settings
+from client_config import (
+    flutter_defines,
+    local_settings,
+    search_defines,
+    supplied_settings,
+)
 from flutter_sdk import flutter_bin, run_sdk_command
 from iphone_supabase import iphone_supabase
 
@@ -274,10 +279,10 @@ def android_supabase(device: str, upstream: str) -> Iterator[str]:
         print(f"Local Supabase via ADB: {url}", flush=True)
         yield url
     finally:
-        cleanup = run(*reverse, "--remove", f"tcp:{port}", check=False)
-        if cleanup.returncode:
-            print(f"ADB could not remove the session forwarding rule: {cleanup.stderr.strip()}",
-                  file=sys.stderr)
+        try:
+            run(*reverse, "--remove", f"tcp:{port}")
+        except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+            print(f"Could not remove the ADB forwarding rule: {error}", file=sys.stderr)
 
 
 @contextmanager

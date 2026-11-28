@@ -6,4 +6,4 @@ A physical iPhone needs a Supabase URL reachable over Wi-Fi. When a physical iOS
 
 Caddy reuses the Mac’s local authority and the launcher exports its public root as an iOS configuration profile. A developer can install it with Apple Configurator or approve it in iOS Settings. TLS verification remains in effect on both the host check and the phone.
 
-[Configuration decision](0014-component-configuration.md) · [Local iPhone workflow](../../apps/client/README.md#use-local-supabase-on-an-iphone)
+[Configuration decision](0014-component-configuration.md) · [Local iPhone workflow](../../apps/client/guides/ios-device.md)

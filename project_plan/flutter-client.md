@@ -17,7 +17,7 @@ The UI calls a Dart interface equivalent to `Future<List<SearchHit>> search(Stri
 
 Visible rows fetch release covers separately from search. Artwork failures leave the entity icon and link usable. [Artwork decision](../project_context/decisions/0015-release-artwork.md)
 
-For a physical iPhone using local Supabase, the development launcher supplies the same public settings through a session-scoped HTTPS proxy. The phone uses its standard certificate trust settings. [Local iPhone workflow](../apps/client/README.md#use-local-supabase-on-an-iphone)
+For physical debug runs, the launcher discovers local Supabase and supplies a reachable URL for the Flutter session. Android uses a device loopback port forwarded over ADB. iPhone uses Caddy over Wi-Fi and the standard iOS certificate trust settings. [Android workflow](../apps/client/guides/android-device.md) · [iPhone workflow](../apps/client/guides/ios-device.md)
 
 **Ready when** a keyboard or touch user can enter a query, distinguish an EP from an album and open the correct entity. Simulate a slow first response followed by a fast second one, clearing the field in flight, an empty response and a failed request. Run the same interaction on a browser and in iOS and Android builds. The initial release ends at the MusicBrainz page.
 

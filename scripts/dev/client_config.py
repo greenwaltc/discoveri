@@ -64,14 +64,10 @@ def search_defines(
             "Omit both settings to use the local Supabase connection."
         )
 
-    if platform == "android" and not physical and endpoint.hostname in LOOPBACK_HOSTS:
-        port = f":{endpoint.port}" if endpoint.port is not None else ""
-        if endpoint.username is None:
-            url = endpoint._replace(netloc=f"10.0.2.2{port}").geturl()
-    return flutter_defines(url, key)
+    return flutter_defines(url, key, android_emulator=platform == "android" and not physical)
 
 
-def flutter_defines(url: str, key: str) -> list[str]:
+def flutter_defines(url: str, key: str, *, android_emulator: bool = False) -> list[str]:
     """Validate the resolved debug endpoint and encode the two public Flutter settings."""
     endpoint = urlsplit(url)
     if endpoint.path.rstrip("/").endswith("/rest/v1"):
@@ -87,6 +83,9 @@ def flutter_defines(url: str, key: str) -> list[str]:
     if not key.startswith("sb_publishable_"):
         raise ValueError("Set SUPABASE_PUBLISHABLE_KEY to the project's publishable key.")
 
+    if android_emulator and endpoint.hostname in LOOPBACK_HOSTS:
+        port = f":{endpoint.port}" if endpoint.port is not None else ""
+        url = endpoint._replace(netloc=f"10.0.2.2{port}").geturl()
     return [
         f"--dart-define=SUPABASE_URL={url}",
         f"--dart-define=SUPABASE_PUBLISHABLE_KEY={key}",

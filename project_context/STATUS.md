@@ -16,7 +16,9 @@ Measure a complete snapshot scan with the development artist allowlist, includin
 
 ## Verification and open choices
 
-- The physical iPhone task now discovers local Supabase and starts a scoped HTTPS proxy over Wi-Fi. A host test through Task retrieved the seeded `Kid A` result using the CA exported in the generated profile and verified that the proxy stopped after exit. Both shell and Task-variable hosted overrides passed. Flutter lists Cameron iPhone. Certificate installation and search on the phone are pending. Launcher checks, Flutter analysis and 14 Flutter tests passed. [Local iPhone setup](../apps/client/README.md#use-local-supabase-on-an-iphone)
+- Physical Android runs discover local Supabase and forward a device port over the selected USB or paired wireless ADB connection. A temporary read-only emulator returned HTTP 200 and seeded `Kid A` results through the real ADB rule, then verified its removal. Nine launcher tests, Flutter analysis and 14 Flutter tests passed. Physical Android handset and Wi-Fi pairing verification are pending. [Android device guide](../apps/client/guides/android-device.md)
+
+- The physical iPhone task now discovers local Supabase and starts a scoped HTTPS proxy over Wi-Fi. A host test through Task retrieved the seeded `Kid A` result using the CA exported in the generated profile and verified that the proxy stopped after exit. Both shell and Task-variable hosted overrides passed. Flutter lists Cameron iPhone. Certificate installation and search on the phone are pending. Launcher checks, Flutter analysis and 14 Flutter tests passed. [Local iPhone setup](../apps/client/guides/ios-device.md)
 
 - Verified local refresh cancellation and byte-range recovery on disposable kind. The replacement Job resumed at byte 1,048,581 and verified the complete archive. MusicBrainz returned HTTP 206 for a 16-byte range probe. The Supabase integration suite passed all 48 database checks. GKE scratch retains partial bytes for transfer retries within a pod. [Stop and resume](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
 

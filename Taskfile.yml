@@ -135,7 +135,7 @@ tasks:
         vars: { ACTION: boot }
 
   client:run:mobile:
-    desc: Run Discoveri with hot reload and automatic local HTTPS for an iPhone
+    desc: Run Discoveri with hot reload and local Supabase (Android ADB or iPhone HTTPS on phones)
     cmds:
       - task: client:mobile:device
         vars: { ACTION: run }
