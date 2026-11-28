@@ -18,6 +18,27 @@ Keep tasks short enough to show what they invoke. Describe public tasks and use 
 
 Use project-scoped cluster names, containers, ports and volumes. Check the context before changing resources. Probe readiness with bounded waits and report the failing service. Configure a reachable endpoint for each caller, including kind pods, host browsers, simulators, emulators and physical devices. Test the endpoint from the caller's network context. Keep local/CI schedules suspended, credentials disposable and persistent volumes and downloaded dumps outside Git.
 
+## Maintain composed workflows
+
+Review composed Taskfile workflows when any component changes its prerequisites, configuration, interfaces, resources, or verification steps. Trace shared child tasks to each affected caller. Update the owning child task when the change applies to all callers, and update the composition when the workflow needs a step added, removed, or reordered. Keep the relevant setup, usage, and recovery guides current in the same change.
+
+| Workflow | When to review it |
+|---|---|
+| `dev:cold-start` | First-run setup changes, such as pinned tools, dependency installation, or initialization. |
+| `dev:warm-start` and `dev:backend` | Required services, migrations, readiness, launch options, or reuse of existing state changes. Put shared backend steps in `dev:backend` so both startup paths inherit them. |
+| `dev:import` and `dev:import:full` | Worker setup, import modes, arguments, or recovery behavior changes. Keep catalog imports explicit. |
+| `dev:check` and other verification workflows | A component's checks, test prerequisites, or failure reporting changes. |
+
+Apply the same review to component-level and future compositions. Verify changed behavior through the affected composed entry points. Use a fresh setup for first-run changes, existing state for warm-start changes, and bounded fixtures for import changes where they exercise the affected path. Use a disposable environment for tests that could disrupt active local services or modify existing data. [Local development workflows](../../project_plan/local-development.md#local-development-workflows)
+
+### Maintain local cleanup
+
+Review `dev:cleanup` and the child tasks it calls, including `dev:shutdown`, whenever a change affects local resources. Check additions, removals, replacements, and changes to names, paths, ownership, dependencies, or lifetimes. This includes optional development workflows, running services and jobs, mounts and volumes, and generated files or scratch data.
+
+Update teardown in the same change. Reuse existing component cleanup when it already covers the resource, remove obsolete steps, and stop dependents before their dependencies. Account for resources that are absent or left behind by a partial start. Preserve durable project data, reusable snapshot downloads, and shared resources. Keep destructive resets in explicit tasks.
+
+When behavior changes, update the affected setup or recovery guide and verify the composed `dev:cleanup` command in a disposable environment. Check that it removes the intended resources, preserves retained state, and can be rerun. [Local development workflows](../../project_plan/local-development.md#local-development-workflows)
+
 ## Dockerfiles
 
 Build two application images, a static Flutter web server and the Python CLI. Separate build and runtime stages where that removes build-time tooling. Pin trusted base images by digest and review updates. Copy lockfiles before source for dependency caching, use a small build context and exclude credentials, snapshots, volumes and build output with `.dockerignore`. Run as a non-root user, use exec-form entry points and give the worker an explicitly writable scratch location. [Docker build practices](https://docs.docker.com/build/building/best-practices/)
