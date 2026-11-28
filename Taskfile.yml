@@ -135,7 +135,7 @@ tasks:
         vars: { ACTION: boot }
 
   client:run:mobile:
-    desc: Run Discoveri with hot reload on a physical device, emulator or simulator
+    desc: Run Discoveri with hot reload and automatic local HTTPS for an iPhone
     cmds:
       - task: client:mobile:device
         vars: { ACTION: run }
@@ -164,6 +164,8 @@ tasks:
       PLATFORM: '{{.PLATFORM | default ""}}'
       DEVICE: '{{.DEVICE | default ""}}'
       APP_ID: '{{.APP_ID | default ""}}'
+      SUPABASE_URL: '{{.SUPABASE_URL | default ""}}'
+      SUPABASE_PUBLISHABLE_KEY: '{{.SUPABASE_PUBLISHABLE_KEY | default ""}}'
     cmds:
       - mise exec -- python scripts/dev/mobile_devices.py {{.ACTION}}
 

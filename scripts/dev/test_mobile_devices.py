@@ -1,10 +1,11 @@
 import json
 import unittest
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 from client_config import search_defines
-from mobile_devices import main, manage_iphone, physical_devices
+from mobile_devices import main, manage_iphone, mobile_search_defines, physical_devices
 
 SDK = Path("/flutter/bin")
 
@@ -48,7 +49,10 @@ class MobileDeviceTests(unittest.TestCase):
                 ),
                 patch("mobile_devices.physical_devices", return_value=[{"id": "phone"}]) as phones,
                 patch("mobile_devices.manage_simulator", return_value="simulator") as simulator,
-                patch("mobile_devices.search_defines", return_value=defines) as settings,
+                patch(
+                    "mobile_devices.mobile_search_defines",
+                    return_value=nullcontext(defines),
+                ) as settings,
                 patch("mobile_devices.run_sdk_command", return_value=0) as launch,
             ):
                 self.assertEqual(main(), 0)
@@ -58,6 +62,61 @@ class MobileDeviceTests(unittest.TestCase):
                 launch.assert_called_once_with(
                     SDK, "flutter", ["run", "-d", device, *discovery, *defines]
                 )
+
+    def test_local_iphone_uses_proxy_for_entire_run(self):
+        key = "sb_publishable_example"
+        running = False
+
+        @contextmanager
+        def proxy(upstream, given_key):
+            nonlocal running
+            self.assertEqual((upstream, given_key), ("http://127.0.0.1:54321", key))
+            running = True
+            try:
+                yield "https://192.168.1.3:8443"
+            finally:
+                running = False
+
+        with (
+            patch.dict("os.environ", {}, clear=True),
+            patch(
+                "mobile_devices.local_settings",
+                return_value=("http://127.0.0.1:54321", key),
+            ),
+            patch("mobile_devices.iphone_supabase", side_effect=proxy),
+            mobile_search_defines("ios", physical=True) as defines,
+        ):
+            self.assertTrue(running)
+            self.assertEqual(
+                defines,
+                [
+                    "--dart-define=SUPABASE_URL=https://192.168.1.3:8443",
+                    f"--dart-define=SUPABASE_PUBLISHABLE_KEY={key}",
+                ],
+            )
+        self.assertFalse(running)
+
+    def test_hosted_iphone_skips_proxy_and_requires_project_base_url(self):
+        overrides = {
+            "SUPABASE_URL": "https://example.test",
+            "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_example",
+        }
+        with (
+            patch.dict("os.environ", overrides, clear=True),
+            patch("mobile_devices.iphone_supabase") as proxy,
+        ):
+            with mobile_search_defines("ios", physical=True) as defines:
+                self.assertIn("--dart-define=SUPABASE_URL=https://example.test", defines)
+            proxy.assert_not_called()
+        with self.assertRaisesRegex(ValueError, "without /rest/v1"):
+            search_defines(
+                "ios",
+                physical=True,
+                settings=(
+                    "https://example.test/rest/v1",
+                    overrides["SUPABASE_PUBLISHABLE_KEY"],
+                ),
+            )
 
     def test_close_terminates_only_the_process_in_the_configured_app_bundle(self):
         with (

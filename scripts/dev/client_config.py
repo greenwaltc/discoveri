@@ -42,10 +42,15 @@ def local_settings() -> tuple[str, str]:
         ) from error
 
 
-def search_defines(platform: str, *, physical: bool = False) -> list[str]:
+def supplied_settings() -> tuple[str, str]:
+    return os.environ.get("SUPABASE_URL", ""), os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
+
+
+def search_defines(
+    platform: str, *, physical: bool = False, settings: tuple[str, str] | None = None
+) -> list[str]:
     """Use explicit settings or discover the local stack for a development run."""
-    url = os.environ.get("SUPABASE_URL", "")
-    key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
+    url, key = supplied_settings() if settings is None else settings
     if not physical and not url and not key:
         url, key = local_settings()
 
@@ -55,8 +60,22 @@ def search_defines(platform: str, *, physical: bool = False) -> list[str]:
     ):
         raise ValueError(
             "For a physical device, set SUPABASE_URL to an HTTPS endpoint reachable "
-            "from the device and set SUPABASE_PUBLISHABLE_KEY."
+            "from the device and set SUPABASE_PUBLISHABLE_KEY. "
+            "Omit both settings to use the local Supabase connection."
         )
+
+    if platform == "android" and not physical and endpoint.hostname in LOOPBACK_HOSTS:
+        port = f":{endpoint.port}" if endpoint.port is not None else ""
+        if endpoint.username is None:
+            url = endpoint._replace(netloc=f"10.0.2.2{port}").geturl()
+    return flutter_defines(url, key)
+
+
+def flutter_defines(url: str, key: str) -> list[str]:
+    """Validate the resolved debug endpoint and encode the two public Flutter settings."""
+    endpoint = urlsplit(url)
+    if endpoint.path.rstrip("/").endswith("/rest/v1"):
+        raise ValueError("Use the Supabase project base URL without /rest/v1.")
     if endpoint.username is not None or not (
         endpoint.hostname
         and (
@@ -67,10 +86,6 @@ def search_defines(platform: str, *, physical: bool = False) -> list[str]:
         raise ValueError("Use an HTTPS Supabase URL or a local development endpoint.")
     if not key.startswith("sb_publishable_"):
         raise ValueError("Set SUPABASE_PUBLISHABLE_KEY to the project's publishable key.")
-
-    if platform == "android" and endpoint.hostname in LOOPBACK_HOSTS:
-        port = f":{endpoint.port}" if endpoint.port is not None else ""
-        url = endpoint._replace(netloc=f"10.0.2.2{port}").geturl()
 
     return [
         f"--dart-define=SUPABASE_URL={url}",

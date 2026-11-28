@@ -16,7 +16,7 @@ Measure a complete snapshot scan with the development artist allowlist, includin
 
 ## Verification and open choices
 
-- The client tasks list physical and virtual targets and use the pinned Flutter SDK for both. The live task listed Cameron iPhone and installed iOS simulators, and the Android task listed the Pixel 7 AVD. Launcher tests covered target routing, endpoint selection and iOS app-process matching. A physical launch with an HTTPS catalog endpoint is pending. [Device workflow](../apps/client/README.md#choose-a-mobile-device)
+- The physical iPhone task now discovers local Supabase and starts a scoped HTTPS proxy over Wi-Fi. A host test through Task retrieved the seeded `Kid A` result using the CA exported in the generated profile and verified that the proxy stopped after exit. Both shell and Task-variable hosted overrides passed. Flutter lists Cameron iPhone. Certificate installation and search on the phone are pending. Launcher checks, Flutter analysis and 14 Flutter tests passed. [Local iPhone setup](../apps/client/README.md#use-local-supabase-on-an-iphone)
 
 - Verified local refresh cancellation and byte-range recovery on disposable kind. The replacement Job resumed at byte 1,048,581 and verified the complete archive. MusicBrainz returned HTTP 206 for a 16-byte range probe. The Supabase integration suite passed all 48 database checks. GKE scratch retains partial bytes for transfer retries within a pod. [Stop and resume](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
 
