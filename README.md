@@ -6,7 +6,7 @@ Use the [project context](project_context/README.md) to see current progress and
 
 Set up the pinned project CLIs on your host, then run `task --list` from the repository root to see the available commands. If Task is available only through mise, run `mise exec -- task --list`. The tasks select their tools through mise without shell activation. [Toolchain setup](project_plan/local-development.md#install-the-project-clis) · [Flutter setup](apps/client/README.md)
 
-Use the Flutter tasks to run the search screen on a selected Android AVD or iOS simulator. The development run tasks use the seeded local Supabase RPC by default. [Mobile device workflow](apps/client/README.md#choose-a-mobile-device)
+Use the Flutter tasks to run the search screen on a physical phone, Android AVD, or iOS simulator. The web and virtual mobile run tasks use the seeded local Supabase RPC by default. [Mobile device workflow](apps/client/README.md#choose-a-mobile-device)
 
 With Docker running, start the seeded local database with `task supabase:start`. The initial migration creates the catalog and the ranked search RPC on the first start. [Local Supabase setup](supabase/README.md)
 

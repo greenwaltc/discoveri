@@ -17,7 +17,7 @@ task client:test
 
 Run these from the repository root. Use `task client:format` to apply formatting or `task client:build:web` to generate `apps/client/build/web/`.
 
-The web and mobile run tasks read the API URL and publishable key from the running local stack. They use the host loopback address on Chrome and iOS Simulator and `10.0.2.2` on Android emulators. Try `Kid A` against the checked-in seed. [Local Supabase setup](../../supabase/README.md)
+The web and virtual mobile run tasks read the API URL and publishable key from the running local stack. They use the host loopback address on Chrome and iOS Simulator and `10.0.2.2` on Android emulators. Try `Kid A` against the checked-in seed. [Local Supabase setup](../../supabase/README.md)
 
 To run against another Supabase project, export both `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in your shell before running Task. Direct Flutter launches can pass those same names with `--dart-define`. Use a publishable key and an HTTPS project URL for nonlocal projects.
 
@@ -43,13 +43,29 @@ task client:run:mobile PLATFORM=android DEVICE=Pixel_7
 task client:run:mobile PLATFORM=ios DEVICE=YOUR_SIMULATOR_UDID
 ```
 
-Copy the exact AVD name or simulator UDID from the list. `client:run:mobile` boots the chosen device if needed and attaches Flutter with hot reload. Press `q` in the Flutter terminal to quit that session. Supply the same `PLATFORM` and `DEVICE` to these tasks.
+Copy the exact AVD name, simulator UDID, or physical device ID from the list. `client:run:mobile` boots virtual devices as needed and attaches Flutter for hot reload. Press `q` in the Flutter terminal to quit the session.
+
+### Run on a physical phone
+
+Pair your iPhone in Xcode, enable Developer Mode and select a signing team for Runner. Enable USB or wireless debugging and authorize the Mac on Android. After pairing, use the device list to confirm that Flutter can reach the unlocked phone over USB or Wi-Fi. For wireless iOS hot reload, grant Discoveri Local Network access when prompted. [Flutter iOS setup](https://docs.flutter.dev/platform-integration/ios/setup#set-up-an-ios-device) · [Flutter Android setup](https://docs.flutter.dev/platform-integration/android/setup#set-up-an-android-device) · [Flutter iOS debugging](https://docs.flutter.dev/platform-integration/ios/ios-debugging)
+
+Set both public Supabase variables for a physical device. Use an HTTPS endpoint reachable from the phone, such as a hosted project with the catalog or a trusted HTTPS reverse proxy in front of local Supabase. Copy the physical device ID from `client:mobile:list`.
+
+```sh
+export SUPABASE_URL='https://your-supabase-endpoint'
+export SUPABASE_PUBLISHABLE_KEY='sb_publishable_REPLACE_ME'
+task client:run:mobile PLATFORM=ios DEVICE=YOUR_IPHONE_DEVICE_ID
+```
+
+Set `PLATFORM=android` and use the listed serial for a physical Android phone.
+
+### Manage the app and virtual devices
 
 | Task | Effect on the selected device |
 |---|---|
-| `client:mobile:boot` | Boot and wait until the device is ready |
-| `client:mobile:close` | Terminate Discoveri while leaving the device running |
-| `client:mobile:clean` | Uninstall Discoveri and delete its app data on the running device |
-| `client:mobile:shutdown` | Stop the device and retain its data |
+| `client:mobile:boot` | Start an emulator or simulator and wait until it is ready |
+| `client:mobile:close` | Terminate Discoveri on a physical or virtual device |
+| `client:mobile:clean` | Uninstall Discoveri and delete its app data on a physical or virtual device |
+| `client:mobile:shutdown` | Stop an emulator or simulator and retain its data |
 
-The close and clean tasks target the debug app ID `com.example.discoveri`. Run clean before shutdown when you want to start with a fresh app install next time. [Taskfile](../../Taskfile.yml)
+Supply the same `PLATFORM` and `DEVICE` to these tasks. Close and clean target `com.example.discoveri` by default. If your Xcode signing setup uses a different bundle ID, pass `APP_ID=your.bundle.id` to either task. [Taskfile](../../Taskfile.yml)

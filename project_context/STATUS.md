@@ -1,6 +1,6 @@
 # Current status
 
-**Last reviewed on November 27, 2026.**
+**Last reviewed on November 28, 2026.**
 
 ## Workspace
 
@@ -15,6 +15,8 @@ Benchmark ranked search in staging at 20 concurrent users in steady operation an
 Measure a complete snapshot scan with the development artist allowlist, including scratch space, import time and search latency during publication. Verify a representative imported catalog through the Flutter client. [Acceptance criteria](../project_plan/acceptance.md)
 
 ## Verification and open choices
+
+- The client tasks list physical and virtual targets and use the pinned Flutter SDK for both. The live task listed Cameron iPhone and installed iOS simulators, and the Android task listed the Pixel 7 AVD. Launcher tests covered target routing, endpoint selection and iOS app-process matching. A physical launch with an HTTPS catalog endpoint is pending. [Device workflow](../apps/client/README.md#choose-a-mobile-device)
 
 - Verified local refresh cancellation and byte-range recovery on disposable kind. The replacement Job resumed at byte 1,048,581 and verified the complete archive. MusicBrainz returned HTTP 206 for a 16-byte range probe. The Supabase integration suite passed all 48 database checks. GKE scratch retains partial bytes for transfer retries within a pod. [Stop and resume](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
 

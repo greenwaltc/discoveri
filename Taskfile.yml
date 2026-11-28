@@ -123,7 +123,7 @@ tasks:
       - mise exec -- python scripts/dev/flutter_sdk.py flutter doctor -v
 
   client:mobile:list:
-    desc: List installed Android AVDs or iOS simulators (PLATFORM=android or ios)
+    desc: List virtual and connected physical targets (PLATFORM=android or ios)
     cmds:
       - task: client:mobile:device
         vars: { ACTION: list }
@@ -135,7 +135,7 @@ tasks:
         vars: { ACTION: boot }
 
   client:run:mobile:
-    desc: Boot the selected device and run Flutter with hot reload and the search RPC
+    desc: Run Discoveri with hot reload on a physical device, emulator or simulator
     cmds:
       - task: client:mobile:device
         vars: { ACTION: run }
@@ -163,6 +163,7 @@ tasks:
     env:
       PLATFORM: '{{.PLATFORM | default ""}}'
       DEVICE: '{{.DEVICE | default ""}}'
+      APP_ID: '{{.APP_ID | default ""}}'
     cmds:
       - mise exec -- python scripts/dev/mobile_devices.py {{.ACTION}}
 
@@ -172,8 +173,9 @@ tasks:
       - mise exec -- python scripts/dev/flutter_sdk.py dart format lib test integration_test
 
   client:check:
-    desc: Check Dart formatting and run Flutter static analysis
+    desc: Check the device launcher, Dart formatting and Flutter static analysis
     cmds:
+      - mise exec -- python -B -m unittest discover -s scripts/dev
       - mise exec -- python scripts/dev/flutter_sdk.py dart format --output=none --set-exit-if-changed lib test integration_test
       - mise exec -- python scripts/dev/flutter_sdk.py flutter analyze
 

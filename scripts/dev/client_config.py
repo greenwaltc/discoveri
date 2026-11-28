@@ -42,29 +42,31 @@ def local_settings() -> tuple[str, str]:
         ) from error
 
 
-def search_defines(platform: str) -> list[str]:
+def search_defines(platform: str, *, physical: bool = False) -> list[str]:
     """Use explicit settings or discover the local stack for a development run."""
     url = os.environ.get("SUPABASE_URL", "")
     key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
-    if not url and not key:
+    if not physical and not url and not key:
         url, key = local_settings()
 
     endpoint = urlsplit(url)
+    if physical and (
+        endpoint.scheme != "https" or endpoint.hostname in LOOPBACK_HOSTS | {"10.0.2.2"} or not key
+    ):
+        raise ValueError(
+            "For a physical device, set SUPABASE_URL to an HTTPS endpoint reachable "
+            "from the device and set SUPABASE_PUBLISHABLE_KEY."
+        )
     if endpoint.username is not None or not (
         endpoint.hostname
         and (
             endpoint.scheme == "https"
-            or (
-                endpoint.scheme == "http"
-                and endpoint.hostname in LOOPBACK_HOSTS | {"10.0.2.2"}
-            )
+            or (endpoint.scheme == "http" and endpoint.hostname in LOOPBACK_HOSTS | {"10.0.2.2"})
         )
     ):
         raise ValueError("Use an HTTPS Supabase URL or a local development endpoint.")
     if not key.startswith("sb_publishable_"):
-        raise ValueError(
-            "Set SUPABASE_PUBLISHABLE_KEY to the project's publishable key."
-        )
+        raise ValueError("Set SUPABASE_PUBLISHABLE_KEY to the project's publishable key.")
 
     if platform == "android" and endpoint.hostname in LOOPBACK_HOSTS:
         port = f":{endpoint.port}" if endpoint.port is not None else ""

@@ -1,4 +1,4 @@
-"""Manage one Android AVD or iOS simulator for the Flutter client."""
+"""Manage one physical or virtual mobile device for the Flutter client."""
 
 import argparse
 import json
@@ -9,17 +9,18 @@ import subprocess
 import sys
 import tempfile
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from urllib.parse import unquote, urlsplit
 
 from client_config import search_defines
 from flutter_sdk import flutter_bin, run_sdk_command
 
-APP_ID = "com.example.discoveri"
 BOOT_TIMEOUT = 180
+DEVICE_TIMEOUT = 10
 
 
 def run(*command: str, timeout: int = 30, check: bool = True) -> subprocess.CompletedProcess[str]:
-    result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+    result = subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=False)
     if check and result.returncode:
         detail = (result.stderr or result.stdout).strip()
         raise RuntimeError(f"{' '.join(command)} failed: {detail}")
@@ -92,21 +93,22 @@ def boot_android(emulator: str, adb: str, avd: str, serial: str | None) -> str:
     )
 
 
-def manage_android(action: str, device: str) -> str | None:
-    emulator = android_tool("emulator", "emulator")
-    avds = run(emulator, "-list-avds").stdout.splitlines()
-    if action == "list":
-        print("\n".join(avds) if avds else "No Android AVDs installed.")
-        return None
-    if device not in avds:
-        raise RuntimeError(
-            f"Unknown Android AVD {device!r}. Copy an exact name from the device list."
-        )
+def android_avds() -> list[str]:
+    try:
+        emulator = android_tool("emulator", "emulator")
+    except RuntimeError:
+        # Physical Android deployments only require the platform tools.
+        return []
+    return run(emulator, "-list-avds").stdout.splitlines()
 
+
+def manage_android(action: str, device: str, app_id: str, *, physical: bool) -> str | None:
+    if physical and action == "run":
+        return device
     adb = android_tool("adb", "platform-tools")
-    serial = android_serial(adb, device)
+    serial = device if physical else android_serial(adb, device)
     if action in ("boot", "run"):
-        return boot_android(emulator, adb, device, serial)
+        return boot_android(android_tool("emulator", "emulator"), adb, device, serial)
     if serial is None:
         if action == "shutdown":
             print(f"{device} is already shut down.")
@@ -115,13 +117,13 @@ def manage_android(action: str, device: str) -> str | None:
 
     target = (adb, "-s", serial)
     if action == "close":
-        run(*target, "shell", "am", "force-stop", APP_ID)
+        run(*target, "shell", "am", "force-stop", app_id)
     elif action == "shutdown":
         run(*target, "emu", "kill")
     elif action == "clean":
-        packages = run(*target, "shell", "pm", "list", "packages", APP_ID)
-        if f"package:{APP_ID}" in packages.stdout.splitlines():
-            run(*target, "uninstall", APP_ID)
+        packages = run(*target, "shell", "pm", "list", "packages", app_id)
+        if f"package:{app_id}" in packages.stdout.splitlines():
+            run(*target, "uninstall", app_id)
         else:
             print(f"Discoveri is already uninstalled on {device}.")
     return None
@@ -137,31 +139,21 @@ def simulator_app() -> Path:
     raise RuntimeError("Install the iOS Simulator in the selected Xcode.")
 
 
-def manage_ios(action: str, device: str) -> str | None:
+def ios_simulators() -> list[tuple[str, dict[str, str]]]:
     if sys.platform != "darwin":
-        raise RuntimeError("iOS simulators require Xcode on macOS.")
-    simctl = ("xcrun", "simctl")
-    runtimes = json.loads(run(*simctl, "list", "devices", "available", "-j").stdout)
-    simulators = [
+        raise RuntimeError("iOS devices require Xcode on macOS.")
+    runtimes = json.loads(run("xcrun", "simctl", "list", "devices", "available", "-j").stdout)
+    return [
         (runtime.removeprefix("com.apple.CoreSimulator.SimRuntime."), simulator)
         for runtime, devices in runtimes["devices"].items()
         if runtime.startswith("com.apple.CoreSimulator.SimRuntime.iOS-")
         for simulator in devices
         if simulator["isAvailable"]
     ]
-    if action == "list":
-        for runtime, simulator in simulators:
-            print(f"{simulator['udid']}  {simulator['name']}  {runtime}  ({simulator['state']})")
-        if not simulators:
-            print("No iOS simulators installed.")
-        return None
 
-    selected = next((sim for _, sim in simulators if sim["udid"].lower() == device.lower()), None)
-    if selected is None:
-        raise RuntimeError(
-            f"Unknown iOS simulator {device!r}. Copy an iOS UDID from the device list."
-        )
 
+def manage_simulator(action: str, selected: dict[str, str], app_id: str) -> str | None:
+    simctl = ("xcrun", "simctl")
     udid = selected["udid"]
     state = selected["state"]
     if action in ("boot", "run"):
@@ -179,15 +171,87 @@ def manage_ios(action: str, device: str) -> str | None:
     if action == "shutdown":
         run(*simctl, "shutdown", udid)
     elif action == "close":
-        result = run(*simctl, "terminate", udid, APP_ID, check=False)
+        result = run(*simctl, "terminate", udid, app_id, check=False)
         if result.returncode and "found nothing to terminate" not in result.stderr.lower():
             raise RuntimeError(result.stderr.strip() or "Could not terminate Discoveri.")
     elif action == "clean":
         installed = run(*simctl, "listapps", udid)
-        if re.search(rf'^\s*"{re.escape(APP_ID)}"\s*=\s*\{{', installed.stdout, re.MULTILINE):
-            run(*simctl, "uninstall", udid, APP_ID)
+        if re.search(rf'^\s*"{re.escape(app_id)}"\s*=\s*\{{', installed.stdout, re.MULTILINE):
+            run(*simctl, "uninstall", udid, app_id)
         else:
             print(f"Discoveri is already uninstalled on {selected['name']}.")
+    return None
+
+
+def physical_devices(platform: str, bin_dir: Path) -> list[dict]:
+    result = run(
+        str(bin_dir / "flutter"),
+        "--no-version-check",
+        "devices",
+        "--machine",
+        "--device-timeout",
+        str(DEVICE_TIMEOUT),
+    )
+    devices = json.loads(result.stdout)
+    return [
+        device
+        for device in devices
+        if device["targetPlatform"].split("-", 1)[0] == platform
+        and device["isSupported"]
+        and not device["emulator"]
+    ]
+
+
+def device_info(device: str, kind: str, *args: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix="discoveri-device-") as directory:
+        report = Path(directory) / "report.json"
+        run(
+            "xcrun",
+            "devicectl",
+            "device",
+            "info",
+            kind,
+            "--device",
+            device,
+            "--json-output",
+            str(report),
+            *args,
+        )
+        return json.loads(report.read_text())["result"]
+
+
+def device_path(url: str) -> PurePosixPath:
+    # CoreDevice reports both file:///private/... and file:////private/... URLs.
+    path = unquote(urlsplit(url).path).lstrip("/").removeprefix("private/")
+    return PurePosixPath("/", path)
+
+
+def manage_iphone(action: str, device: str, app_id: str) -> str | None:
+    if action == "run":
+        return device
+    command = ("xcrun", "devicectl", "device")
+    apps = device_info(device, "apps", "--bundle-id", app_id)["apps"]
+    if not apps:
+        print(f"{app_id} is already uninstalled.")
+    elif action == "clean":
+        run(*command, "uninstall", "app", "--device", device, app_id)
+    else:
+        install_path = device_path(apps[0]["url"])
+        for process in device_info(device, "processes")["runningProcesses"]:
+            if (executable := process.get("executable")) and device_path(
+                executable
+            ).parent == install_path:
+                run(
+                    *command,
+                    "process",
+                    "terminate",
+                    "--device",
+                    device,
+                    "--pid",
+                    str(process["processIdentifier"]),
+                )
+                return None
+        print("Discoveri is already closed.")
     return None
 
 
@@ -200,17 +264,61 @@ def main() -> int:
     if platform not in ("android", "ios"):
         parser.error("Set PLATFORM=android or PLATFORM=ios.")
     if args.action != "list" and not device:
-        parser.error("Set DEVICE to an Android AVD name or an iOS simulator UDID from the list.")
+        parser.error("Set DEVICE to the AVD name or device ID shown by task client:mobile:list.")
+    app_id = os.environ.get("APP_ID") or "com.example.discoveri"
 
     try:
-        bin_dir = flutter_bin() if args.action == "run" else None
-        defines = search_defines(platform) if bin_dir is not None else []
-        manage = manage_android if platform == "android" else manage_ios
-        target = manage(args.action, device)
+        avds = android_avds() if platform == "android" else []
+        simulators = ios_simulators() if platform == "ios" else []
+        if args.action == "list":
+            print("Installed emulators and simulators", flush=True)
+            for avd in avds:
+                print(avd)
+            for runtime, simulator in simulators:
+                print(
+                    f"{simulator['udid']}  {simulator['name']}  {runtime}  ({simulator['state']})"
+                )
+            if not (avds or simulators):
+                print("None")
+            print("\nConnected physical devices", flush=True)
+            connected = physical_devices(platform, flutter_bin())
+            for phone in connected:
+                print(f"{phone['id']}  {phone['name']}  ({phone['sdk']})")
+            if not connected:
+                print("None. Check pairing, device unlock and developer settings.")
+            return 0
+
+        simulator = next(
+            (sim for _, sim in simulators if sim["udid"].lower() == device.lower()),
+            None,
+        )
+        physical = device not in avds and simulator is None
+        bin_dir = flutter_bin() if physical or args.action == "run" else None
+        if physical:
+            assert bin_dir is not None
+            connected = physical_devices(platform, bin_dir)
+            phone = next((phone for phone in connected if phone["id"] == device), None)
+            if not phone:
+                raise RuntimeError(
+                    f"Device {device!r} is unavailable. Copy its ID from task client:mobile:list."
+                )
+            if args.action in ("boot", "shutdown"):
+                raise RuntimeError("Boot and shutdown apply to emulators and simulators only.")
+
+        defines = search_defines(platform, physical=physical) if args.action == "run" else []
+        if platform == "android":
+            target = manage_android(args.action, device, app_id, physical=physical)
+        elif simulator is not None:
+            target = manage_simulator(args.action, simulator, app_id)
+        else:
+            target = manage_iphone(args.action, device, app_id)
         if target is not None:
             print(f"Ready: {device} ({target})", flush=True)
-            if bin_dir is not None:
-                return run_sdk_command(bin_dir, "flutter", ["run", "-d", target, *defines])
+            if bin_dir is not None and args.action == "run":
+                discovery = ["--device-timeout", str(DEVICE_TIMEOUT)] if physical else []
+                return run_sdk_command(
+                    bin_dir, "flutter", ["run", "-d", target, *discovery, *defines]
+                )
     except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as error:
         print(f"Mobile device: {error}", file=sys.stderr)
         return 1
