@@ -57,6 +57,8 @@ def check_container_import(
         stages = [event["status"] for event in events]
         assert (
             stages.index("archive_complete")
+            < stages.index("song_dedup_started")
+            < stages.index("song_dedup_complete")
             < stages.index("loading_database")
             < stages.index("database_load_complete")
             < stages.index("preparing")

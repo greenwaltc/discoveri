@@ -122,10 +122,11 @@ class SourceTests(unittest.TestCase):
         }
         with (
             closing(sqlite3.connect(":memory:")) as db,
+            TemporaryDirectory() as scratch,
             patch("catalog_worker.release.RELEASE_BATCH_LINES", 1),
             self.assertRaisesRegex(InvalidRecord, "medium 1: missing tracks") as failure,
         ):
-            collect(db, lines, None, counts, release_workers=2)
+            collect(db, lines, None, counts, release_workers=2, scratch=Path(scratch))
         self.assertEqual(failure.exception.archive, "release.tar.xz")
         self.assertEqual(failure.exception.line, 20)
         self.assertEqual(failure.exception.record_mbid, release["id"])
@@ -174,14 +175,17 @@ class SourceTests(unittest.TestCase):
                 with (
                     self.subTest(title=title, workers=workers),
                     closing(sqlite3.connect(":memory:")) as db,
+                    TemporaryDirectory() as scratch,
                     patch("catalog_worker.release.RELEASE_BATCH_LINES", 1),
                 ):
                     counts = {
                         k: dict.fromkeys(("input", "included", "emitted", "rejected"), 0)
                         for k in ("songs", "albums", "artists")
                     }
-                    collect(db, lines, None, counts, release_workers=workers)
-                    (song,) = json.loads(next(batches(db, 5)))
+                    songs = collect(
+                        db, lines, None, counts, release_workers=workers, scratch=Path(scratch)
+                    )
+                    (song,) = json.loads(next(batches(db, 5, songs)))
                     self.assertEqual(song["artwork_release_mbid"], releases[3]["id"])
                     self.assertEqual(song["display_name"], title)
 

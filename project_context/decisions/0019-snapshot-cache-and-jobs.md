@@ -11,3 +11,5 @@ This extends [0009](0009-catalog-import-scope.md) with an explicit local full-ca
 [Worker guide](../../services/catalog-worker/README.md) · [GKE runbook](../../docs/runbooks/catalog-refresh.md)
 
 [ADR 0020](0020-resume-snapshot-downloads.md) extends local cache reuse to partial downloads and specifies byte-range retries in production scratch.
+
+[ADR 0026](0026-partitioned-recording-staging.md) replaces song rows in SQLite staging with partition files on the same job-owned scratch volume.

@@ -14,6 +14,8 @@ Keep JSON parsing tolerant of additional fields while validating required identi
 
 When parsing concurrently, bound work in flight by source bytes and batch count. Consume normalized records in source order and give writes to the staging database one owner. Compare serial and parallel results for duplicate recordings, artwork, and the first reported source error.
 
+Deduplicate songs in run-owned partitions and split a partition when its accumulated winners exceed the memory target. Keep the first selected payload and its credits across standalone and released recordings. Choose artwork across all eligible occurrences. Verify both choices with repeated MBIDs in an uneven partition.
+
 Validate the mode before downloading. Reject missing or empty subset allowlists and report listed MBIDs that are absent from the snapshot. Resolve replacements only through verified MBID mappings. Use the same validation and publication operations in both modes. [Import scope decision](../../project_context/decisions/0009-catalog-import-scope.md)
 
 ## Retry and resource ownership

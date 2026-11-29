@@ -2,8 +2,8 @@
 
 import hashlib
 import sqlite3
-from collections.abc import Callable, Generator, Iterator
-from contextlib import closing
+from collections.abc import Callable, Generator, Iterable
+from contextlib import ExitStack, closing
 from itertools import batched
 from pathlib import Path
 from time import monotonic
@@ -14,6 +14,7 @@ from .archives import ENTITIES
 from .normalization import GROUP, mbid, normalize
 from .release import DEFAULT_RELEASE_WORKERS, release_records
 from .reporting import PROGRESS_INTERVAL_SECONDS, event
+from .song_partitions import SongPartitions
 from .source import InvalidRecord, SourceLine
 
 type Counts = dict[str, dict[str, int]]
@@ -39,11 +40,11 @@ def collect(
     listed: set[str] | None,
     counts: Counts,
     release_workers: int = DEFAULT_RELEASE_WORKERS,
-) -> None:
+    *,
+    scratch: Path,
+) -> list[Path]:
     stage.executescript("""
         CREATE TABLE entity (kind TEXT, mbid TEXT, data TEXT, PRIMARY KEY(kind, mbid)) WITHOUT ROWID;
-        CREATE TABLE artwork (recording TEXT PRIMARY KEY, unofficial INTEGER, date_key TEXT,
-                              release TEXT) WITHOUT ROWID;
         CREATE TABLE needed (mbid TEXT PRIMARY KEY) WITHOUT ROWID;
     """)
     stage.executemany("INSERT INTO needed VALUES (?)", ((i,) for i in listed or ()))
@@ -54,88 +55,108 @@ def collect(
             is not None
         )
 
-    for kind in ENTITIES:
-        group = GROUP[kind]
-        tally = counts[group]
-        number = 0
-        started = last_report = monotonic()
-        archive = f"{kind}.tar.xz"
-        event("archive_started", archive=archive)
-        with closing(read_lines(kind)) as lines:
-            normalized = (
-                release_records(lines, listed, release_workers)
-                if kind == "release"
-                else (
-                    normalize(kind, line, listed, artist_needed if listed is not None else None)
-                    for line in lines
+    def remember_artists(artists: Iterable[str]) -> None:
+        stage.executemany("INSERT OR IGNORE INTO needed VALUES (?)", ((mbid,) for mbid in artists))
+
+    song_files = []
+    with ExitStack() as handles:
+        partitions = SongPartitions(scratch / "songs", handles)
+        for kind in ENTITIES:
+            group = GROUP[kind]
+            tally = counts[group]
+            number = 0
+            started = last_report = monotonic()
+            archive = f"{kind}.tar.xz"
+            event("archive_started", archive=archive)
+            with closing(read_lines(kind)) as lines:
+                normalized = (
+                    release_records(lines, listed, release_workers)
+                    if kind == "release"
+                    else (
+                        normalize(kind, line, listed, artist_needed if listed is not None else None)
+                        for line in lines
+                    )
                 )
-            )
-            with closing(normalized):
-                for record in normalized:
-                    number = record.line
-                    tally["input"] += record.input_count
-                    tally["included"] += len(record.entities)
-                    for entity in record.entities:
-                        if record.artwork is not None:
-                            stage.execute(
-                                """INSERT INTO artwork VALUES (?, ?, ?, ?)
-                                   ON CONFLICT(recording) DO UPDATE SET unofficial=excluded.unofficial,
-                                       date_key=excluded.date_key, release=excluded.release
-                                   WHERE (excluded.unofficial, excluded.date_key, excluded.release)
-                                       < (artwork.unofficial, artwork.date_key, artwork.release)""",
-                                (entity.mbid, *record.artwork),
-                            )
-                        inserted = stage.execute(
-                            "INSERT OR IGNORE INTO entity VALUES (?, ?, ?)",
-                            (group, entity.mbid, entity.data),
-                        )
-                        if inserted.rowcount:
-                            tally["emitted"] += 1
-                            if entity.credited_artists:
-                                stage.executemany(
-                                    "INSERT OR IGNORE INTO needed VALUES (?)",
-                                    ((mbid,) for mbid in entity.credited_artists),
+                with closing(normalized):
+                    for record in normalized:
+                        number = record.line
+                        tally["input"] += record.input_count
+                        tally["included"] += len(record.entities)
+                        if group == "songs" and record.entities:
+                            artwork = record.artwork
+                            if artwork is not None and not isinstance(artwork[1], str):
+                                # Retain the old TEXT affinity for numeric dates from local fixtures.
+                                date = stage.execute(
+                                    "SELECT CAST(? AS TEXT)", (artwork[1],)
+                                ).fetchone()[0]
+                                artwork = (artwork[0], date, artwork[2])
+                            partitions.append(record.entities, artwork)
+                        elif group != "songs":
+                            for entity in record.entities:
+                                inserted = stage.execute(
+                                    "INSERT OR IGNORE INTO entity VALUES (?, ?, ?)",
+                                    (group, entity.mbid, entity.data),
                                 )
-                    if record.failure is not None:
-                        tally["rejected"] += 1
-                        raise InvalidRecord(kind, number, *record.failure)
-                    now = monotonic()
-                    if now - last_report >= PROGRESS_INTERVAL_SECONDS:
-                        event(
-                            "archive_progress",
-                            archive=archive,
-                            records_processed=number,
-                            elapsed_seconds=round(now - started, 2),
-                            group=group,
-                            counts=tally,
-                        )
-                        last_report = now
-        stage.commit()
-        event(
-            "archive_complete",
-            archive=archive,
-            records_processed=number,
-            elapsed_seconds=round(monotonic() - started, 2),
-            group=group,
-            counts=tally,
-        )
+                                if inserted.rowcount:
+                                    tally["emitted"] += 1
+                                    if entity.credited_artists:
+                                        remember_artists(entity.credited_artists)
+                        if record.failure is not None:
+                            tally["rejected"] += 1
+                            raise InvalidRecord(kind, number, *record.failure)
+                        now = monotonic()
+                        if now - last_report >= PROGRESS_INTERVAL_SECONDS:
+                            event(
+                                "archive_progress",
+                                archive=archive,
+                                records_processed=number,
+                                elapsed_seconds=round(now - started, 2),
+                                group=group,
+                                counts=tally,
+                            )
+                            last_report = now
+            stage.commit()
+            event(
+                "archive_complete",
+                archive=archive,
+                records_processed=number,
+                elapsed_seconds=round(monotonic() - started, 2),
+                group=group,
+                counts=tally,
+            )
+            if kind == "release":
+                # Recording and release are both complete. Collect winning credits before scanning artists.
+                for path, emitted in partitions.finish(
+                    remember_artists if listed is not None else None
+                ):
+                    song_files.append(path)
+                    tally["emitted"] += emitted
+                stage.commit()
     missing = stage.execute("""
         SELECT mbid FROM needed EXCEPT SELECT mbid FROM entity WHERE kind = 'artists' LIMIT 10
     """).fetchall()
     if missing:
         raise ValueError("Missing listed or credited artists: " + ", ".join(r[0] for r in missing))
 
+    return song_files
 
-def batches(stage: sqlite3.Connection, batch_size: int) -> Iterator[str]:
+
+def _song_rows(song_files: Iterable[Path]) -> Generator[bytes]:
+    for path in song_files:
+        with path.open("rb") as songs:
+            for row in songs:
+                yield row[:-1]
+
+
+def batches(
+    stage: sqlite3.Connection, batch_size: int, song_files: Iterable[Path]
+) -> Generator[str]:
     # Artist rows must exist before the credit foreign keys can reference them.
-    for group in ("artists", "albums", "songs"):
-        query = "SELECT data FROM entity WHERE kind = ? ORDER BY mbid"
-        if group == "songs":
-            query = """
-                SELECT CASE WHEN release IS NULL THEN data
-                       ELSE json_set(data, '$.artwork_release_mbid', release) END
-                FROM entity LEFT JOIN artwork ON recording = mbid WHERE kind = ? ORDER BY mbid
-            """
-        rows = stage.execute(query, (group,))
+    for group in ("artists", "albums"):
+        rows = stage.execute("SELECT data FROM entity WHERE kind = ? ORDER BY mbid", (group,))
         for batch in batched(rows, batch_size):
             yield "[" + ",".join(row[0] for row in batch) + "]"
+
+    with closing(_song_rows(song_files)) as songs:
+        for batch in batched(songs, batch_size):
+            yield (b"[" + b",".join(batch) + b"]").decode("ascii")

@@ -61,35 +61,38 @@ def import_snapshot(
                     snapshot.signature,
                     snapshot.directory is not None,
                 ) as cache:
-                    collect(
+                    song_files = collect(
                         stage,
                         lambda kind: snapshot_lines(snapshot, kind, scratch, cache),
                         listed,
                         counts,
                         release_workers,
+                        scratch=scratch,
                     )
                 phase = "loading_database"
                 phase_started = last_report = monotonic()
                 event(
                     phase,
                     elapsed_seconds=round(phase_started - started, 2),
-                    scratch_bytes=(scratch / "catalog.sqlite").stat().st_size,
+                    scratch_bytes=(scratch / "catalog.sqlite").stat().st_size
+                    + sum(path.stat().st_size for path in song_files),
                     batch_size=batch_size,
                     counts=counts,
                     **context,
                 )
                 loaded = 0
-                for loaded, batch in enumerate(batches(stage, batch_size), 1):
-                    db.execute("SELECT ingestion.load_batch(%s, %s::jsonb)", (candidate, batch))
-                    now = monotonic()
-                    if now - last_report >= PROGRESS_INTERVAL_SECONDS:
-                        event(
-                            "database_load_progress",
-                            batches_loaded=loaded,
-                            elapsed_seconds=round(now - phase_started, 2),
-                            **context,
-                        )
-                        last_report = now
+                with closing(batches(stage, batch_size, song_files)) as load_batches:
+                    for loaded, batch in enumerate(load_batches, 1):
+                        db.execute("SELECT ingestion.load_batch(%s, %s::jsonb)", (candidate, batch))
+                        now = monotonic()
+                        if now - last_report >= PROGRESS_INTERVAL_SECONDS:
+                            event(
+                                "database_load_progress",
+                                batches_loaded=loaded,
+                                elapsed_seconds=round(now - phase_started, 2),
+                                **context,
+                            )
+                            last_report = now
             event(
                 "database_load_complete",
                 batches_loaded=loaded,
