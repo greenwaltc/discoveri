@@ -5,7 +5,7 @@
 CREATE SCHEMA mb;
 
 CREATE UNLOGGED TABLE mb.artist (
-    id integer,
+    id integer NOT NULL,
     gid uuid,
     name text,
     sort_name text,
@@ -61,7 +61,7 @@ CREATE UNLOGGED TABLE mb.artist_gid_redirect (
 );
 
 CREATE UNLOGGED TABLE mb.recording (
-    id integer,
+    id integer NOT NULL,
     gid uuid,
     name text,
     artist_credit integer,
@@ -92,7 +92,7 @@ CREATE UNLOGGED TABLE mb.recording_alias (
 );
 
 CREATE UNLOGGED TABLE mb.release_group (
-    id integer,
+    id integer NOT NULL,
     gid uuid,
     name text,
     artist_credit integer,
@@ -138,19 +138,10 @@ CREATE UNLOGGED TABLE mb.artist_credit_name (
     join_phrase text
 );
 
+-- track COPY order: id gid recording medium position number name artist_credit length edits_pending last_updated is_data_track
 CREATE UNLOGGED TABLE mb.track (
-    id text,
-    gid text,
     recording integer,
-    medium integer,
-    position text,
-    number text,
-    name text,
-    artist_credit text,
-    length text,
-    edits_pending text,
-    last_updated text,
-    is_data_track text
+    medium integer
 );
 
 CREATE UNLOGGED TABLE mb.medium (

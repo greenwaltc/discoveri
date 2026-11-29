@@ -1,7 +1,6 @@
 """Load and publish one private catalog candidate using its lock-owning session."""
 
 import shutil
-from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
@@ -14,13 +13,44 @@ from .reporting import PROGRESS_INTERVAL_SECONDS, event, message
 from .source import Snapshot, acquire
 
 PIPELINE = "relational-core/1"
-BATCH_SIZE = 2000
+SOURCE_ID_RANGE_WIDTH = 20_000
+RELAY_BUFFER_BYTES = 64 * 1024
 COPY_INPUT = """
     COPY pg_temp.discoveri_catalog_input (
         group_name, mbid, display_name, subtype, aliases, artwork_release_mbid,
         artist_mbids, credited_names, join_phrases
     ) FROM STDIN
 """
+
+
+def relay_batch(
+    source: psycopg.Connection,
+    destination: psycopg.Connection,
+    candidate: int,
+    group: str,
+    bounds: tuple[int, int],
+) -> tuple[int, int]:
+    # The temporary destination stage is cleared on commit, including empty ranges.
+    with destination.transaction(), destination.cursor() as cursor, source.cursor() as reader:
+        pending = bytearray()
+        transferred = 0
+        with (
+            reader.copy(projection.export_query(group), bounds) as exported,
+            cursor.copy(COPY_INPUT) as staged,
+        ):
+            for block in exported:
+                pending.extend(block)
+                if len(pending) >= RELAY_BUFFER_BYTES:
+                    staged.write(pending)
+                    transferred += len(pending)
+                    pending.clear()
+            if pending:
+                staged.write(pending)
+                transferred += len(pending)
+        rows = cursor.rowcount
+        if rows:
+            cursor.execute("SELECT ingestion.merge_copy_batch(%s)", (candidate,))
+    return rows, transferred
 
 
 def publish(
@@ -71,22 +101,22 @@ def publish(
                 db.execute("SELECT ingestion.open_copy_stage()")
                 for group, table in projection.GROUPS.items():
                     counts[group]["input"] = source_counts[table]
-                    with closing(projection.batches(source, group, BATCH_SIZE)) as groups:
-                        for batch in groups:
-                            with db.transaction(), db.cursor() as cursor:
-                                with cursor.copy(COPY_INPUT) as stream:
-                                    for row in batch:
-                                        stream.write_row(row)
-                                cursor.execute(
-                                    "SELECT ingestion.merge_copy_batch(%s)", (candidate,)
-                                )
-                            counts[group]["included"] += len(batch)
-                            counts[group]["emitted"] += len(batch)
-                            progress = monotonic()
-                            if progress - last_report >= PROGRESS_INTERVAL_SECONDS:
-                                event("load_progress", group=group, counts=counts, **context)
-                                last_report = progress
-                    event("group_loaded", group=group, counts=counts[group], **context)
+                    batches = sent_bytes = 0
+                    selected = group if mode == "subset" else None
+                    for bounds in projection.ranges(source, table, SOURCE_ID_RANGE_WIDTH, selected):
+                        rows, transferred = relay_batch(source, db, candidate, group, bounds)
+                        counts[group]["included"] += rows
+                        counts[group]["emitted"] += rows
+                        sent_bytes += transferred
+                        batches += 1
+                        progress = monotonic()
+                        if progress - last_report >= PROGRESS_INTERVAL_SECONDS:
+                            event("load_progress", group=group, counts=counts, **context)
+                            last_report = progress
+                    event(
+                        "group_loaded", group=group, counts=counts[group], batches=batches,
+                        sent_bytes=sent_bytes, **context
+                    )
                 event("destination_loaded", elapsed_seconds=round(monotonic() - now, 3), **context)
         phase = "search_prepare"
         now = monotonic()

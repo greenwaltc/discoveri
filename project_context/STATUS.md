@@ -1,6 +1,6 @@
 # Current status
 
-**Last reviewed on November 28, 2026.**
+**Last reviewed on November 29, 2026.**
 
 ## Workspace
 
@@ -8,7 +8,7 @@ Local Supabase has Taskfile commands for startup, status, migrations, reseeding 
 
 ## Next milestones
 
-Implementation of the five relational throughput improvements starts at checkpoint 0. Resume from the first unfinished checkpoint and record each experiment's evidence and decision in the [throughput guide](../project_plan/relational-import-throughput.md).
+The relational worker uses two-thread decoding, grouped full-mode aliases, narrow tracks and range-based text COPY. Heap-first builds, the reverse credit index and sharded prefix ranking have disposable experiments. Complete the combined latency gate on a representative hosted destination before schedule promotion. [Throughput guide and restart ledger](../project_plan/relational-import-throughput.md)
 
 The independent core relational importer is implemented. Use its dedicated local full or subset task to rehearse the real core archive. Staging needs a destination, measured scratch sizing and a full weekly rehearsal before any schedule promotion. [Worker guide](../services/catalog-relational-worker/README.md) · [Verification ledger](../project_plan/relational-snapshot-import.md)
 
@@ -19,6 +19,10 @@ Benchmark ranked search in staging at 20 concurrent users in steady operation an
 Measure a complete snapshot scan with the development artist allowlist, including scratch space, import time and search latency during publication. Verify a representative imported catalog through the Flutter client. [Acceptance criteria](../project_plan/acceptance.md)
 
 ## Verification and open choices
+
+- The two-thread decoder reduced median scratch load and indexing from 1.408 s to 0.595 s on the 9,000-release sample with matching decoded bytes and all 16 table counts. Container tests verified corrupt input rejection and cancellation. Standard and kind integration verified catalog parity and scoped cleanup. Full-archive and hosted throughput remain open. [Decoder benchmark](../tests/performance/2026-11-28-relational-throughput.md#parallel-bzip2-decoder)
+
+- A one-million-row excerpt from the signed core archive reduced the track heap from 159.5 MB to 36.2 MB. The relay used five destination transactions for the 68,749-entity cohort versus 36 in the original worker. Disposable heap-first builds wrote 94.1 MiB median WAL versus 123.2 MiB with deferred GIN alone. With the reverse credit index, expiry took 2.91 s versus a 20 s timeout without it. [Throughput results](../tests/performance/2026-11-28-relational-throughput.md)
 
 - The relational worker publishes to its own local Supabase project via named full and subset tasks. Paired fixture imports, anonymous search, rollback, archive-free replay and the disposable partition experiment passed. A real transfer resumed at byte 7,159,554 across kind Jobs. The 68,749-entity cached comparison measured 19.32 s median for JSON, 11.37 s for the core dump and 9.48 s for the partition experiment. Full-size staging and the latency gate are open. [Benchmark](../tests/performance/2026-11-28-relational-import.md) · [Worker guide](../services/catalog-relational-worker/README.md)
 

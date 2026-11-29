@@ -9,8 +9,10 @@ import tarfile
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from time import monotonic
+from typing import IO
 
 import psycopg
 from psycopg import sql
@@ -26,6 +28,77 @@ COLUMNS = {
     )
 }
 CHUNK = 1024 * 1024
+DECODER_THREADS = 2
+TRACK_FIELDS = SCHEMA.split("-- track COPY order: ", 1)[1].splitlines()[0].split()
+TRACK_WIDTH = len(TRACK_FIELDS)
+TRACK_RECORDING = TRACK_FIELDS.index("recording")
+TRACK_MEDIUM = TRACK_FIELDS.index("medium")
+# PostgreSQL COPY itself uses a StringInfo buffer, whose maximum allocation is 1 GiB.
+MAX_TRACK_ROW_BYTES = (1 << 30) - 1
+
+
+@contextmanager
+def decoded_archive(archive: Path, threads: int = DECODER_THREADS) -> Iterator[IO[bytes] | bz2.BZ2File]:
+    """Stream ordered tar bytes and check the decoder after the caller drains the pipe."""
+    lbzip2 = shutil.which("lbzip2") if threads else None
+    if lbzip2 is None:
+        event("archive_decoder", archive=archive.name, decoder="python-bz2", threads=1)
+        with bz2.open(archive, "rb") as decoded:
+            yield decoded
+        return
+
+    event("archive_decoder", archive=archive.name, decoder="lbzip2", threads=threads)
+    with (
+        archive.open("rb") as compressed,
+        tempfile.TemporaryFile() as diagnostics,
+        subprocess.Popen(
+            [lbzip2, "-d", "-c", "-n", str(threads)],
+            stdin=compressed,
+            stdout=subprocess.PIPE,
+            stderr=diagnostics,
+            env={"LC_ALL": "C"},
+        ) as decoder,
+    ):
+        assert decoder.stdout is not None
+        try:
+            yield decoder.stdout
+            if status := decoder.wait():
+                diagnostics.seek(0)
+                detail = diagnostics.read(4096).decode(errors="replace").strip()
+                raise RuntimeError(
+                    f"{archive.name}: bzip2 decompression failed (exit status {status}): {detail}"
+                )
+        finally:
+            # On cancellation or a COPY failure the pipe may still be full.
+            if decoder.poll() is None:
+                decoder.kill()
+
+
+def narrow_tracks(stream: IO[bytes]) -> Iterator[bytes]:
+    """Project the recording and medium fields from canonical PostgreSQL COPY TO text."""
+    pending = b""
+    line_number = 0
+    while data := stream.read(CHUNK):
+        complete, newline, pending = (pending + data).rpartition(b"\n")
+        if len(pending) > MAX_TRACK_ROW_BYTES:
+            raise ValueError(f"track:{line_number + 1}: COPY row exceeds PostgreSQL's size limit")
+        if newline:
+            output = bytearray()
+            for row in complete.split(b"\n"):
+                line_number += 1
+                output.extend(track_pair(row, line_number))
+            yield bytes(output)
+    if pending:
+        yield track_pair(pending, line_number + 1)
+
+
+def track_pair(row: bytes, line_number: int) -> bytes:
+    # COPY TO emits escaped control characters as \t, \n and \r, leaving literal
+    # TAB and LF as separators. Pass typed fields through so COPY decodes them.
+    fields = row.split(b"\t")
+    if len(fields) != TRACK_WIDTH:
+        raise ValueError(f"track:{line_number}: expected {TRACK_WIDTH} COPY fields, got {len(fields)}")
+    return fields[TRACK_RECORDING] + b"\t" + fields[TRACK_MEDIUM] + b"\n"
 
 
 @contextmanager
@@ -92,11 +165,13 @@ def server(root: Path) -> Iterator[psycopg.Connection]:
                 )
 
 
-def load(db: psycopg.Connection, archive: Path, root: Path) -> dict[str, int]:
+def load(
+    db: psycopg.Connection, archive: Path, root: Path, *, decoder_threads: int = DECODER_THREADS
+) -> dict[str, int]:
     seen: set[str] = set()
     counts = {}
     sequence = None
-    with bz2.open(archive, "rb") as decoded:
+    with decoded_archive(archive, decoder_threads) as decoded:
         with tarfile.open(fileobj=decoded, mode="r|") as tar:
             for member in tar:
                 name = member.name.removeprefix("./")
@@ -125,7 +200,10 @@ def load(db: psycopg.Connection, archive: Path, root: Path) -> dict[str, int]:
                     try:
                         with db.cursor() as cursor:
                             with cursor.copy(statement) as copy:
-                                while block := stream.read(CHUNK):
+                                blocks = narrow_tracks(stream) if table == "track" else iter(
+                                    partial(stream.read, CHUNK), b""
+                                )
+                                for block in blocks:
                                     copy.write(block)
                             loaded = cursor.rowcount
                     except psycopg.Error as error:

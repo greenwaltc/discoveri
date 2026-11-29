@@ -1,6 +1,6 @@
 """Project search entities and stream rows in dependency order."""
 
-from collections.abc import Generator
+from collections.abc import Iterator
 from pathlib import Path
 
 import psycopg
@@ -9,6 +9,9 @@ from psycopg import sql
 from .reporting import event
 
 GROUPS = {"artists": "artist", "albums": "release_group", "songs": "recording"}
+EXPORT_COLUMNS = sql.SQL(
+    "group_name, mbid, name, subtype, aliases, artwork_release_mbid, mbids, names, join_phrases"
+)
 
 
 def prepare(db: psycopg.Connection, listed: list[str]) -> None:
@@ -36,10 +39,22 @@ def prepare(db: psycopg.Connection, listed: list[str]) -> None:
     db.execute(Path(__file__).with_name("projection.sql").read_text())
 
 
-def batches(db: psycopg.Connection, group: str, size: int) -> Generator[list[tuple]]:
-    # Server-side cursors keep both the destination bundle and the source reply bounded.
-    query = sql.SQL("SELECT * FROM pg_temp.{}").format(sql.Identifier(group))
-    with db.transaction(), db.cursor(name=f"export_{group}") as cursor:
-        cursor.execute(query)
-        while rows := cursor.fetchmany(size):
-            yield rows
+def ranges(
+    db: psycopg.Connection, table: str, width: int, selected: str | None = None
+) -> Iterator[tuple[int, int]]:
+    relation, key = (("pg_temp", selected), "source_id") if selected else (("mb", table), "id")
+    bounds = db.execute(
+        sql.SQL("SELECT min({key}), max({key}) FROM {table}").format(
+            key=sql.Identifier(key), table=sql.Identifier(*relation)
+        )
+    ).fetchone()
+    if bounds and bounds[0] is not None:
+        first, last = bounds
+        for start in range(first, last + 1, width):
+            yield start, min(start + width - 1, last)
+
+
+def export_query(group: str) -> sql.Composed:
+    return sql.SQL(
+        "COPY (SELECT {} FROM pg_temp.{} WHERE source_id BETWEEN %s AND %s) TO STDOUT"
+    ).format(EXPORT_COLUMNS, sql.Identifier(group))

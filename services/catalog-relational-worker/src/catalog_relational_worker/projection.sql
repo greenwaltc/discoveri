@@ -62,30 +62,58 @@ ORDER BY t.recording, (s.name IS DISTINCT FROM 'Official'), d.date_year NULLS LA
 CREATE UNIQUE INDEX ON artwork (recording);
 ANALYZE artwork;
 
+-- Full exports aggregate each alias once. The subset keeps selective indexed probes.
+CREATE TEMP TABLE full_aliases AS
+SELECT group_name, owner_id, array_agg(name ORDER BY first_id) AS aliases
+FROM (
+    SELECT 'artists'::text AS group_name, artist AS owner_id, name, min(id) AS first_id
+    FROM mb.artist_alias WHERE (SELECT full_mode FROM scope)
+    GROUP BY artist, name
+    UNION ALL
+    SELECT 'albums', release_group, name, min(id)
+    FROM mb.release_group_alias WHERE (SELECT full_mode FROM scope)
+    GROUP BY release_group, name
+    UNION ALL
+    SELECT 'songs', recording, name, min(id)
+    FROM mb.recording_alias WHERE (SELECT full_mode FROM scope)
+    GROUP BY recording, name
+) AS distinct_names
+GROUP BY group_name, owner_id;
+CREATE UNIQUE INDEX ON full_aliases (group_name, owner_id);
+ANALYZE full_aliases;
+
 CREATE TEMP VIEW artists AS
 SELECT 'artists'::text AS group_name, a.gid AS mbid, a.name, coalesce(t.name, 'Unknown') AS subtype,
-       ARRAY(SELECT x.name FROM mb.artist_alias AS x WHERE x.artist = a.id
-             GROUP BY x.name ORDER BY min(x.id)) AS aliases,
+       CASE WHEN (SELECT full_mode FROM scope) THEN coalesce(f.aliases, ARRAY[]::text[])
+            ELSE ARRAY(SELECT x.name FROM mb.artist_alias AS x WHERE x.artist = a.id
+                       GROUP BY x.name ORDER BY min(x.id)) END AS aliases,
        NULL::uuid AS artwork_release_mbid, ARRAY[]::uuid[] AS mbids, ARRAY[]::text[] AS names,
-       ARRAY[]::text[] AS join_phrases
+       ARRAY[]::text[] AS join_phrases, a.id AS source_id
 FROM mb.artist AS a LEFT JOIN mb.artist_type AS t ON t.id = a.type
+LEFT JOIN full_aliases AS f ON f.group_name = 'artists' AND f.owner_id = a.id
 WHERE (SELECT full_mode FROM scope) OR a.id IN (SELECT id FROM selected_artists)
     OR a.gid IN (SELECT unnest(mbids) FROM credits);
 
 CREATE TEMP VIEW albums
-    (group_name, mbid, name, subtype, aliases, artwork_release_mbid, mbids, names, join_phrases) AS
+    (group_name, mbid, name, subtype, aliases, artwork_release_mbid, mbids, names, join_phrases,
+     source_id) AS
 SELECT 'albums'::text, g.gid, g.name, g.subtype,
-       ARRAY(SELECT x.name FROM mb.release_group_alias AS x WHERE x.release_group = g.id
-             GROUP BY x.name ORDER BY min(x.id)),
-       NULL::uuid, c.mbids, c.names, c.join_phrases
-FROM selected_release_groups AS g LEFT JOIN credits AS c USING (artist_credit);
+       CASE WHEN (SELECT full_mode FROM scope) THEN coalesce(f.aliases, ARRAY[]::text[])
+            ELSE ARRAY(SELECT x.name FROM mb.release_group_alias AS x WHERE x.release_group = g.id
+                       GROUP BY x.name ORDER BY min(x.id)) END,
+       NULL::uuid, c.mbids, c.names, c.join_phrases, g.id
+FROM selected_release_groups AS g LEFT JOIN credits AS c USING (artist_credit)
+LEFT JOIN full_aliases AS f ON f.group_name = 'albums' AND f.owner_id = g.id;
 
 CREATE TEMP VIEW songs
-    (group_name, mbid, name, subtype, aliases, artwork_release_mbid, mbids, names, join_phrases) AS
+    (group_name, mbid, name, subtype, aliases, artwork_release_mbid, mbids, names, join_phrases,
+     source_id) AS
 SELECT 'songs'::text, r.gid, r.name, 'Recording'::text,
-       ARRAY(SELECT x.name FROM mb.recording_alias AS x WHERE x.recording = r.id
-             GROUP BY x.name ORDER BY min(x.id)),
-       a.gid AS artwork_release_mbid, c.mbids, c.names, c.join_phrases
+       CASE WHEN (SELECT full_mode FROM scope) THEN coalesce(f.aliases, ARRAY[]::text[])
+            ELSE ARRAY(SELECT x.name FROM mb.recording_alias AS x WHERE x.recording = r.id
+                       GROUP BY x.name ORDER BY min(x.id)) END,
+       a.gid AS artwork_release_mbid, c.mbids, c.names, c.join_phrases, r.id
 FROM selected_recordings AS r
 LEFT JOIN credits AS c USING (artist_credit)
+LEFT JOIN full_aliases AS f ON f.group_name = 'songs' AND f.owner_id = r.id
 LEFT JOIN artwork AS a ON a.recording = r.id;

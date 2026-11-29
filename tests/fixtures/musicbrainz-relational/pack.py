@@ -20,13 +20,17 @@ SCHEMA /= "source_schema.sql"
 def copy_value(value):
     if value is None:
         return r"\N"
-    return str(value).replace("\\", r"\\").replace("\t", r"\t").replace("\n", r"\n")
+    return (
+        str(value).replace("\\", r"\\").replace("\t", r"\t")
+        .replace("\n", r"\n").replace("\r", r"\r")
+    )
 
 
 def paired_json(source, target):
     target.mkdir()
     for path in source.glob("*.jsonl"):
-        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        with path.open(encoding="utf-8") as lines:
+            rows = [json.loads(line) for line in lines]
         if path.stem == "release":
             for row in rows:
                 row.update(status="Official", date="2020-01")
@@ -60,13 +64,12 @@ def paired_json(source, target):
 
 def table_rows(source, *, include_release_events):
     def rows(kind):
-        return [
-            json.loads(line)
-            for line in (source / f"{kind}.jsonl").read_text().splitlines()
-        ]
+        # A JSON string can contain U+2028 or U+2029. Only file newlines delimit records.
+        with (source / f"{kind}.jsonl").open(encoding="utf-8") as lines:
+            yield from (json.loads(line) for line in lines)
 
     tables = defaultdict(list)
-    artists = rows("artist")
+    artists = list(rows("artist"))
     artist_ids = {row["id"]: i for i, row in enumerate(artists, 1)}
     credit_ids = {}
     recording_ids = {}
@@ -210,12 +213,15 @@ def pack(source, destination, *, include_release_events=True):
 
         add("TIMESTAMP", source.name + "\n")
         add("SCHEMA_SEQUENCE", "31\n")
+        source_schema = SCHEMA.read_text()
         for table, ddl in re.findall(
             r"CREATE UNLOGGED TABLE mb\.(\w+) \(\n(.*?)\n\);",
-            SCHEMA.read_text(),
+            source_schema,
             re.DOTALL,
         ):
             columns = [line.strip().split()[0] for line in ddl.splitlines()]
+            if table == "track" and "-- track COPY order: " in source_schema:
+                columns = source_schema.split("-- track COPY order: ", 1)[1].splitlines()[0].split()
             add(
                 f"mbdump/{table}",
                 "".join(

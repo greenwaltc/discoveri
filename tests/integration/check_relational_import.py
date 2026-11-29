@@ -1,6 +1,7 @@
 """Run paired imports on separate disposable Supabase projects."""
 
 import argparse
+import bz2
 import hashlib
 import io
 import json
@@ -15,6 +16,7 @@ from subprocess import run as process
 from urllib.request import Request, urlopen
 
 import psycopg
+from catalog_relational_worker.publication import relay_batch
 from psycopg.conninfo import make_conninfo
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -147,10 +149,20 @@ def changed_archive(source, target, case):
                 contents = b"999\n"
             if case == "empty" and member.name == "mbdump/release_group":
                 contents = b""
+            if member.name == "mbdump/track" and case in {"track_width", "track_integer"}:
+                first, _, rest = contents.partition(b"\n")
+                fields = first.split(b"\t")
+                if case == "track_width":
+                    fields.pop()
+                else:
+                    fields[2] = b"not-an-integer"
+                contents = b"\t".join(fields) + b"\n" + rest
             member.size = len(contents)
             modified.addfile(member, io.BytesIO(contents))
     if case == "truncated":
-        archive.write_bytes(archive.read_bytes()[:-10])
+        # A complete tar can reach PostgreSQL before the decoder checks a later stream.
+        with archive.open("ab") as output:
+            output.write(bz2.compress(b"trailer" * 4096)[:-10])
     (target / "SHA256SUMS").write_text(
         f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n"
     )
@@ -163,8 +175,10 @@ def check_failures(local, status, db, work):
     for case, error in (
         ("missing", "missing=['mbdump/recording']"),
         ("schema", "Unsupported MusicBrainz schema sequence"),
-        ("truncated", "end-of-stream marker"),
+        ("truncated", "bzip2 decompression failed"),
         ("empty", "Empty or unexpected document count"),
+        ("track_width", "track:1: expected 12 COPY fields"),
+        ("track_integer", "invalid input syntax for type integer"),
     ):
         changed_archive(work / "core" / date, bad, case)
         container(local, status, IMAGE, "subset", bad, expected_error=error)
@@ -184,8 +198,130 @@ def check_failures(local, status, db, work):
         db.execute("SELECT pg_advisory_unlock(1835102825, 1)")
 
 
+def check_copy_recovery(status, observer):
+    with (
+        psycopg.connect(status["DB_URL"], autocommit=True) as source,
+        psycopg.connect(status["DB_URL"], autocommit=True) as destination,
+    ):
+        destination.execute("SET ROLE catalog_worker")
+        candidate = destination.execute(
+            "SELECT run_id FROM ingestion.begin_run('20260109-000000','full','','relay-test','{}')"
+        ).fetchone()[0]
+        previous = active(observer)
+        destination.execute("SELECT ingestion.open_copy_stage()")
+        source.execute("""
+            CREATE TEMP TABLE relay_rows (source_id integer, mbid uuid, fail boolean);
+            INSERT INTO relay_rows VALUES
+                (1, '10000000-0000-4000-8000-000000000001', false),
+                (2, '10000000-0000-4000-8000-000000000002', true),
+                (3, '10000000-0000-4000-8000-000000000001', false);
+            CREATE TEMP VIEW artists AS
+            SELECT source_id, mbid, 'artists'::text AS group_name,
+                   CASE WHEN fail THEN (1 / (source_id - source_id))::text
+                        ELSE repeat('å', 70000) END AS name,
+                   'Person'::text AS subtype, ARRAY['Alias']::text[] AS aliases,
+                   NULL::uuid AS artwork_release_mbid, ARRAY[]::uuid[] AS mbids,
+                   ARRAY[]::text[] AS names, ARRAY[]::text[] AS join_phrases
+            FROM relay_rows ORDER BY source_id
+        """)
+        try:
+            relay_batch(source, destination, candidate, "artists", (1, 2))
+        except psycopg.errors.DivisionByZero:
+            pass
+        else:
+            raise AssertionError("Relay accepted a failing source COPY")
+        assert observer.execute(
+            "SELECT count(*) FROM catalog.entities WHERE generation_id = %s", (candidate,)
+        ).fetchone() == (0,)
+        assert relay_batch(source, destination, candidate, "artists", (0, 0)) == (0, 0)
+        assert relay_batch(source, destination, candidate, "artists", (1, 1))[0] == 1
+        try:
+            relay_batch(source, destination, candidate, "artists", (3, 3))
+        except psycopg.errors.UniqueViolation:
+            pass
+        else:
+            raise AssertionError("Relay accepted a duplicate after staging")
+        assert observer.execute(
+            "SELECT count(*) FROM catalog.entities WHERE generation_id = %s", (candidate,)
+        ).fetchone() == (1,)
+        assert active(observer) == previous
+        destination.execute("SELECT ingestion.fail_run(%s, '{}')", (candidate,))
+    assert (candidate,) in observer.execute("SELECT ingestion.expire()").fetchall()
+    assert active(observer) == previous
+
+
+def check_build_failures(db):
+    definition = db.execute(
+        "SELECT pg_get_functiondef('catalog.build_search_documents(bigint)'::regprocedure)"
+    ).fetchone()[0]
+    marker = "    -- Recreate constraints with their supporting indexes"
+    if marker not in definition:
+        return
+    active_before = active(db)
+    for statement, error in (
+        (
+            (
+                "INSERT INTO catalog_relational_build.search_documents "
+                "TABLE catalog_relational_build.search_documents;"
+            ),
+            psycopg.errors.UniqueViolation,
+        ),
+        (
+            "UPDATE catalog_relational_build.search_documents SET generation_id = candidate_id + 1;",
+            psycopg.errors.CheckViolation,
+        ),
+        (
+            (
+                "UPDATE catalog_relational_build.search_documents "
+                "SET mbid = 'ff000000-0000-4000-8000-000000000000';"
+            ),
+            psycopg.errors.ForeignKeyViolation,
+        ),
+        ("RAISE EXCEPTION 'test interruption' USING ERRCODE = '57014';", psycopg.errors.QueryCanceled),
+    ):
+        try:
+            with db.transaction(force_rollback=True):
+                db.execute("""
+                    INSERT INTO catalog.generations (id, source) VALUES (999, 'test');
+                    INSERT INTO catalog.entities
+                        (generation_id, group_name, mbid, display_name, subtype)
+                    VALUES (999, 'artists', '10000000-0000-4000-8000-000000000001', 'Test', 'Person')
+                """)
+                db.execute(definition.replace(marker, f"    {statement}\n{marker}", 1))
+                db.execute("SELECT catalog.build_search_documents(999)")
+        except error:
+            pass
+        else:
+            raise AssertionError(f"Unexpected success for injected {error.__name__}")
+        assert active(db) == active_before
+        assert db.execute(
+            "SELECT to_regclass('catalog_relational_build.search_documents')"
+        ).fetchone() == (None,)
+
+
 def check_scratch(work):
     archive = work / "core" / DATES[0] / "mbdump.tar.bz2"
+    decoder_tests = ROOT / "services/catalog-relational-worker/tests"
+    run(
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "none",
+        "-v",
+        f"{decoder_tests}:/decoder-tests:ro",
+        "--entrypoint",
+        "/worker/.venv/bin/python",
+        IMAGE,
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "/decoder-tests",
+        "-p",
+        "test_decoder.py",
+    )
     run(
         "docker",
         "run",
@@ -360,6 +496,9 @@ def compare(relational, json_local, rel_status, json_status, root, kind):
                 (full,),
             )
             assert (full,) in rel.execute("SELECT ingestion.expire()").fetchall()
+            assert rel.execute(
+                "SELECT id FROM catalog.generations WHERE id = %s", (second,)
+            ).fetchone() == (second,)
             assert (
                 rel.execute(
                     "SELECT to_regclass(%s)",
@@ -393,12 +532,28 @@ def compare(relational, json_local, rel_status, json_status, root, kind):
             ).fetchone()[0]
             partition_names = set(re.findall(r"search_keys_[0-9]+", json.dumps(plan)))
             assert partition_names == {f"search_keys_{current}"}, plan
+            with (
+                rel.transaction(),
+                psycopg.connect(rel_status["DB_URL"], autocommit=True) as rollback,
+            ):
+                assert rel.execute("SELECT * FROM ingestion.expire()").fetchall() == []
+                rollback.execute("SET lock_timeout = '100ms'")
+                try:
+                    rollback.execute("SELECT ingestion.rollback(%s, %s)", (current, second))
+                except psycopg.errors.LockNotAvailable:
+                    pass
+                else:
+                    raise AssertionError("Rollback crossed the expiry transaction lock")
+            assert active(rel) == current
+            check_build_failures(rel)
+        check_copy_recovery(rel_status, rel)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kind", action="store_true")
     parser.add_argument("--partitioned", action="store_true")
+    parser.add_argument("--heap-first", action="store_true", help="defer all candidate indexes")
     parser.add_argument("--port-base", type=int, default=57320)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(
@@ -411,9 +566,10 @@ def main():
         legacy = Local(
             root / "json-db", root / "unused", name + "-json", args.port_base + 10
         )
-        if args.partitioned:
+        if args.partitioned or args.heap_first:
             migrations(
-                ROOT / "supabase/migrations", relational.state / "supabase/migrations"
+                ROOT / "supabase/migrations", relational.state / "supabase/migrations",
+                heap_first=args.heap_first,
             )
         try:
             rel_status = relational.database()

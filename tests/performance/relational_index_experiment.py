@@ -7,7 +7,9 @@ TABLES = ("search_documents", "search_keys", "short_prefix_winners")
 PRIVATE = "catalog_relational_build"
 
 
-def migrations(source: Path, target: Path) -> None:
+def migrations(
+    source: Path, target: Path, *, heap_first: bool = False, credit_index: bool = False
+) -> None:
     """Generate a fresh destination variant. The serving migration files stay canonical."""
     target.mkdir(parents=True)
     first = min(source.glob("*.sql"))
@@ -78,9 +80,66 @@ def migrations(source: Path, target: Path) -> None:
     END IF;
     INSERT INTO catalog_relational_build.trials VALUES (candidate_id, started, attach_started, clock_timestamp());
 END;"""
+    if heap_first:
+        create = create[: create.index("    FOR idx IN")].replace(
+            "INCLUDING ALL", "INCLUDING ALL EXCLUDING INDEXES"
+        )
+        finish = finish[finish.index("    attach_started :="):]
+        finish = """
+    -- Recreate constraints with their supporting indexes, then recreate standalone indexes.
+    FOREACH base IN ARRAY ARRAY['search_documents', 'search_keys', 'short_prefix_winners'] LOOP
+        parent := to_regclass(format('catalog.%I', base));
+        FOR definition IN
+            SELECT pg_get_constraintdef(oid)
+            FROM pg_catalog.pg_constraint
+            WHERE conrelid = parent AND contype IN ('p', 'u')
+        LOOP
+            EXECUTE format('ALTER TABLE catalog_relational_build.%I ADD %s', base, definition);
+        END LOOP;
+        FOR definition IN
+            SELECT substring(pg_get_indexdef(i.indexrelid) FROM ' USING .*')
+            FROM pg_catalog.pg_index AS i
+            WHERE i.indrelid = parent AND NOT EXISTS (
+                SELECT FROM pg_catalog.pg_constraint WHERE conindid = i.indexrelid
+            )
+        LOOP
+            EXECUTE format('CREATE INDEX ON catalog_relational_build.%I%s', base, definition);
+        END LOOP;
+    END LOOP;
+""" + finish
+        finish = finish.replace(
+            "        EXECUTE format('ALTER TABLE catalog.%I ATTACH",
+            """        parent := to_regclass(format('catalog.%I', base));
+        child_table := to_regclass(format('catalog_relational_build.%I', child));
+        SELECT array_agg(indexrelid ORDER BY indexrelid) INTO prebuilt
+        FROM pg_catalog.pg_index WHERE indrelid = child_table;
+        EXECUTE format('ALTER TABLE catalog.%I ATTACH""",
+        ).replace(
+            "                       base, child, candidate_id);",
+            """                       base, child, candidate_id);
+        -- PostgreSQL matches index definitions at attach. A new OID would mean a rebuild.
+        IF prebuilt IS DISTINCT FROM (
+            SELECT array_agg(indexrelid ORDER BY indexrelid)
+            FROM pg_catalog.pg_index WHERE indrelid = child_table
+        ) THEN
+            RAISE EXCEPTION 'Partition % did not reuse its prebuilt indexes', child;
+        END IF;
+        IF EXISTS (
+            SELECT FROM pg_catalog.pg_constraint AS expected
+            WHERE expected.conrelid = parent AND expected.contype = 'f'
+                AND NOT EXISTS (
+                    SELECT FROM pg_catalog.pg_constraint AS actual
+                    WHERE actual.conrelid = child_table AND actual.convalidated
+                        AND actual.conparentid = expected.oid
+                )
+        ) THEN
+            RAISE EXCEPTION 'Partition % is missing a validated foreign key', child;
+        END IF;""",
+        )
     guard = guard.replace(
         "BEGIN\n",
         "DECLARE\n    base text; child text; idx text;\n"
+        "    parent regclass; child_table regclass; definition text; prebuilt oid[];\n"
         "    started timestamptz; attach_started timestamptz;\nBEGIN\n",
         1,
     )
@@ -114,6 +173,11 @@ CREATE TABLE {PRIVATE}.trials (
         END IF;"""
     assert baseline.count(removal) == 1
     baseline = baseline.replace(removal, drop)
+    if credit_index:
+        baseline += (
+            "\nCREATE INDEX artist_credits_artist_idx "
+            "ON catalog.artist_credits (generation_id, artist_mbid);\n"
+        )
     (target / first.name).write_text(baseline)
     for path in sorted(source.glob("*.sql"))[1:]:
         (target / path.name).write_bytes(path.read_bytes())

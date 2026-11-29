@@ -27,6 +27,10 @@ The Git-ignored cache at `.local/musicbrainz-core/` retains the latest verified 
 
 Check Docker VM and host disk headroom before a full import. Allow for the compressed archive and temporary PostgreSQL tables, sort files and indexes. The destination also needs space for the new candidate alongside the active and retained catalogs. Full-scale sizing is pending.
 
+The worker image streams the verified archive through lbzip2 with two decoder threads. A direct host invocation falls back to Python's bzip2 decoder if lbzip2 is absent. Check the `archive_decoder` event for the selected decoder and thread count. [Decoder benchmark](../../tests/performance/2026-11-28-relational-throughput.md#parallel-bzip2-decoder)
+
+The scratch loader validates the track field count and stores the recording and medium IDs used for artwork. Full imports aggregate aliases by entity once. The worker relays PostgreSQL COPY blocks to Supabase by source ID range. Each batch merges in its own transaction, and the `group_loaded` event reports the range count and transferred bytes. [Throughput report](../../tests/performance/2026-11-28-relational-throughput.md)
+
 ## Verify and operate
 
 For performance development, follow the [throughput implementation guide](../../project_plan/relational-import-throughput.md). Its checkpoint ledger tracks the control, experiments and combined rehearsal.
@@ -38,4 +42,4 @@ task relational:integration -- --kind
 task relational:integration -- --partitioned
 ```
 
-The integration runs use disposable destinations and small paired snapshots. The partitioned run tests building GIN indexes on a private generation and attaching them after the build. The regular relational workflow uses the standard catalog migrations. See the [deployment runbook](../../docs/runbooks/relational-catalog-refresh.md) for staging.
+The integration runs use disposable destinations and small paired snapshots. Pass `--partitioned` to test building GIN indexes on a private generation and `--heap-first` to test deferring all candidate indexes before attachment. The regular relational workflow uses the standard catalog migrations. See the [deployment runbook](../../docs/runbooks/relational-catalog-refresh.md) for staging.

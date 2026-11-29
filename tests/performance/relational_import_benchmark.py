@@ -85,10 +85,13 @@ def measured_search(status, seconds, exercise=None):
     }
 
 
-def benchmark(work, rounds):
+def benchmark(work, rounds, variants, control_image, measure_expiry, steady_seconds, settle_seconds):
     inputs = work
     date = min((inputs / "core").iterdir()).name
-    modes = {"json": 57520, "core": 57530, "partitioned": 57540}
+    modes = {
+        "json": 57520, "core": 57530, "partitioned": 57540,
+        "control": 57550, "heap": 57560, "heap-credit": 57570,
+    }
     suffix = uuid4().hex[:8]
     work = inputs / ("run-" + suffix)
     work.mkdir()
@@ -100,16 +103,22 @@ def benchmark(work, rounds):
             f"relational-bench-{name}-{suffix}",
             port,
         )
-        for name, port in modes.items()
+        for name, port in modes.items() if name in variants
     }
-    variant = projects["partitioned"].state / "supabase/migrations"
-    migrations(ROOT / "supabase/migrations", variant)
+    for kind in projects.keys() & {"partitioned", "heap", "heap-credit"}:
+        migrations(
+            ROOT / "supabase/migrations",
+            projects[kind].state / "supabase/migrations",
+            heap_first=kind != "partitioned",
+            credit_index=kind == "heap-credit",
+        )
     log = work / "results.jsonl"
     json_image = "discoveri-catalog-json-parity:local"
     run(
         "docker", "build", "-t", IMAGE, str(ROOT / "services/catalog-relational-worker")
     )
-    run("docker", "build", "-t", json_image, str(ROOT / "services/catalog-worker"))
+    if "json" in projects:
+        run("docker", "build", "-t", json_image, str(ROOT / "services/catalog-worker"))
 
     def trial(kind, status, attempt):
         project = projects[kind]
@@ -120,7 +129,7 @@ def benchmark(work, rounds):
         directory.mkdir(parents=True)
         for file in (inputs / category / date).iterdir():
             (directory / file.name).hardlink_to(file)
-        image = IMAGE if relational else json_image
+        image = control_image if kind == "control" else IMAGE if relational else json_image
         with psycopg.connect(status["DB_URL"], autocommit=True) as db:
             (lsn,) = db.execute("SELECT pg_current_wal_insert_lsn()::text").fetchone()
             elapsed = None
@@ -142,7 +151,9 @@ def benchmark(work, rounds):
                 (work / f"{kind}-{attempt}.log").write_text(result.stdout)
                 return result
 
-            steady = measured_search(status, 3) if attempt >= 2 else None
+            if attempt >= 2 and settle_seconds:
+                time.sleep(settle_seconds)
+            steady = measured_search(status, steady_seconds) if attempt >= 2 else None
             contention = measured_search(status, 0, refresh) if attempt >= 2 else None
             if contention is None:
                 refresh()
@@ -164,7 +175,7 @@ def benchmark(work, rounds):
                 "import_search": contention,
                 "fingerprints": fingerprint(db),
             }
-            if kind == "partitioned":
+            if kind in {"partitioned", "heap", "heap-credit"}:
                 sample["build_seconds"], sample["attach_seconds"] = db.execute("""
                     SELECT extract(epoch FROM attach_started - build_started)::float,
                            extract(epoch FROM attach_finished - attach_started)::float
@@ -175,6 +186,50 @@ def benchmark(work, rounds):
             print(json.dumps(sample), flush=True)
             # Match retention across variants. The disposable projects are removed at the end.
             return sample
+
+    def expiry(kind, status):
+        with psycopg.connect(status["DB_URL"], autocommit=True) as db:
+            ids = [value for (value,) in db.execute(
+                "SELECT id FROM catalog.generations WHERE displaced_at IS NOT NULL ORDER BY id"
+            )]
+            expired, retained = ids[0], ids[-1]
+            db.execute("""
+                UPDATE catalog.generations SET displaced_at = now() - interval '49 hours'
+                WHERE id = %s
+            """, (expired,))
+            before = fingerprint(db)
+            (current,) = db.execute("SELECT generation_id FROM catalog.active_generation").fetchone()
+            plan = db.execute("""
+                EXPLAIN (FORMAT JSON) SELECT 1 FROM catalog.artist_credits
+                WHERE generation_id = %s AND artist_group = 'artists'
+                    AND artist_mbid = '12345678-0000-4000-8000-000000000000'
+            """, (expired,)).fetchone()[0]
+            (index_bytes,) = db.execute(
+                "SELECT COALESCE(pg_relation_size(to_regclass('catalog.artist_credits_artist_idx')), 0)"
+            ).fetchone()
+            db.execute("SET statement_timeout = '20s'")
+            started = time.monotonic()
+            try:
+                removed = db.execute("SELECT ingestion.expire()").fetchall()
+            except psycopg.errors.QueryCanceled:
+                removed = None
+            elapsed = time.monotonic() - started
+            assert fingerprint(db) == before
+            if removed is not None:
+                assert removed == [(expired,)], removed
+                assert not db.execute("SELECT * FROM ingestion.expire()").fetchall()
+                with db.transaction(force_rollback=True):
+                    db.execute("SELECT ingestion.rollback(%s, %s)", (current, retained))
+                    assert db.execute(
+                        "SELECT generation_id FROM catalog.active_generation"
+                    ).fetchone() == (retained,)
+                    assert fingerprint(db) == before
+            result = {
+                "kind": kind, "expiry_seconds": elapsed, "removed": removed,
+                "index_bytes": index_bytes, "foreign_key_lookup_plan": plan,
+            }
+            (work / f"{kind}-expiry.json").write_text(json.dumps(result, indent=2))
+            print(json.dumps({k: v for k, v in result.items() if k != "foreign_key_lookup_plan"}))
 
     try:
         statuses = {kind: project.database() for kind, project in projects.items()}
@@ -194,6 +249,9 @@ def benchmark(work, rounds):
             print(
                 f"{kind}: median {statistics.median(seconds):.2f} s, range {min(seconds):.2f}–{max(seconds):.2f} s"
             )
+        if measure_expiry:
+            for kind, status in statuses.items():
+                expiry(kind, status)
     finally:
         for project in projects.values():
             if (project.state / "supabase/config.toml").exists():
@@ -204,5 +262,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sample", type=Path)
     parser.add_argument("--rounds", type=int, default=3, choices=range(1, 20))
+    parser.add_argument("--variants", nargs="+", default=["json", "core", "partitioned"],
+                        choices=["json", "core", "partitioned", "control", "heap", "heap-credit"])
+    parser.add_argument("--control-image")
+    parser.add_argument("--expiry", action="store_true")
+    parser.add_argument("--steady-seconds", type=int, default=3, choices=range(1, 61))
+    parser.add_argument("--settle-seconds", type=int, default=0, choices=range(0, 61))
     args = parser.parse_args()
-    benchmark(args.sample.resolve(), args.rounds)
+    if "control" in args.variants and not args.control_image:
+        parser.error("the control variant needs --control-image")
+    benchmark(
+        args.sample.resolve(), args.rounds, args.variants, args.control_image, args.expiry,
+        args.steady_seconds, args.settle_seconds,
+    )
