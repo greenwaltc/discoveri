@@ -46,8 +46,20 @@ def check_container_import(
     with worker_image(ROOT / "services/catalog-worker", work.name) as image:
         run = import_in_container(image, work.name, db_url, first)
         assert run.returncode == 0, run.stderr
-        published = json.loads(run.stdout.splitlines()[-1])
+        events = [json.loads(line) for line in run.stdout.splitlines()]
+        published = events[-1]
         assert published["status"] == "published"
+        assert published["elapsed_seconds"] >= 0
+        stages = [event["status"] for event in events]
+        assert (
+            stages.index("archive_complete")
+            < stages.index("loading_database")
+            < stages.index("database_load_complete")
+            < stages.index("preparing")
+            < stages.index("prepared")
+            < stages.index("publishing")
+            < stages.index("published")
+        )
         assert published["counts"]["songs"] == {
             "input": 4,
             "included": 4,
@@ -72,6 +84,13 @@ def check_container_import(
             rejected.returncode != 0
             and "Count for songs fell by more than 20 percent" in rejected.stderr
         ), rejected.stderr
+        failure = json.loads(rejected.stdout.splitlines()[-1])
+        assert failure["status"] == "import_failed" and failure["phase"] == "preparing"
+        assert failure["sqlstate"] == "P0001"
+        assert db.execute(
+            "SELECT report->>'phase' FROM ingestion.runs WHERE id = %s AND status = 'failed'",
+            (failure["generation"],),
+        ).fetchone() == ("preparing",)
         assert not db.execute("""
             SELECT 1 FROM catalog.short_prefix_winners AS p
             JOIN ingestion.runs AS r ON r.id = p.generation_id
@@ -270,7 +289,11 @@ def main() -> None:
             )
             if "--kind" in sys.argv[1:]:
                 subprocess.run(
-                    [sys.executable, ROOT / "scripts/dev/check_worker_cluster.py", work],
+                    [
+                        sys.executable,
+                        ROOT / "scripts/dev/check_worker_cluster.py",
+                        work,
+                    ],
                     env={**os.environ, "CATALOG_DATABASE_URL": status["DB_URL"]},
                     check=True,
                 )

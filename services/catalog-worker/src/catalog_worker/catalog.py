@@ -6,12 +6,14 @@ import sqlite3
 from collections.abc import Callable, Iterator
 from itertools import batched
 from pathlib import Path
+from time import monotonic
 from typing import Any, TypedDict
 from uuid import UUID
 
 import yaml
 
 from .archives import ENTITIES
+from .reporting import PROGRESS_INTERVAL_SECONDS, event
 from .source import InvalidRecord
 
 type Counts = dict[str, dict[str, int]]
@@ -70,10 +72,15 @@ def entities(kind: str, row: dict) -> Iterator[dict]:
     if kind != "release":
         yield row
         return
-    for medium in array(row["media"], "media"):
+    for position, medium in enumerate(array(row["media"], "media"), 1):
         if medium.get("pregap"):
             yield medium["pregap"]["recording"]
-        for track in array(medium["tracks"], "tracks"):
+        # MusicBrainz omits the regular track list for empty media, even with data tracks.
+        if "tracks" not in medium:
+            track_count = medium.get("track-count")
+            if type(track_count) is not int or track_count != 0:
+                raise ValueError(f"medium {position}: missing tracks without a zero track-count")
+        for track in array(medium.get("tracks", []), f"medium {position} tracks"):
             yield track["recording"]
         for track in array(medium.get("data-tracks", []), "data-tracks"):
             yield track["recording"]
@@ -143,6 +150,10 @@ def collect(
         group = GROUP[kind]
         tally = counts[group]
         number = 0
+        row: dict[str, Any] = {}
+        started = last_report = monotonic()
+        archive = f"{kind}.tar.xz"
+        event("archive_started", archive=archive)
         try:
             for number, row in read_records(kind):
                 # ISO partial dates sort by year, month and day. Unknown dates sort last.
@@ -176,13 +187,35 @@ def collect(
                                 "INSERT OR IGNORE INTO needed VALUES (?)",
                                 ((c["mbid"],) for c in entity["credits"]),
                             )
+                now = monotonic()
+                if now - last_report >= PROGRESS_INTERVAL_SECONDS:
+                    event(
+                        "archive_progress",
+                        archive=archive,
+                        records_processed=number,
+                        elapsed_seconds=round(now - started, 2),
+                        group=group,
+                        counts=tally,
+                    )
+                    last_report = now
         except InvalidRecord:
             tally["rejected"] += 1
             raise
         except (KeyError, ValueError, TypeError, AttributeError) as error:
             tally["rejected"] += 1
-            raise ValueError(f"{kind}:{number}: {error}") from error
+            reason = (
+                f"missing required field {error}" if isinstance(error, KeyError) else str(error)
+            )
+            raise InvalidRecord(kind, number, reason, row.get("id")) from error
         stage.commit()
+        event(
+            "archive_complete",
+            archive=archive,
+            records_processed=number,
+            elapsed_seconds=round(monotonic() - started, 2),
+            group=group,
+            counts=tally,
+        )
     missing = stage.execute("""
         SELECT mbid FROM needed EXCEPT SELECT mbid FROM entity WHERE kind = 'artists' LIMIT 10
     """).fetchall()

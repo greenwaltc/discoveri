@@ -264,14 +264,42 @@ class LocalCluster:
                     "Complete",
                     "Failed",
                 }:
-                    subprocess.run([*self.kubectl, "logs", ref], check=False)
+                    self.report_job(ref, failed=condition["type"] == "Failed")
                     if condition["type"] == "Failed":
                         raise ValueError(
                             f"{ref} failed: {condition.get('message', '')}"
                         )
                     return
             time.sleep(2 if time.monotonic() - started < 60 else 15)
+        self.report_job(ref, failed=True)
         raise TimeoutError(f"Timed out waiting for {ref}")
+
+    def report_job(self, ref: str, *, failed: bool) -> None:
+        if failed:
+            name = ref.split("/", 1)[1]
+            columns = (
+                "NAME:.metadata.name,PHASE:.status.phase,POD_REASON:.status.reason,"
+                "WAITING:.status.containerStatuses[*].state.waiting.reason,"
+                "TERMINATED:.status.containerStatuses[*].state.terminated.reason,"
+                "EXIT_CODE:.status.containerStatuses[*].state.terminated.exitCode"
+            )
+            subprocess.run(
+                [
+                    *self.kubectl,
+                    "--request-timeout=10s",
+                    "get",
+                    "pods",
+                    "-l",
+                    f"batch.kubernetes.io/job-name={name}",
+                    "-o",
+                    f"custom-columns={columns}",
+                ],
+                check=False,
+            )
+        subprocess.run(
+            [*self.kubectl, "--request-timeout=15s", "logs", "--tail=30", ref],
+            check=False,
+        )
 
     def stop_refresh(self, requested: str | None) -> None:
         jobs = json.loads(output(*self.kubectl, "get", "jobs", "-o", "json"))["items"]

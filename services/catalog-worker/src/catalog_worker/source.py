@@ -21,6 +21,16 @@ MAX_LINE = 64 * 1024 * 1024
 class InvalidRecord(ValueError):
     """A JSON line in an otherwise readable dump is invalid."""
 
+    def __init__(self, kind: str, line: int, reason: str, record_id: Any = None):
+        self.archive = f"{kind}.tar.xz"
+        self.line = line
+        self.record_mbid = (
+            record_id
+            if isinstance(record_id, str) and re.fullmatch(r"[0-9a-fA-F-]{36}", record_id)
+            else None
+        )
+        super().__init__(f"{kind}:{line}: {reason}")
+
 
 @dataclass(frozen=True)
 class Snapshot:
@@ -89,13 +99,13 @@ def read_archive(archive: Path, kind: str) -> Iterator[tuple[int, dict[str, Any]
             with stream:
                 for number, line in enumerate(iter(partial(stream.readline, MAX_LINE + 1), b""), 1):
                     if len(line) > MAX_LINE:
-                        raise InvalidRecord(f"{kind}:{number}: record exceeds {MAX_LINE} bytes")
+                        raise InvalidRecord(kind, number, f"record exceeds {MAX_LINE} bytes")
                     try:
                         row = json.loads(line)
                     except ValueError as error:
-                        raise InvalidRecord(f"{kind}:{number}: invalid JSON") from error
+                        raise InvalidRecord(kind, number, "invalid JSON") from error
                     if not isinstance(row, dict):
-                        raise InvalidRecord(f"{kind}:{number}: expected a JSON object")
+                        raise InvalidRecord(kind, number, "expected a JSON object")
                     yield number, row
         # Reading the xz footer also detects a truncated but checksum-matched local fixture.
         while xz.read(CHUNK):

@@ -5,6 +5,8 @@ from datetime import UTC, datetime
 
 import psycopg
 
+PROGRESS_INTERVAL_SECONDS = 15
+
 
 def event(status: str, **fields: object) -> None:
     print(

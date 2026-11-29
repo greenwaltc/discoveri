@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from catalog_worker.catalog import allowlist, batches, collect, entities, select
-from catalog_worker.source import records, resolve
+from catalog_worker.source import InvalidRecord, records, resolve
 
 DATE = "20260101-000000"
 
@@ -72,6 +72,38 @@ class SourceTests(unittest.TestCase):
             "data-tracks": [{"recording": {"id": 3}}],
         }
         self.assertEqual([r["id"] for r in entities("release", {"media": [medium]})], [1, 2, 3])
+
+    def test_zero_track_medium_can_omit_tracks_and_include_data_tracks(self):
+        # The November 28 dump contained empty DVD media and data-only media.
+        release = {
+            "media": [
+                {"track-count": 1, "tracks": [{"recording": {"id": 1}}]},
+                {"track-count": 0, "format": "DVD-Video"},
+                {"track-count": 0, "data-tracks": [{"recording": {"id": 2}}]},
+            ]
+        }
+        self.assertEqual([r["id"] for r in entities("release", release)], [1, 2])
+
+    def test_missing_nonempty_track_list_reports_release_location(self):
+        release = {
+            "id": "00000000-0000-4000-8000-000000000010",
+            "media": [{"track-count": 1}],
+        }
+        counts = {
+            group: dict.fromkeys(("input", "included", "emitted", "rejected"), 0)
+            for group in ("songs", "albums", "artists")
+        }
+        with (
+            closing(sqlite3.connect(":memory:")) as db,
+            self.assertRaisesRegex(InvalidRecord, "medium 1: missing tracks") as failure,
+        ):
+            collect(
+                db, lambda kind: iter([(20, release)] if kind == "release" else []), None, counts
+            )
+        self.assertEqual(failure.exception.archive, "release.tar.xz")
+        self.assertEqual(failure.exception.line, 20)
+        self.assertEqual(failure.exception.record_mbid, release["id"])
+        self.assertEqual(counts["songs"]["rejected"], 1)
 
     def test_artwork_selection_is_independent_of_track_order(self):
         recording = {

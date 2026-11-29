@@ -27,6 +27,8 @@ The full workflow starts or reuses local Supabase, applies pending migrations, p
 
 **Watch a download.** When `task worker:refresh:full` or `task worker:refresh` creates a Job, copy the printed `mise exec -- kubectl … logs -f …` command into a second terminal. Every ten seconds as data arrives, `download_progress` shows the archive name, bytes received, and average MiB/s. If the server supplies a total size, it also shows bytes expected and percent complete for that archive. `download_complete` confirms the checksum passed, including for downloads that finish before the first update. A reused archive logs `cache_hit`. The direct worker CLI prints the same events in its own terminal.
 
+**Watch the import.** `archive_verifying` shows when the worker starts hashing an existing archive. After verification, `archive_progress` gives source records scanned and cumulative candidate counts. `loading_database` reports the staged SQLite size, followed by `database_load_progress` as PostgreSQL batches commit. `preparing` marks index building and validation, which can run for some time before `prepared`. `published` confirms the new generation is searchable and reports total elapsed time.
+
 **Stop and resume.** From another terminal, run `task worker:stop` to delete the refresh Job and wait for its pod to exit. The host cache keeps downloaded bytes. Run the same refresh mode and pin the same snapshot date to continue. Look for `download_resumed` with the saved offset. MusicBrainz supports byte ranges. A mirror that returns the entire archive, or a partial that fails verification, triggers a clean download. After upgrading the worker, run `task worker:setup` to load the new image before retrying.
 
 **Recovery.** Closing the log stream leaves the Job running. Inspect it with `mise exec -- kubectl --kubeconfig .local/worker-kind/kubeconfig get jobs,pods`. A successful first run prints `published` and counts. The search RPC then reads that generation. After `task supabase:clear`, run the offline full workflow to rebuild from disk. Shutdown or cleanup removes the worker cluster. The next composed import recreates it and reuses cached downloads.
@@ -70,6 +72,8 @@ Subset mode selects by the recording or release group's own artist credits. It r
 ## Publication and recovery
 
 PostgreSQL keeps each attempt in `ingestion.runs`. Its ID is also the candidate generation ID. The report counts source occurrences, selected occurrences, unique emitted entities and invalid records by search group. Invalid data, missing artists, empty groups, unavailable indexes, or a count drop over 20% against the same mode and allowlist block publication. The seed has a different scope and provides no count baseline.
+
+Start with `import_failed` in the Job log or the report on the failed generation. It gives the failing phase, elapsed time and safe error message, plus archive, line and MBID for a malformed source record or SQLSTATE for a database error. The local launcher prints pod termination reasons, exit codes and recent worker logs on failure. If the pod is killed before it reports a failure, use the pod status and the last phase logged.
 
 Rerun the same command after a failure. A fresh attempt replaces an interrupted one. A published snapshot, mode, allowlist digest and pipeline version return the original generation ID, including after rollback. Change `PIPELINE` when a transformation change requires rebuilding the same input.
 

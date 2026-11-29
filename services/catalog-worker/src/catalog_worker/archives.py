@@ -178,12 +178,17 @@ def archive_path(
     filename = f"{kind}.tar.xz"
     if directory is not None:
         path = directory / filename
+        event("archive_verifying", archive=filename, compressed_bytes=path.stat().st_size)
         if not matches(path, source["sha256"]):
             raise OSError(f"{kind}: SHA-256 mismatch")
         yield path
         return
     path = (cache or scratch) / filename
-    if cache and path.exists() and matches(path, source["sha256"]):
+    cached = False
+    if cache and path.exists():
+        event("archive_verifying", archive=filename, compressed_bytes=path.stat().st_size)
+        cached = matches(path, source["sha256"])
+    if cached:
         event("cache_hit", archive=filename)
     else:
         event("downloading", archive=filename)
