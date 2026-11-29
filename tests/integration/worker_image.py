@@ -25,7 +25,7 @@ def worker_image(context: Path, project: str) -> Iterator[str]:
 
 
 def import_in_container(
-    image: str, project: str, db_url: str, snapshot: Path
+    image: str, project: str, db_url: str, snapshot: Path, *options: str
 ) -> subprocess.CompletedProcess[str]:
     """Run a full import and return the worker's output, including validation failures."""
     # The host URL uses a published port. Inside the project network PostgreSQL listens on 5432.
@@ -44,6 +44,7 @@ def import_in_container(
             "full",
             "--directory",
             destination,
+            *options,
         ],
         env={**os.environ, "CATALOG_DATABASE_URL": dsn},
         text=True,

@@ -9,7 +9,9 @@ from urllib.parse import urlsplit
 from .release import DEFAULT_RELEASE_WORKERS, MAX_RELEASE_WORKERS
 from .source import DEFAULT_DUMP_BASE_URL
 
+DEFAULT_BATCH_SIZE = 2_000
 MAX_BATCH_SIZE = 10_000
+LOAD_METHODS = ("json", "copy")
 
 
 @dataclass(frozen=True)
@@ -23,6 +25,7 @@ class WorkerConfig:
     dump_base_url: str
     cache_dir: Path | None
     release_workers: int
+    load_method: str
 
     @classmethod
     def parse(cls, argv: Sequence[str], env: Mapping[str, str]) -> "WorkerConfig":
@@ -45,8 +48,14 @@ class WorkerConfig:
         parser.add_argument(
             "--batch-size",
             type=int,
-            default=500,
+            default=DEFAULT_BATCH_SIZE,
             help="maximum entities per load (default: %(default)s)",
+        )
+        parser.add_argument(
+            "--load-method",
+            choices=LOAD_METHODS,
+            default="json",
+            help="PostgreSQL batch transport (default: %(default)s)",
         )
         parser.add_argument(
             "--release-workers",
@@ -82,4 +91,5 @@ class WorkerConfig:
             args.dump_base_url.rstrip("/"),
             args.cache_dir,
             args.release_workers,
+            args.load_method,
         )

@@ -8,8 +8,17 @@ from catalog_worker.config import WorkerConfig
 class WorkerConfigTests(unittest.TestCase):
     def test_default_batch_and_secret_handling(self):
         config = WorkerConfig.parse(["--mode", "full"], {"CATALOG_DATABASE_URL": "secret-dsn"})
-        self.assertEqual(config.batch_size, 500)
+        self.assertEqual(config.batch_size, 2000)
+        self.assertEqual(config.load_method, "json")
         self.assertNotIn("secret-dsn", repr(config))
+
+    def test_copy_overrides_the_default_transport(self):
+        config = WorkerConfig.parse(
+            ["--mode", "full", "--load-method", "copy", "--batch-size", "10000"],
+            {"CATALOG_DATABASE_URL": "test"},
+        )
+        self.assertEqual(config.load_method, "copy")
+        self.assertEqual(config.batch_size, 10_000)
 
     def test_release_workers_accept_serial_override_and_reject_out_of_range(self):
         env = {"CATALOG_DATABASE_URL": "test"}

@@ -18,6 +18,7 @@ The full workflow starts or reuses local Supabase, applies pending migrations, p
 | `task dev:import:full -- --snapshot YYYYMMDD-HHMMSS` | Pin an exact upstream date. Use the date from the stopped Job's `loading` event to resume a download even if upstream `LATEST` has advanced. |
 | `task dev:import:full -- --offline YYYYMMDD-HHMMSS` | Read a cached or manually supplied dated directory without contacting MusicBrainz. A fresh worker setup may still pull container images. |
 | `task dev:import:full -- --release-workers 1` | Run release parsing and normalization inline for comparison or on a CPU-constrained machine. The same option works with subset imports and repeat refreshes. |
+| `task dev:import:full -- --load-method copy --batch-size 10000` | Compare typed COPY and a larger batch on a fresh candidate. Subset imports and repeat refreshes accept the same options. |
 | `task worker:refresh` | Run the same pipeline with the checked-in development artist allowlist. Accepts the same date options. |
 | `task worker:stop` | Stop the active local refresh Job. If several are active, use `task worker:stop -- JOB_NAME` with the name printed at launch. |
 | `task worker:integration:kind` | Exercise local and CI Jobs with tiny fixtures in a disposable database and cluster. |
@@ -59,7 +60,9 @@ task worker:import -- --mode subset --allowlist services/catalog-worker/artists.
 
 For signed inputs the host CLI needs `gpgv` on PATH (on macOS, `brew install gnupg`). The container includes it. The packaged MusicBrainz public key has fingerprint `D5E63B4BDCCE195642948684B8FC2375C777580F`. Changes to that trust root require verifying the replacement against upstream. Set `--cache-dir PATH` to opt into persistent caching in the host CLI. Omit it for temporary downloads. [MusicBrainz signing-key documentation](https://musicbrainz.org/doc/MusicBrainz_Database/Download#ASC_files)
 
-The default source is the date advertised by MusicBrainz in `LATEST`. For a trusted mirror with the same directory layout, pass its HTTPS root with `--dump-base-url`. A local `--directory` takes precedence over remote sources. Use `--snapshot YYYYMMDD-HHMMSS` to pin a remote date, or `--directory /path/to/YYYYMMDD-HHMMSS` for local archives with their `SHA256SUMS`. Use `--mode full` alone for production. The same CLI runs in the worker image. Set `--batch-size` to the maximum entities per database load (1–10,000, default 500). This applies per invocation and bounds the in-memory batch.
+The default source is the date advertised by MusicBrainz in `LATEST`. For a trusted mirror with the same directory layout, pass its HTTPS root with `--dump-base-url`. A local `--directory` takes precedence over remote sources. Use `--snapshot YYYYMMDD-HHMMSS` to pin a remote date, or `--directory /path/to/YYYYMMDD-HHMMSS` for local archives with their `SHA256SUMS`. Use `--mode full` for production. The same CLI runs in the worker image.
+
+Set `--batch-size` to 1–10,000 entities per database load. The default is 2,000. Set `--load-method copy` to use PostgreSQL COPY after applying the additive migration. JSON is the default based on local measurements. The release Job accepts both options in its worker arguments. The `loading_database` event reports the method and batch size. Use fresh disposable databases or unpublished snapshots for comparisons because a previously published input replays without loading. [Bulk-loading decision](../../project_context/decisions/0027-catalog-bulk-load.md)
 
 ```sh
 docker build -t discoveri-catalog-worker services/catalog-worker

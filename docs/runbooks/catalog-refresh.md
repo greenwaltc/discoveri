@@ -24,6 +24,8 @@ The worker and maintenance CronJobs share a tested Linux/amd64 image. The refres
    kubectl -n discoveri-staging get job "$job"
    ```
 
+   The worker defaults to 2,000 entities per JSON batch. To compare typed COPY or different batch sizes, set `--load-method` and `--batch-size` in the worker arguments for a Job against a disposable database. Check the `loading_database` and `database_load_complete` events. Both methods use the same published-input replay key. [Bulk-loading decision](../../project_context/decisions/0027-catalog-bulk-load.md)
+
 6. After the rehearsal and promotion approval, pin the same digest in the production overlay. In that same reviewed change, set its `/spec/suspend` patch value to `false` to enable both schedules. Reconcile the approved revision. Bootstrap immediately by running the same command in `discoveri-production`. A later weekly run exits early if the input was published already. Verify storage reclamation for completed and failed Jobs with `kubectl -n discoveri-production get jobs,pvc` and check GKE disks after the ten-minute Job TTL.
 
 ## Monitor and recover

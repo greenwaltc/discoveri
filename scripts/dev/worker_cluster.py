@@ -18,6 +18,7 @@ import yaml
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
+from catalog_worker.config import LOAD_METHODS, MAX_BATCH_SIZE
 from catalog_worker.release import MAX_RELEASE_WORKERS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -337,12 +338,25 @@ def main() -> None:
         choices=range(1, MAX_RELEASE_WORKERS + 1),
         help="override release normalization processes for this refresh",
     )
+    parser.add_argument("--load-method", choices=LOAD_METHODS, help="override the batch transport")
+    parser.add_argument("--batch-size", type=int, help="override the entities per database batch")
     args = parser.parse_args()
     date = args.snapshot if args.snapshot is not None else args.offline
     if date is not None and not re.fullmatch(r"[0-9]{8}-[0-9]{6}", date):
         parser.error("expected YYYYMMDD-HHMMSS")
-    if args.release_workers is not None and args.action not in {"subset", "full"}:
-        parser.error("--release-workers applies to a refresh Job")
+    if args.batch_size is not None and not 1 <= args.batch_size <= MAX_BATCH_SIZE:
+        parser.error(f"--batch-size must be between 1 and {MAX_BATCH_SIZE}")
+    overrides = [
+        (flag, str(value))
+        for flag, value in (
+            ("--release-workers", args.release_workers),
+            ("--load-method", args.load_method),
+            ("--batch-size", args.batch_size),
+        )
+        if value is not None
+    ]
+    if overrides and args.action not in {"subset", "full"}:
+        parser.error(f"{overrides[0][0]} applies to a refresh Job")
     os.environ["KIND_EXPERIMENTAL_PROVIDER"] = "docker"
     cluster = LocalCluster(
         "discoveri-worker", ROOT / ".local/worker-kind", ROOT / ".local/musicbrainz"
@@ -362,8 +376,8 @@ def main() -> None:
         worker_args.extend(["--directory", "/cache/" + args.offline])
     elif args.snapshot:
         worker_args.extend(["--snapshot", args.snapshot])
-    if args.release_workers is not None:
-        worker_args.extend(["--release-workers", str(args.release_workers)])
+    for flag, value in overrides:
+        worker_args.extend([flag, value])
     cluster.run_job(REFRESH, worker_args)
 
 

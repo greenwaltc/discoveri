@@ -44,9 +44,14 @@ def check_container_import(
     reduced = pack(partial, work / "repacked" / second.name)
 
     with worker_image(ROOT / "services/catalog-worker", work.name) as image:
-        run = import_in_container(image, work.name, db_url, first)
+        run = import_in_container(
+            image, work.name, db_url, first, "--load-method", "copy", "--batch-size", "2"
+        )
         assert run.returncode == 0, run.stderr
         events = [json.loads(line) for line in run.stdout.splitlines()]
+        load = next(e for e in events if e["status"] == "loading_database")
+        assert load["load_method"] == "copy" and load["batch_size"] == 2
+        assert next(e for e in events if e["status"] == "database_load_complete")["batches_loaded"] == 4
         assert [(e["archive"], e["decoder"]) for e in events if e["status"] == "archive_decoder"] == [
             ("release.tar.xz", "xz")
         ]

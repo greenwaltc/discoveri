@@ -53,6 +53,7 @@ def main() -> int:
                         config.batch_size,
                         config.cache_dir,
                         config.release_workers,
+                        load_method=config.load_method,
                     )
                 return 0
             except (OSError, IncompleteRead, psycopg.OperationalError) as exc:

@@ -12,6 +12,8 @@ Keep staging, run history, inactive rows and worker procedures in private schema
 
 Migration, import and client roles have different duties. Grant the worker only the reads, candidate writes and controlled lifecycle operations it needs. Test with real client roles over the Data API and exercise direct access to private data and ingestion writes. Future Auth-backed user tables require user-scoped policies and cross-user denial tests.
 
+For COPY imports, grant INSERT on a session-local input table and check its namespace, kind and owner before reading it from a privileged function. Merge only into a loading candidate. Keep COPY and the merge in one transaction so a failed entity or credit write rolls back the whole batch.
+
 ## Publication, rollback and expiry
 
 1. Bind a private candidate to its manifest, import mode, applicable allowlist revision and pipeline version. Allow writes only while it is being built. Before marking ready, validate relationships, uniqueness, indexes and counts by entity type. Record counts and investigate empty groups or unexplained drops against the last successful run, accounting for an intentional scope change.

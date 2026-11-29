@@ -30,6 +30,7 @@ Each architecture decision record (ADR) captures one durable choice. The initial
 | [0024](0024-maintain-local-cleanup.md) | Keep local cleanup current as the stack evolves |
 | [0025](0025-maintain-composed-workflows.md) | Keep composed Taskfile workflows current as components change |
 | [0026](0026-partitioned-recording-staging.md) | Partition recording deduplication on job scratch |
+| [0027](0027-catalog-bulk-load.md) | Tune JSON batches and support typed PostgreSQL COPY |
 
 Use an ADR for a change that affects a public interface, component boundary, storage model, security policy, operating model, or another choice a future contributor is likely to revisit. Keep routine fixes and tuning in their implementation and Git history.
 

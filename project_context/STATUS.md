@@ -8,13 +8,15 @@ Local Supabase has Taskfile commands for startup, status, migrations, reseeding 
 
 ## Next milestones
 
-Provision staging, apply both migrations, supply the scoped login secrets and pin the tested image digest. Rehearse a full weekly refresh and validate GKE scratch reclamation before production promotion. [Catalog refresh runbook](../docs/runbooks/catalog-refresh.md)
+Provision staging, apply the pending migrations, supply the scoped login secrets and pin the tested image digest. Rehearse a full weekly refresh and validate GKE scratch reclamation before production promotion. [Catalog refresh runbook](../docs/runbooks/catalog-refresh.md)
 
 Benchmark ranked search in staging at 20 concurrent users in steady operation and during an actual import. The ceiling is 300 ms p95, preferably below 200 ms. An existing development stack from the prior migration history needs a fresh database or a reset when its data can be discarded. [Initial database baseline](../supabase/README.md#initial-database-baseline)
 
 Measure a complete snapshot scan with the development artist allowlist, including scratch space, import time and search latency during publication. Verify a representative imported catalog through the Flutter client. [Acceptance criteria](../project_plan/acceptance.md)
 
 ## Verification and open choices
+
+- PostgreSQL loads now default to 2,000 JSON entities per batch. A disposable local benchmark used 80,068 recordings and 15,683 credited artists, with averages of 1.66 seconds at 500 JSON rows, 1.52 at 2,000, and 1.46 at 10,000. Typed COPY averaged 1.74 seconds at 10,000 and is available via `--load-method copy`. The additive migration preserved the 526 seeded entities and active pointer, and both transports worked after upgrade. `dev:check`, 54 database assertions, and both disposable integration suites passed. Hosted load throughput and concurrent search latency are still open. [Bulk-loading decision](decisions/0027-catalog-bulk-load.md)
 
 - Song staging now appends by recording MBID and reduces bounded partitions on job scratch. In a 2 GiB Colima container, the standalone recording archive plus the first 125,000 releases from snapshot `20261128-001001` took 36.3 seconds through staging versus 46.1 seconds with SQLite song deduplication. Both emitted 1,417,239 songs. Final scratch went from 684 MB to 464 MB, with 615 MB in raw partitions before reduction. The 25,000-release sample plus standalone recordings matched the old ordered payload fingerprint. `dev:check` and both disposable integration suites passed. Full-snapshot scratch, PostgreSQL loading time and production sizing remain open. [Staging decision](decisions/0026-partitioned-recording-staging.md)
 

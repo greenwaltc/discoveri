@@ -1,6 +1,6 @@
 BEGIN;
 SET LOCAL search_path = extensions, public;
-SELECT plan(12);
+SELECT plan(18);
 
 SELECT ok(NOT has_schema_privilege('anon', 'ingestion', 'USAGE')
       AND NOT has_schema_privilege('authenticated', 'ingestion', 'USAGE'),
@@ -9,6 +9,10 @@ SELECT ok(NOT has_table_privilege('catalog_worker', 'catalog.active_generation',
       AND NOT has_table_privilege('catalog_worker', 'catalog.entities', 'INSERT')
       AND NOT has_function_privilege('catalog_worker', 'ingestion.expire()', 'EXECUTE'),
       'Worker writes must go through candidate operations');
+SELECT ok(has_function_privilege('catalog_worker', 'ingestion.open_copy_stage()', 'EXECUTE')
+      AND NOT has_function_privilege('anon', 'ingestion.merge_copy_batch(bigint)', 'EXECUTE')
+      AND NOT has_function_privilege('catalog_maintenance', 'ingestion.open_copy_stage()', 'EXECUTE'),
+      'Only the import role can use the COPY staging functions');
 
 SELECT ok(has_function_privilege('catalog_maintenance', 'ingestion.expire()', 'EXECUTE')
       AND has_function_privilege('catalog_maintenance', 'ingestion.active_import()', 'EXECUTE')
@@ -26,6 +30,28 @@ SELECT throws_ok(format('SELECT ingestion.publish(%s)', run_id), 'P0002', NULL,
 SELECT throws_ok(format('SELECT ingestion.prepare(%s, %L)', run_id, '{}'), 'P0001', NULL,
                  'Empty candidates fail validation') FROM candidate;
 
+GRANT SELECT ON pg_temp.candidate TO catalog_worker;
+-- Let the restricted role call pgTAP assertions within this rolled-back test.
+GRANT USAGE ON SCHEMA extensions TO catalog_worker;
+SET LOCAL ROLE catalog_worker;
+CREATE TEMPORARY TABLE discoveri_catalog_input (ignored text);
+SELECT throws_ok(format('SELECT ingestion.merge_copy_batch(%s)', run_id), '42501',
+                 'Catalog COPY stage must be initialized in this session',
+                 'The guarded merge rejects a caller-owned staging table') FROM candidate;
+DROP TABLE pg_temp.discoveri_catalog_input;
+SELECT ingestion.open_copy_stage();
+SELECT throws_ok('SELECT * FROM pg_temp.discoveri_catalog_input', '42501', NULL,
+                 'The worker has INSERT-only access to the typed input');
+INSERT INTO pg_temp.discoveri_catalog_input
+    (group_name, mbid, display_name, subtype, aliases, artist_mbids, credited_names, join_phrases)
+VALUES ('songs', '00000000-0000-4000-8000-000000000010', 'Broken credit', 'Recording', '{}',
+        ARRAY['00000000-0000-4000-8000-000000000011'::uuid], ARRAY['Missing'], ARRAY['']);
+SELECT throws_ok(format('SELECT ingestion.merge_copy_batch(%s)', run_id), '23503', NULL,
+                 'A COPY batch must resolve its artist credits') FROM candidate;
+RESET ROLE;
+SELECT is((SELECT count(*) FROM catalog.entities WHERE generation_id = (SELECT run_id FROM candidate)),
+          0::bigint, 'A failed credit merge rolls back the whole catalog batch');
+
 -- Copy the seeded generation to exercise lifecycle guards with valid entities and indexes.
 INSERT INTO catalog.entities (generation_id, group_name, mbid, display_name, subtype, artist_credit, aliases)
 SELECT c.run_id, e.group_name, e.mbid, e.display_name, e.subtype, e.artist_credit, e.aliases
@@ -37,6 +63,8 @@ FROM catalog.artist_credits AS a CROSS JOIN candidate AS c WHERE a.generation_id
 SELECT ingestion.prepare(run_id, '{"artists":{"emitted":56},"songs":{"emitted":436},"albums":{"emitted":34}}') FROM candidate;
 SELECT throws_ok(format('SELECT ingestion.load_batch(%s, %L)', run_id, '[]'), 'P0001', NULL,
                  'A ready candidate is immutable') FROM candidate;
+SELECT throws_ok(format('SELECT ingestion.merge_copy_batch(%s)', run_id), 'P0001',
+                 'Candidate is closed for writes', 'COPY also rejects a ready candidate') FROM candidate;
 SELECT ingestion.publish(run_id) FROM candidate;
 
 CREATE TEMP TABLE next_run AS

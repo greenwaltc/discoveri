@@ -12,6 +12,7 @@ from psycopg.types.json import Jsonb
 
 from .archives import snapshot_cache
 from .catalog import Counts, batches, collect
+from .database_load import copy_batch
 from .release import DEFAULT_RELEASE_WORKERS
 from .reporting import PROGRESS_INTERVAL_SECONDS, event, message
 from .source import InvalidRecord, Snapshot, snapshot_lines
@@ -28,6 +29,8 @@ def import_snapshot(
     batch_size: int,
     cache_dir: Path | None = None,
     release_workers: int = DEFAULT_RELEASE_WORKERS,
+    *,
+    load_method: str = "json",
 ) -> None:
     """Publish or report a replay on a caller-owned autocommit session that holds the import lock."""
     db.execute("SET ROLE catalog_worker")
@@ -77,13 +80,21 @@ def import_snapshot(
                     scratch_bytes=(scratch / "catalog.sqlite").stat().st_size
                     + sum(path.stat().st_size for path in song_files),
                     batch_size=batch_size,
+                    load_method=load_method,
                     counts=counts,
                     **context,
                 )
                 loaded = 0
+                if load_method == "copy":
+                    db.execute("SELECT ingestion.open_copy_stage()")
                 with closing(batches(stage, batch_size, song_files)) as load_batches:
                     for loaded, batch in enumerate(load_batches, 1):
-                        db.execute("SELECT ingestion.load_batch(%s, %s::jsonb)", (candidate, batch))
+                        if load_method == "copy":
+                            copy_batch(db, candidate, batch)
+                        else:
+                            db.execute(
+                                "SELECT ingestion.load_batch(%s, %s::jsonb)", (candidate, batch)
+                            )
                         now = monotonic()
                         if now - last_report >= PROGRESS_INTERVAL_SECONDS:
                             event(

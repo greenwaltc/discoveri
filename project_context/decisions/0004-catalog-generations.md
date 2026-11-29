@@ -7,4 +7,6 @@ An import can fail partway through, and each search needs a coherent set of resu
 
 Retain the displaced generation for 48 hours for rollback. Expire inactive generations separately from import and coordinate cleanup with publication and rollback. Budget for concurrent generations, search indexes, and staging during a refresh. Test interrupted imports, stale publishers, rollback, and expiry races against real PostgreSQL.
 
+[ADR 0027](0027-catalog-bulk-load.md) sets the default database batch size and adds session-local typed COPY for imports.
+
 [Catalog plan](../../project_plan/catalog.md) · [Catalog standards](../../standards/components/catalog.md) · [Count validation decision](0010-snapshot-coverage-and-counts.md)

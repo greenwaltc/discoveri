@@ -31,4 +31,6 @@ The seed-specific tests expect generation 1 to be active. The SQL tests use a sy
 
 The [initial migration](migrations/20261127000400_initial_catalog.sql) is for an empty Supabase database. It defines the catalog, prepared search data, ingestion procedures and grants. The seed and snapshot worker build prefix winners with the search documents.
 
+The [COPY migration](migrations/20261129000100_catalog_copy_load.sql) adds an optional load method for the worker. Apply it to an existing baseline with `task supabase:migrate` before using `--load-method copy`.
+
 For a local stack created from the previous migration history, export any data you want to keep and use `task supabase:reset` when the database can be discarded. Provision a fresh Supabase project for rollout of this baseline. The migration creates the schema directly, so it cannot be applied over an existing Discoveri catalog. [Baseline decision](../project_context/decisions/0018-initial-database-baseline.md)
