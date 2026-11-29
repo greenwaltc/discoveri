@@ -12,7 +12,7 @@ Set up the host tools and run these tasks from the repository root. If Task is a
 |---|---|
 | `task dev:cold-start` | First run or after dependency changes. Install locked tools, resolve Flutter packages and launch the app against local Supabase. |
 | `task dev:warm-start` | Daily use. Start or reuse Supabase, apply pending migrations and launch Flutter. |
-| `task dev:shutdown` | After quitting Flutter, stop Supabase and remove the disposable worker cluster, including any active Jobs. |
+| `task dev:shutdown` | After quitting Flutter, stop local Supabase projects and remove disposable import clusters, including their active Jobs. |
 | `task dev:cleanup` | Shut down local services and clear generated Flutter build files. |
 
 Both starts open Chrome by default. Pass `PLATFORM` and `DEVICE` to run on a mobile target. Shutdown and cleanup preserve the database and MusicBrainz download cache. [Lifecycle and additional workflows](project_plan/local-development.md#local-development-workflows) · [Android](apps/client/guides/android-device.md) · [iPhone](apps/client/guides/ios-device.md)
@@ -27,10 +27,13 @@ task dev:import:full
 
 The refresh command prints a log command you can run in a second terminal to watch each archive download. For disk requirements, offline replays and recovery, see [Run a full MusicBrainz import locally](services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally). For deployment, see the [GKE refresh runbook](docs/runbooks/catalog-refresh.md).
 
+Use `task relational:refresh:full` for the independent MusicBrainz core importer and its dedicated local Supabase stack. [Relational importer guide](services/catalog-relational-worker/README.md)
+
 | Directory | What belongs there |
 |---|---|
 | `apps/client/` | Flutter UI, Supabase adapter, platform runners, and client tests |
-| `services/catalog-worker/` | Python MusicBrainz snapshot importer, worker image, and recovery commands. [Worker setup](services/catalog-worker/README.md) |
+| `services/catalog-worker/` | Python MusicBrainz JSON snapshot importer, worker image, and recovery commands. [Worker setup](services/catalog-worker/README.md) |
+| `services/catalog-relational-worker/` | Core archive verification, scratch PostgreSQL projection, and independent import. [Worker guide](services/catalog-relational-worker/README.md) |
 | [`supabase/`](supabase/README.md) | Local database setup, MusicBrainz seed, search RPC, and database tests |
 | [`contracts/search/`](contracts/search/README.md) | YAML schemas and examples for the public search RPC, plus the validation command |
 | `infrastructure/` | Local tooling configuration and Pulumi infrastructure on GCP |

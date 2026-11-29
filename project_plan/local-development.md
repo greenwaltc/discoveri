@@ -30,10 +30,11 @@ Run from the repository root. `task --list --sort=none` lists the composed tasks
 |---|---|
 | `task dev:cold-start` | Install or reuse locked CLIs, resolve Flutter dependencies and run warm start. Useful on a fresh checkout or after lockfile changes. |
 | `task dev:warm-start` | Start or reuse local Supabase, apply pending migrations and launch Flutter with hot reload. The first Supabase start loads the seed. |
-| `task dev:shutdown` | Delete the local worker kind cluster and its Jobs, then stop Supabase with its volumes preserved. |
+| `task dev:shutdown` | Delete local import clusters and their Jobs, then stop both Supabase projects with their volumes preserved. |
 | `task dev:cleanup` | Run shutdown, then clear Flutter build output and generated package metadata. |
 | `task dev:backend` | Start and migrate Supabase for work without a Flutter session. |
 | `task dev:import` or `task dev:import:full` | Prepare the worker and run a single import with the development artist allowlist or the full catalog. |
+| `task relational:refresh:full` or `task relational:refresh:subset` | Prepare the isolated Supabase and kind resources and import the MusicBrainz core dump. [Relational importer](../services/catalog-relational-worker/README.md) |
 | `task dev:check` | Check the search contract, analyze and test Flutter, and run offline worker checks. Use `task worker:integration:kind` for a disposable fixture import and public search. |
 
 Starts use Chrome by default. For mobile, supply both values, for example `task dev:warm-start PLATFORM=android DEVICE=Pixel_7`. Press `q` in the Flutter terminal before shutdown or cleanup so Flutter releases its device connection and proxy. Run teardown on the same reachable Docker context used for startup. Both teardown tasks preserve database volumes, the snapshot cache and the shared Docker engine. Use `client:mobile:shutdown` to stop a selected emulator or simulator.

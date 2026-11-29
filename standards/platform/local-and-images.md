@@ -26,7 +26,7 @@ Review composed Taskfile workflows when any component changes its prerequisites,
 |---|---|
 | `dev:cold-start` | First-run setup changes, such as pinned tools, dependency installation, or initialization. |
 | `dev:warm-start` and `dev:backend` | Required services, migrations, readiness, launch options, or reuse of existing state changes. Put shared backend steps in `dev:backend` so both startup paths inherit them. |
-| `dev:import` and `dev:import:full` | Worker setup, import modes, arguments, or recovery behavior changes. Keep catalog imports explicit. |
+| `dev:import`, `dev:import:full`, and the `relational:refresh:*` tasks | Worker setup, import modes, arguments, or recovery behavior changes. Keep catalog imports explicit and scoped to their destination. |
 | `dev:check` and other verification workflows | A component's checks, test prerequisites, or failure reporting changes. |
 
 Apply the same review to component-level and future compositions. Verify changed behavior through the affected composed entry points. Use a fresh setup for first-run changes, existing state for warm-start changes, and bounded fixtures for import changes where they exercise the affected path. Use a disposable environment for tests that could disrupt active local services or modify existing data. [Local development workflows](../../project_plan/local-development.md#local-development-workflows)

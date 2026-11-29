@@ -16,10 +16,11 @@ tasks:
       - task: '{{if or .PLATFORM .DEVICE}}client:run:mobile{{else}}client:run:web{{end}}'
 
   dev:shutdown:
-    desc: Remove the disposable worker cluster and stop Supabase, keeping database and snapshot data
+    desc: Remove local import clusters and stop Supabase projects, keeping database and snapshot data
     cmds:
       - mise exec -- sh scripts/dev/local-docker.sh check
       - task: worker:cluster:delete
+      - task: relational:shutdown
       - task: supabase:stop
 
   dev:cleanup:
@@ -48,12 +49,25 @@ tasks:
       - task: worker:refresh:full
 
   dev:check:
-    desc: Run the search contract, Flutter, and offline worker checks and tests
+    desc: Run the search contract, Flutter, and both offline worker suites
     cmds:
       - task: contracts:search:check
       - task: client:check
       - task: client:test
       - task: worker:check
+      - task: relational:check
+
+  relational:refresh:full:
+    desc: Prepare the isolated relational stack and import a full core snapshot
+    cmds:
+      - task: relational:local
+        vars: { ACTION: full }
+
+  relational:refresh:subset:
+    desc: Prepare the isolated relational stack and import the development artist subset
+    cmds:
+      - task: relational:local
+        vars: { ACTION: subset }
 
   # Component tasks for targeted development and recovery.
   tools:install:
@@ -256,3 +270,50 @@ tasks:
     desc: Build the Flutter web client for release
     cmds:
       - mise exec -- python scripts/dev/flutter_sdk.py flutter build web --release
+
+  relational:local:
+    internal: true
+    cmds:
+      - mise exec -- sh scripts/dev/local-docker.sh start
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py {{.ACTION}} {{.CLI_ARGS}}
+
+  relational:status:
+    desc: List local relational import Jobs
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py status
+
+  relational:stop:
+    desc: Cancel a specified local relational import Job and keep downloaded bytes
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py stop {{.CLI_ARGS}}
+
+  relational:shutdown:
+    desc: Stop the isolated relational database and remove its Jobs, preserving data and cache
+    status:
+      - test ! -f .local/relational/supabase/config.toml
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py shutdown
+
+  relational:check:
+    desc: Run the relational worker's offline checks
+    dir: services/catalog-relational-worker
+    cmds:
+      - mise exec -- uv run --locked ruff check src tests
+      - mise exec -- uv run --locked mypy src
+      - mise exec -- uv run --locked python -m unittest discover -s tests
+
+  relational:integration:
+    desc: Compare relational and JSON imports on disposable Supabase projects
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python tests/integration/check_relational_import.py {{.CLI_ARGS}}
+
+  relational:logs:
+    desc: Stream logs for a local relational import Job
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py logs {{.CLI_ARGS}}
+
+  relational:expire:
+    desc: Run scoped maintenance on the isolated local relational catalog
+    cmds:
+      - task: relational:local
+        vars: { ACTION: expire }

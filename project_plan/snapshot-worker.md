@@ -1,6 +1,6 @@
-# MusicBrainz snapshot importer
+# MusicBrainz JSON snapshot importer
 
-The Python worker in `services/catalog-worker/` turns MusicBrainz metadata into rows for the [catalog publication contract](catalog.md). Build one CLI and one Docker image. Invoke it as a one-off Job for bootstrap and as a CronJob every **Sunday at 03:00 America/Denver**. Both use the same import path.
+The Python worker in `services/catalog-worker/` turns MusicBrainz metadata into rows for the [catalog publication contract](catalog.md). Build one CLI and one Docker image. Invoke it as a one-off Job for bootstrap and as a CronJob every **Sunday at 03:00 America/Denver**. Both use the same import path. The core relational prototype has its own worker and local destination. [Relational importer](../services/catalog-relational-worker/README.md)
 
 ```mermaid
 flowchart LR

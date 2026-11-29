@@ -22,15 +22,15 @@ On every handoff, read [AGENTS.md](../AGENTS.md), [status](../project_context/ST
 
 | Checkpoint | Status | Evidence, deviations, and next action |
 |---|---|---|
-| 1. Source contract and paired fixtures | Pending | Start here |
-| 2. Isolated runtime and destination | Pending | |
-| 3. Verified acquisition and recovery | Pending | |
-| 4. Scratch PostgreSQL loader | Pending | |
-| 5. Catalog projection | Pending | |
-| 6. Publication and recovery | Pending | |
-| 7. Local and cloud workflows | Pending | |
-| 8. Private index-build experiment | Pending | |
-| 9. Comparative rehearsal and handoff | Pending | |
+| 1. Source contract and paired fixtures | Verified | Nov 28, 2026. Packed the 20260101 and 20260108 paired fixtures twice with identical bytes. `task worker:integration` passed, including 54 pgTAP assertions. The [source contract](../services/catalog-relational-worker/SOURCE.md) records sequence 31, the pinned upstream revision, and the inspected dated export. |
+| 2. Isolated runtime and destination | Verified | Nov 28, 2026. `task relational:integration` launched separate local Supabase projects and ran the relational container and JSON container against their respective RPC endpoints. Kind used the scoped relational login. |
+| 3. Verified acquisition and recovery | Verified | Nov 28, 2026. `task relational:check` resumed at byte 4,096, checked the fallback when Range is ignored, and kept the verified cache on a checksum failure. Accepted the real Nov 28 manifest with containerized `gpgv` and rejected modified manifest bytes. |
+| 4. Scratch PostgreSQL loader | Verified | Nov 28, 2026. `task relational:integration -- --partitioned` exercised truncated bzip2, missing member, wrong schema and reordered members on scratch PostgreSQL 15.20. The loader preserved tabs, backslashes, newlines, empty strings and SQL nulls. Failure preserved the public catalog. |
+| 5. Catalog projection | Verified | Nov 28, 2026. Paired full/subset integration matched the JSON importer across entity, credit, document, key and prefix-winner fingerprints and anonymous ranked searches. |
+| 6. Publication and recovery | Verified | Nov 28, 2026. Paired integration rejected incomplete input and a competing import, retried B, rolled back, replayed after archive removal, and published the same date using another source format. The JSON integration suite passed 54 shared schema assertions. |
+| 7. Local and cloud workflows | Verified | Nov 28, 2026. `task relational:integration -- --kind` published full/subset fixtures, ran the scoped maintenance Job, and server-dry-ran both cloud overlays. A real MusicBrainz transfer on disposable kind resumed at byte 7,159,554 after Job cancellation. The local overlay inherits node DNS. Scoped shutdown preserved the saved prefix. The final kind suite also verified repeated shutdown, a searchable relational catalog after restart, and uninterrupted JSON search. |
+| 8. Private index-build experiment | Verified | Nov 28, 2026. The disposable partition variant attached prebuilt indexes, preserved ordered RPC responses and rollback, pruned retained partitions in the bound exact-key query, and detached and expired an inactive generation without dropping its parent foreign keys. |
+| 9. Comparative rehearsal and handoff | Partial | Nov 28, 2026. The [paired 68,749-entity benchmark](../tests/performance/2026-11-28-relational-import.md) matched catalog output. Cached median publish times were 19.32 s JSON, 11.37 s core, and 9.48 s core with private indexes. Staging needs a provisioned destination and Job, followed by a cold full import, latency, capacity, cost and recovery checks. |
 
 ### 1. Pin the source contract and build paired fixtures
 
