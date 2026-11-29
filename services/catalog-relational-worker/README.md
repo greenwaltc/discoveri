@@ -29,6 +29,8 @@ Check Docker VM and host disk headroom before a full import. Allow for the compr
 
 ## Verify and operate
 
+For performance development, follow the [throughput implementation guide](../../project_plan/relational-import-throughput.md). Its checkpoint ledger tracks the control, experiments and combined rehearsal.
+
 ```sh
 task relational:check
 task relational:integration

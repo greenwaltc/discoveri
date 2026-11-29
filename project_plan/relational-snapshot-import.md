@@ -16,6 +16,8 @@ flowchart LR
 
 ### How Sol should work through this guide
 
+For the follow-up optimization work, use the [relational import throughput guide and restart ledger](relational-import-throughput.md). This ledger tracks the original importer and its staging rehearsal.
+
 On every handoff, read [AGENTS.md](../AGENTS.md), [status](../project_context/STATUS.md), and the checkpoint ledger below. Inspect the current diff before editing. Start at the first pending checkpoint whose prerequisites have passed. Each checkpoint is sized for a focused implementation prompt. Complete its steps and run its exit checks through the named entry points. Where a task is described as a deliverable, create it before using it. Use the project's mise-pinned tools and disposable destinations for tests.
 
 **After every completed checkpoint, edit its row in this document before moving on.** Replace “Pending” with “Verified”, add the date, exact command or linked reproducible test, observed result, and any deviation. Link longer evidence in the appropriate test or benchmark report. If a check fails or needs an unavailable environment, record “Partial”, the evidence so far, the specific blocker, and the next command to run. Resume that row on the next implementation turn. Update project status at meaningful milestones. Keep secrets, raw dumps and large logs outside Git.

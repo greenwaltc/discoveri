@@ -8,6 +8,8 @@ Local Supabase has Taskfile commands for startup, status, migrations, reseeding 
 
 ## Next milestones
 
+Implementation of the five relational throughput improvements starts at checkpoint 0. Resume from the first unfinished checkpoint and record each experiment's evidence and decision in the [throughput guide](../project_plan/relational-import-throughput.md).
+
 The independent core relational importer is implemented. Use its dedicated local full or subset task to rehearse the real core archive. Staging needs a destination, measured scratch sizing and a full weekly rehearsal before any schedule promotion. [Worker guide](../services/catalog-relational-worker/README.md) · [Verification ledger](../project_plan/relational-snapshot-import.md)
 
 Provision staging, apply the pending migrations, supply the scoped login secrets and pin the tested image digest. Rehearse a full weekly refresh and validate GKE scratch reclamation before production promotion. [Catalog refresh runbook](../docs/runbooks/catalog-refresh.md)

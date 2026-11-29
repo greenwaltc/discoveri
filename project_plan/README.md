@@ -29,6 +29,7 @@ flowchart LR
 | [Catalog database](catalog.md) | `supabase/migrations/`, `supabase/tests/` | Generation-scoped writes, validation, publication and rollback |
 | [Snapshot importer](snapshot-worker.md) | `services/catalog-worker/` | One Python CLI and container for initial and scheduled imports |
 | [Core relational import checkpoints](relational-snapshot-import.md) | `services/catalog-relational-worker/` | Independent weekly importer targeting the catalog publication contract in an isolated database |
+| [Relational import throughput checkpoints](relational-import-throughput.md) | `services/catalog-relational-worker/`, `tests/performance/` | Five measured improvements from archive decoding through search preparation and expiry |
 | [Local development](local-development.md) | `Taskfile.yml`, `scripts/`, `infrastructure/local/`, `supabase/config.toml` | Shared development and verification commands |
 | [Cloud infrastructure](cloud-infrastructure.md) | `infrastructure/gcp/` | GKE cluster, workload identities and environment configuration |
 | [Build and delivery](delivery.md) | `.github/workflows/`, `deploy/kubernetes/`, `deploy/argocd/` | Docker images, migrations, manifests and mobile releases |
