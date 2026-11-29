@@ -11,12 +11,14 @@ import subprocess
 import sys
 import time
 import tomllib
+from urllib.request import Request, urlopen
 from pathlib import Path
 
 import psycopg
 import yaml
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
+from psycopg.rows import dict_row
 
 ROOT = Path(__file__).resolve().parents[2]
 STATE = ROOT / ".local/relational"
@@ -81,8 +83,153 @@ class Local:
         run(*self.supabase, "migration", "up")
         return json.loads(output(*self.supabase, "status", "-o", "json"))
 
-    def setup(self):
+    def capacity(self, *, recovery):
+        # Provisional floors for the local Colima rehearsal. The database and scratch
+        # share the Docker VM's disk. Refine these from a completed full rehearsal.
+        container = f"supabase_db_{self.name}"
+        meminfo = output("docker", "exec", container, "cat", "/proc/meminfo")
+        memory = re.search(r"(?m)^MemAvailable:\s+(\d+)", meminfo)
+        if memory is None:
+            raise ValueError("Could not read available Colima VM memory.")
+        available = int(memory.group(1))
+        filesystem = output(
+            "docker",
+            "exec",
+            container,
+            "df",
+            "-Pk",
+            "/var/lib/postgresql/data",
+        )
+        free = int(filesystem.splitlines()[-1].split()[3])
+        required_memory = 3 * 1024**2
+        required_disk = (24 if recovery else 40) * 1024**2
+        print(
+            f"Docker host capacity (provisional): available memory {available / 1024**2:.1f}/"
+            f"{required_memory / 1024**2:.0f} GiB required, Docker disk {free / 1024**2:.1f}/"
+            f"{required_disk / 1024**2:.0f} GiB required",
+            flush=True,
+        )
+        if available < required_memory or free < required_disk:
+            raise ValueError(
+                "Insufficient Docker host headroom. Free memory or disk before retrying."
+            )
+
+    def status(self):
+        try:
+            settings = json.loads(output(*self.supabase, "status", "-o", "json"))
+        except subprocess.CalledProcessError:
+            print("Local relational database unavailable")
+            return None
+        with psycopg.connect(
+            settings["DB_URL"],
+            options="-c default_transaction_read_only=on",
+            connect_timeout=5,
+            row_factory=dict_row,
+        ) as db:
+            row = db.execute("""
+                SELECT a.generation_id AS active_generation, r.id AS candidate, r.snapshot,
+                    r.status, r.report, to_jsonb(p) AS preparation, EXISTS (
+                        SELECT FROM pg_locks WHERE locktype = 'advisory' AND classid = 1835102825
+                            AND objid = 1 AND objsubid = 2 AND granted
+                    ) AS import_locked
+                FROM (SELECT 1) AS singleton
+                LEFT JOIN catalog.active_generation a ON a.singleton
+                LEFT JOIN LATERAL (SELECT * FROM ingestion.runs ORDER BY id DESC LIMIT 1) r ON true
+                LEFT JOIN ingestion.relational_preparation p ON p.generation_id = r.id
+                """).fetchone()
+        if row is not None and row["status"] in ("loading", "ready") and not row["import_locked"]:
+            row["interrupted"] = True
+        print(
+            json.dumps(
+                {"project": self.name, "api": settings["API_URL"], "catalog": row},
+                default=str,
+            )
+        )
+        return settings
+
+    def verify_publication(self, ref, settings):
+        # The terminal worker event identifies this Job, independently of other ledger entries.
+        logs = output(*self.kube, "logs", "--tail=30", ref)
+        terminal = [
+            event
+            for line in logs.splitlines()
+            if line.startswith("{")
+            and (event := json.loads(line)).get("status")
+            in ("published", "already_published")
+        ]
+        if not terminal:
+            raise ValueError(f"{ref} completed without a publication result")
+        result = terminal[-1]
+        with psycopg.connect(
+            settings["DB_URL"],
+            options="-c default_transaction_read_only=on",
+            connect_timeout=5,
+        ) as db:
+            published, active = db.execute(
+                """
+                SELECT status = 'published', (SELECT generation_id FROM catalog.active_generation)
+                FROM ingestion.runs WHERE id = %s
+                """,
+                (result["generation"],),
+            ).fetchone()
+            if not published:
+                raise ValueError(
+                    "Worker publication is missing from the destination ledger"
+                )
+            if (
+                result["status"] == "already_published"
+                and active != result["generation"]
+            ):
+                print(
+                    f"Published replay generation {result['generation']}, active generation {active}"
+                )
+                return
+            if active != result["generation"]:
+                raise ValueError(
+                    f"Publication committed for {result['generation']}, active is {active}"
+                )
+            candidates = db.execute(
+                """
+                SELECT g.kind, e.display_name, e.mbid::text
+                FROM (VALUES ('artists', 'artist'), ('albums', 'album'), ('songs', 'song'))
+                     AS g(group_name, kind)
+                CROSS JOIN LATERAL (
+                    SELECT display_name, mbid FROM catalog.entities
+                    WHERE generation_id = %s AND group_name = g.group_name
+                      AND char_length(btrim(display_name)) BETWEEN 2 AND 128
+                    ORDER BY mbid LIMIT 12
+                ) AS e
+                """,
+                (active,),
+            ).fetchall()
+        remaining = {"artist", "album", "song"}
+        for kind, name, mbid in candidates:
+            if kind not in remaining:
+                continue
+            request = Request(
+                settings["API_URL"] + "/rest/v1/rpc/search_catalog_v1",
+                data=json.dumps({"query_text": name, "result_limit": 20}).encode(),
+                headers={
+                    "apikey": settings["PUBLISHABLE_KEY"],
+                    "Content-Type": "application/json",
+                },
+            )
+            with urlopen(request, timeout=10) as response:
+                if any(
+                    hit["mbid"] == mbid and hit["type"] == kind
+                    for hit in json.load(response)["results"]
+                ):
+                    remaining.remove(kind)
+        if remaining:
+            raise ValueError(
+                f"Generation {active} published but search did not verify {', '.join(sorted(remaining))}"
+            )
+        print(f"Verified active generation {active} through anonymous search for all three groups")
+
+    def setup(self, *, check_capacity=False, recovery=False):
         status = self.database()
+        if check_capacity:
+            self.capacity(recovery=recovery)
         self.cache.mkdir(parents=True, exist_ok=True)
         if not self.has_cluster():
             config = yaml.safe_load(
@@ -326,20 +473,37 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "action",
-        choices=["full", "subset", "status", "logs", "stop", "shutdown", "expire"],
+        choices=[
+            "full",
+            "subset",
+            "status",
+            "logs",
+            "stop",
+            "shutdown",
+            "expire",
+            "recover",
+            "inspect",
+            "database",
+        ],
     )
     parser.add_argument("job", nargs="?")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--snapshot")
     source.add_argument("--offline")
+    parser.add_argument("--generation", type=int)
     args = parser.parse_args()
+    recovery = args.action in ("inspect", "recover")
+    if recovery and (not args.generation or args.generation < 1 or not args.offline):
+        parser.error("inspect and recover require --generation and --offline")
+    if not recovery and args.generation is not None:
+        parser.error("--generation applies only to inspect and recover")
     if args.action in ("stop", "logs") and not args.job:
         parser.error("pass a relational refresh Job name")
     if args.action not in ("stop", "logs") and args.job:
         parser.error("a Job name applies only to stop and logs")
     date = args.snapshot or args.offline
     if date and (
-        args.action not in ("full", "subset")
+        args.action not in ("full", "subset", "inspect", "recover")
         or not re.fullmatch(r"[0-9]{8}-[0-9]{6}", date)
     ):
         parser.error("use a YYYYMMDD-HHMMSS snapshot with full or subset")
@@ -347,7 +511,10 @@ def main():
     local = Local()
     if args.action == "shutdown":
         local.shutdown()
+    elif args.action == "database":
+        local.database()
     elif args.action == "status":
+        local.status()
         if local.has_cluster():
             run(*local.kube, "get", "jobs", "-l", "app.kubernetes.io/name=" + JOB)
         else:
@@ -367,13 +534,34 @@ def main():
         local.setup()
         local.wait(local.create_job(cron=EXPIRY))
     else:
-        local.setup()
-        worker = ["--mode", args.action, "--cache-dir", "/cache"]
+        local.setup(
+            check_capacity=args.action in ("full", "recover"), recovery=recovery
+        )
+        worker = [
+            "--mode",
+            "full" if recovery else args.action,
+            "--cache-dir",
+            "/cache",
+        ]
+        if args.action in ("full", "recover"):
+            worker += ["--minimum-available-memory-mib", "768"]
+        if recovery:
+            worker += ["--generation", str(args.generation)]
+            if args.action == "inspect":
+                worker += ["--inspect"]
         if args.action == "subset":
             worker += ["--allowlist", "/allowlist/artists.yaml"]
         if date:
             worker += ["--offline" if args.offline else "--snapshot", date]
-        local.wait(local.create_job(worker))
+        ref = local.create_job(worker)
+        local.wait(ref)
+        if args.action != "inspect":
+            settings = local.status()
+            if settings is None:
+                raise ValueError(
+                    "Could not verify publication because the database is unavailable"
+                )
+            local.verify_publication(ref, settings)
 
 
 if __name__ == "__main__":

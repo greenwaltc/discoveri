@@ -9,4 +9,6 @@ Retain the displaced generation for 48 hours for rollback. Expire inactive gener
 
 [ADR 0027](0027-catalog-bulk-load.md) sets the default database batch size and adds session-local typed COPY for imports.
 
+[ADR 0029](0029-resumable-relational-preparation.md) adds durable checkpoints to relational preparation.
+
 [Catalog plan](../../project_plan/catalog.md) · [Catalog standards](../../standards/components/catalog.md) · [Count validation decision](0010-snapshot-coverage-and-counts.md)

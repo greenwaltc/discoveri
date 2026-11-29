@@ -11,6 +11,9 @@ Use USB for initial pairing. After pairing, you can deploy and hot-reload over W
 
 ## Run and check search
 
+To search the isolated relational catalog, add `LOCAL_CATALOG=relational` to the warm-start command below. The task starts that Supabase destination, applies pending migrations and sends the phone through Caddy to its API on port 55321. Import or recover a relational generation before testing known hits. The default uses the regular development project. [Relational import guide](../../../services/catalog-relational-worker/README.md)
+
+
 From the repository root, find the iPhone device ID.
 
 ```sh

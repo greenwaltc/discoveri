@@ -32,6 +32,7 @@ Each architecture decision record (ADR) captures one durable choice. The initial
 | [0026](0026-partitioned-recording-staging.md) | Partition recording deduplication on job scratch |
 | [0027](0027-catalog-bulk-load.md) | Tune JSON batches and support typed PostgreSQL COPY |
 | [0028](0028-relational-snapshot-prototype.md) | Prototype the weekly relational import alongside JSON |
+| [0029](0029-resumable-relational-preparation.md) | Resume relational search preparation from committed ranges |
 
 Use an ADR for a change that affects a public interface, component boundary, storage model, security policy, operating model, or another choice a future contributor is likely to revisit. Keep routine fixes and tuning in their implementation and Git history.
 

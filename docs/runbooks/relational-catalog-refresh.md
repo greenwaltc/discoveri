@@ -9,3 +9,5 @@ The prototype runs in its own catalog destination. Use the local workflow for fi
 5. For an import failure, inspect the generation, phase, SQLSTATE and last successful publication. Search should still resolve to the active generation. Launch a manual Job from `cronjob/catalog-relational-expire` to check catalog age and expire eligible generations. Exercise pointer rollback and verify results over the RPC. [Recovery procedures](catalog-refresh.md)
 
 Review the source timestamps and same-database freshness checks before any cross-format cutover. Enable one scheduled publisher per destination.
+
+For local diagnosis, check `task relational:status`. The preparation phase and last committed range are durable. Retry the same signed snapshot to resume a sealed candidate. For an older unsealed generation, use the explicit inspection and recovery workflow. [Operator commands and capacity](../../services/catalog-relational-worker/README.md#verify-and-operate)

@@ -126,7 +126,7 @@ END;"""
         END IF;
         IF EXISTS (
             SELECT FROM pg_catalog.pg_constraint AS expected
-            WHERE expected.conrelid = parent AND expected.contype = 'f'
+            WHERE expected.conrelid = parent AND expected.contype = 'f' AND expected.conparentid = 0
                 AND NOT EXISTS (
                     SELECT FROM pg_catalog.pg_constraint AS actual
                     WHERE actual.conrelid = child_table AND actual.convalidated
@@ -181,3 +181,22 @@ CREATE TABLE {PRIVATE}.trials (
     (target / first.name).write_text(baseline)
     for path in sorted(source.glob("*.sql"))[1:]:
         (target / path.name).write_bytes(path.read_bytes())
+
+    # This disposable variant times the original one-shot prepare with private heaps.
+    recovery = target / "20261129000200_relational_preparation.sql"
+    if recovery.exists():
+        with recovery.open("a") as migration:
+            migration.write("""
+CREATE OR REPLACE FUNCTION ingestion.step_relational(candidate bigint, batch_size integer)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+    expected jsonb;
+BEGIN
+    PERFORM ingestion.check_relational_candidate(candidate);
+    DELETE FROM ingestion.relational_preparation WHERE generation_id = candidate
+        RETURNING counts INTO STRICT expected;
+    PERFORM ingestion.prepare(candidate, expected);
+    RETURN jsonb_build_object('phase', 'ready', 'counts', expected);
+END;
+$$;
+""")

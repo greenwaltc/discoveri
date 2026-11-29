@@ -16,6 +16,7 @@ from urllib.parse import unquote, urlsplit
 
 from client_config import (
     flutter_defines,
+    local_catalog,
     local_settings,
     search_defines,
     supplied_settings,
@@ -287,6 +288,7 @@ def android_supabase(device: str, upstream: str) -> Iterator[str]:
 
 @contextmanager
 def mobile_search_defines(platform: str, *, physical_device: str | None) -> Iterator[list[str]]:
+    local_catalog()
     settings = supplied_settings()
     if physical_device is None or any(settings):
         yield search_defines(platform, physical=physical_device is not None, settings=settings)

@@ -4,7 +4,7 @@ from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from unittest.mock import Mock, call, patch
 
-from client_config import search_defines
+from client_config import ROOT, local_settings, search_defines
 from mobile_devices import (
     android_supabase,
     main,
@@ -17,6 +17,30 @@ SDK = Path("/flutter/bin")
 
 
 class MobileDeviceTests(unittest.TestCase):
+    def test_relational_project_discovers_its_url_and_key_together(self):
+        settings = {
+            "API_URL": "http://127.0.0.1:55321",
+            "PUBLISHABLE_KEY": "sb_publishable_relational_test",
+        }
+        with (
+            patch.dict("os.environ", {"LOCAL_CATALOG": "relational"}, clear=True),
+            patch(
+                "client_config.subprocess.run",
+                return_value=Mock(stdout=json.dumps(settings)),
+            ) as status,
+        ):
+            self.assertEqual(
+                local_settings(), (settings["API_URL"], settings["PUBLISHABLE_KEY"])
+            )
+            self.assertEqual(status.call_args.kwargs["cwd"], ROOT / ".local/relational")
+
+    def test_catalog_selection_rejects_an_explicit_endpoint(self):
+        env = {"LOCAL_CATALOG": "relational", "SUPABASE_URL": "https://example.test"}
+        with patch.dict("os.environ", env, clear=True):
+            with self.assertRaisesRegex(ValueError, "Choose LOCAL_CATALOG"):
+                with mobile_search_defines("ios", physical_device="phone"):
+                    pass
+
     def test_discovery_filters_virtual_unsupported_and_other_platforms(self):
         catalog = [
             {

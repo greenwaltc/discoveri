@@ -10,11 +10,22 @@ ROOT = Path(__file__).resolve().parents[2]
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
+def local_catalog() -> str:
+    selected = os.environ.get("LOCAL_CATALOG") or "regular"
+    if selected not in {"regular", "relational"}:
+        raise ValueError("Set LOCAL_CATALOG to regular or relational.")
+    if os.environ.get("LOCAL_CATALOG") and any(supplied_settings()):
+        raise ValueError("Choose LOCAL_CATALOG or explicit Supabase settings.")
+    return selected
+
+
 def local_settings() -> tuple[str, str]:
+    project = local_catalog()
+    cwd = ROOT / ".local/relational" if project == "relational" else ROOT
     try:
         result = subprocess.run(
             ["supabase", "status", "--output", "json"],
-            cwd=ROOT,
+            cwd=cwd,
             capture_output=True,
             text=True,
             timeout=15,
@@ -28,6 +39,8 @@ def local_settings() -> tuple[str, str]:
             or urlsplit(url).hostname not in LOOPBACK_HOSTS
         ):
             raise ValueError("Expected local Supabase settings.")
+        if project == "relational":
+            print(f"Local Supabase project {project} at {url}", flush=True)
         return url, key
     except (
         OSError,
@@ -43,7 +56,9 @@ def local_settings() -> tuple[str, str]:
 
 
 def supplied_settings() -> tuple[str, str]:
-    return os.environ.get("SUPABASE_URL", ""), os.environ.get("SUPABASE_PUBLISHABLE_KEY", "")
+    return os.environ.get("SUPABASE_URL", ""), os.environ.get(
+        "SUPABASE_PUBLISHABLE_KEY", ""
+    )
 
 
 def search_defines(
@@ -56,7 +71,9 @@ def search_defines(
 
     endpoint = urlsplit(url)
     if physical and (
-        endpoint.scheme != "https" or endpoint.hostname in LOOPBACK_HOSTS | {"10.0.2.2"} or not key
+        endpoint.scheme != "https"
+        or endpoint.hostname in LOOPBACK_HOSTS | {"10.0.2.2"}
+        or not key
     ):
         raise ValueError(
             "For a physical device, set SUPABASE_URL to an HTTPS endpoint reachable "
@@ -64,7 +81,9 @@ def search_defines(
             "Omit both settings to use the local Supabase connection."
         )
 
-    return flutter_defines(url, key, android_emulator=platform == "android" and not physical)
+    return flutter_defines(
+        url, key, android_emulator=platform == "android" and not physical
+    )
 
 
 def flutter_defines(url: str, key: str, *, android_emulator: bool = False) -> list[str]:
@@ -76,12 +95,17 @@ def flutter_defines(url: str, key: str, *, android_emulator: bool = False) -> li
         endpoint.hostname
         and (
             endpoint.scheme == "https"
-            or (endpoint.scheme == "http" and endpoint.hostname in LOOPBACK_HOSTS | {"10.0.2.2"})
+            or (
+                endpoint.scheme == "http"
+                and endpoint.hostname in LOOPBACK_HOSTS | {"10.0.2.2"}
+            )
         )
     ):
         raise ValueError("Use an HTTPS Supabase URL or a local development endpoint.")
     if not key.startswith("sb_publishable_"):
-        raise ValueError("Set SUPABASE_PUBLISHABLE_KEY to the project's publishable key.")
+        raise ValueError(
+            "Set SUPABASE_PUBLISHABLE_KEY to the project's publishable key."
+        )
 
     if android_emulator and endpoint.hostname in LOOPBACK_HOSTS:
         port = f":{endpoint.port}" if endpoint.port is not None else ""

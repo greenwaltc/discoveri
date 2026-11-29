@@ -46,7 +46,16 @@ def arguments() -> argparse.Namespace:
     source.add_argument("--fixture-dir", type=Path, help="read a checksum-only local test fixture")
     parser.add_argument("--cache-dir", type=Path)
     parser.add_argument("--scratch-dir", type=Path, default=Path(os.environ.get("TMPDIR", "/tmp")))
+    parser.add_argument("--generation", type=int, help="recover a specific candidate")
+    parser.add_argument("--inspect", action="store_true", help="check recovery eligibility")
+    parser.add_argument("--minimum-available-memory-mib", type=int, default=0)
     args = parser.parse_args()
+    if args.minimum_available_memory_mib < 0:
+        parser.error("--minimum-available-memory-mib must be nonnegative")
+    if (args.inspect and args.generation is None) or (
+        args.generation is not None and (args.generation < 1 or not args.offline)
+    ):
+        parser.error("recovery needs a positive --generation and a signed --offline snapshot")
     if any(
         value and not re.fullmatch(DATE_PATTERN, value) for value in (args.snapshot, args.offline)
     ):
@@ -82,7 +91,16 @@ def main() -> int:
                     application_name="catalog-relational-worker",
                 ) as db:
                     publish(
-                        db, snapshot, args.mode, listed, revision, args.scratch_dir, args.cache_dir
+                        db,
+                        snapshot,
+                        args.mode,
+                        listed,
+                        revision,
+                        args.scratch_dir,
+                        args.cache_dir,
+                        requested=args.generation,
+                        inspect=args.inspect,
+                        minimum_available_memory_mib=args.minimum_available_memory_mib,
                     )
                 return 0
             except (OSError, psycopg.OperationalError) as error:

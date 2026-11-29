@@ -61,7 +61,16 @@ def decoded_archive(archive: Path, threads: int = DECODER_THREADS) -> Iterator[I
     ):
         assert decoder.stdout is not None
         try:
-            yield decoder.stdout
+            try:
+                yield decoder.stdout
+            except tarfile.ReadError:
+                # A corrupt concatenated stream can make lbzip2 exit before tar sees a header.
+                try:
+                    status = decoder.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    status = None
+                if not status:
+                    raise
             if status := decoder.wait():
                 diagnostics.seek(0)
                 detail = diagnostics.read(4096).decode(errors="replace").strip()

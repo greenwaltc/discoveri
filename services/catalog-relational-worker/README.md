@@ -33,6 +33,16 @@ The scratch loader validates the track field count and stores the recording and 
 
 ## Verify and operate
 
+A loaded candidate stays private during preparation. `task relational:status` reports the active generation and durable progress even after its Job is removed. A regular refresh resumes a matching sealed candidate. To recover an older candidate, pin the signed cached snapshot and its generation.
+
+~~~sh
+task relational:inspect -- --generation 3 --offline 20261128-002205
+task relational:recover -- --generation 3 --offline 20261128-002205
+~~~
+
+Use IDs from the status output. Recovery compares an older candidate with the verified projection before reusing it. The local full and recovery tasks check provisional Colima memory and disk headroom. During preparation the local worker stops at a committed range if available VM memory drops below its reserve. Free resources and retry the same input. [Recovery guide](../../project_plan/relational-publication-recovery.md)
+
+
 For performance development, follow the [throughput implementation guide](../../project_plan/relational-import-throughput.md). Its checkpoint ledger tracks the control, experiments and combined rehearsal.
 
 ```sh

@@ -12,7 +12,7 @@ tasks:
   dev:warm-start:
     desc: Start local Supabase and run Flutter (Chrome by default, or set PLATFORM and DEVICE)
     cmds:
-      - task: dev:backend
+      - task: '{{if and (eq .LOCAL_CATALOG "relational") (or .PLATFORM .DEVICE)}}relational:database{{else}}dev:backend{{end}}'
       - task: '{{if or .PLATFORM .DEVICE}}client:run:mobile{{else}}client:run:web{{end}}'
 
   dev:shutdown:
@@ -68,6 +68,18 @@ tasks:
     cmds:
       - task: relational:local
         vars: { ACTION: subset }
+
+  relational:recover:
+    desc: Reconcile or resume the specified full relational generation
+    cmds:
+      - task: relational:local
+        vars: { ACTION: recover }
+
+  relational:inspect:
+    desc: Check eligibility of the specified full relational generation
+    cmds:
+      - task: relational:local
+        vars: { ACTION: inspect }
 
   # Component tasks for targeted development and recovery.
   tools:install:
@@ -241,6 +253,7 @@ tasks:
   client:mobile:device:
     internal: true
     env:
+      LOCAL_CATALOG: '{{.LOCAL_CATALOG | default ""}}'
       PLATFORM: '{{.PLATFORM | default ""}}'
       DEVICE: '{{.DEVICE | default ""}}'
       APP_ID: '{{.APP_ID | default ""}}'
@@ -271,6 +284,12 @@ tasks:
     cmds:
       - mise exec -- python scripts/dev/flutter_sdk.py flutter build web --release
 
+  relational:database:
+    desc: Start the isolated relational Supabase and apply pending migrations
+    cmds:
+      - task: relational:local
+        vars: { ACTION: database }
+
   relational:local:
     internal: true
     cmds:
@@ -278,7 +297,7 @@ tasks:
       - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py {{.ACTION}} {{.CLI_ARGS}}
 
   relational:status:
-    desc: List local relational import Jobs
+    desc: Show local relational Jobs, preparation progress and active generation
     cmds:
       - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py status
 

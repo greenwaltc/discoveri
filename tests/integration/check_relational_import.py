@@ -14,6 +14,7 @@ import tempfile
 from pathlib import Path
 from subprocess import run as process
 from urllib.request import Request, urlopen
+from unittest.mock import patch
 
 import psycopg
 from catalog_relational_worker.publication import relay_batch
@@ -84,6 +85,95 @@ def fingerprint(db):
                 digest.update(block)
         out[table] = digest.hexdigest()
     return out
+
+
+def check_capacity_guard():
+    filesystem = "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/root 90000000 9900000 80100000 11% /"
+    with patch("relational_cluster.output", side_effect=["MemAvailable: 1024 kB", filesystem]):
+        try:
+            Local().capacity(recovery=True)
+        except ValueError as error:
+            assert "Insufficient Docker host headroom" in str(error)
+        else:
+            raise AssertionError("Capacity check accepted an undersized host")
+
+
+def check_preparation_resume(settings, db):
+    if db.execute("SELECT to_regclass('catalog_relational_build.trials')").fetchone()[0]:
+        return
+    before = active(db)
+    expected = fingerprint(db)
+    manifest = '{"archive":{"sha256":"resume-test"}}'
+    with psycopg.connect(settings["DB_URL"], autocommit=True) as first:
+        candidate, outcome = first.execute(
+            "SELECT * FROM ingestion.relational_entry('20260109-000000','full','',%s::jsonb)",
+            (manifest,),
+        ).fetchone()
+        assert outcome == "load"
+        first.execute("""
+            INSERT INTO catalog.entities
+            SELECT %s, group_name, mbid, display_name, subtype, artist_credit, aliases, artwork_release_mbid
+            FROM catalog.entities WHERE generation_id = %s
+            """, (candidate, before))
+        first.execute("""
+            INSERT INTO catalog.artist_credits
+                (generation_id, group_name, entity_mbid, position, artist_mbid, credited_name, join_phrase)
+            SELECT %s, group_name, entity_mbid, position, artist_mbid, credited_name, join_phrase
+            FROM catalog.artist_credits WHERE generation_id = %s
+            """, (candidate, before))
+        first.execute("SELECT ingestion.open_copy_stage()")
+        with first.transaction():
+            first.execute("""
+                INSERT INTO pg_temp.discoveri_catalog_input
+                SELECT group_name, mbid, display_name, subtype, aliases, artwork_release_mbid,
+                    '{}'::uuid[], '{}'::text[], '{}'::text[]
+                FROM catalog.entities WHERE generation_id = %s AND group_name = 'artists'
+                ORDER BY mbid LIMIT 1
+                """, (candidate,))
+            first.execute("SELECT ingestion.compare_relational_batch(%s)", (candidate,))
+            try:
+                with first.transaction():
+                    first.execute("UPDATE pg_temp.discoveri_catalog_input SET display_name = 'Changed'")
+                    first.execute("SELECT ingestion.compare_relational_batch(%s)", (candidate,))
+            except psycopg.DataError:
+                pass
+            else:
+                raise AssertionError("Reconciliation accepted changed data with equal counts")
+        counts = first.execute("""
+            SELECT jsonb_object_agg(group_name, jsonb_build_object('emitted', count))
+            FROM (SELECT group_name, count(*) FROM catalog.entities WHERE generation_id = %s
+                  GROUP BY group_name) AS groups
+            """, (candidate,)).fetchone()[0]
+        first.execute("SELECT ingestion.seal_relational(%s,%s::jsonb)", (candidate,json.dumps(counts)))
+        mark = first.execute("SELECT ingestion.step_relational(%s,1)", (candidate,)).fetchone()[0]
+        assert mark["last_mbid"]
+        try:
+            db.execute("SELECT ingestion.step_relational(%s,1)", (candidate,))
+        except psycopg.errors.RaiseException as error:
+            assert "import session lock" in str(error)
+        else:
+            raise AssertionError("Preparation accepted a session without the lock")
+        try:
+            first.execute("SELECT ingestion.load_batch(%s,'[]')", (candidate,))
+        except psycopg.errors.RaiseException as error:
+            assert "sealed" in str(error)
+        else:
+            raise AssertionError("Sealed candidate accepted a legacy load")
+    assert active(db) == before
+    with psycopg.connect(settings["DB_URL"], autocommit=True) as resumed:
+        assert resumed.execute(
+            "SELECT * FROM ingestion.relational_entry('20260109-000000','full','',%s::jsonb)",
+            (manifest,),
+        ).fetchone() == (candidate, "resume")
+        for _ in range(100):
+            progress = resumed.execute("SELECT ingestion.step_relational(%s,1)", (candidate,)).fetchone()[0]
+            if progress["phase"] == "ready":
+                break
+        else:
+            raise AssertionError("Fixture never reached readiness")
+        resumed.execute("SELECT ingestion.publish(%s)", (candidate,))
+    assert active(db) == candidate
+    assert fingerprint(db) == expected
 
 
 def container(
@@ -205,7 +295,7 @@ def check_copy_recovery(status, observer):
     ):
         destination.execute("SET ROLE catalog_worker")
         candidate = destination.execute(
-            "SELECT run_id FROM ingestion.begin_run('20260109-000000','full','','relay-test','{}')"
+            "SELECT run_id FROM ingestion.begin_run('20260110-000000','full','','relational-core/1','{}')"
         ).fetchone()[0]
         previous = active(observer)
         destination.execute("SELECT ingestion.open_copy_stage()")
@@ -235,6 +325,7 @@ def check_copy_recovery(status, observer):
         ).fetchone() == (0,)
         assert relay_batch(source, destination, candidate, "artists", (0, 0)) == (0, 0)
         assert relay_batch(source, destination, candidate, "artists", (1, 1))[0] == 1
+        assert relay_batch(source, destination, candidate, "artists", (1, 1), compare=True)[0] == 1
         try:
             relay_batch(source, destination, candidate, "artists", (3, 3))
         except psycopg.errors.UniqueViolation:
@@ -416,6 +507,7 @@ def compare(relational, json_local, rel_status, json_status, root, kind):
                 ).splitlines()
                 assert ref in names
                 relational.wait(ref)
+                relational.verify_publication(ref, rel_status)
             else:
                 source = root / "core" / date
                 if mode == "subset" and date == DATES[1]:
@@ -481,6 +573,8 @@ def compare(relational, json_local, rel_status, json_status, root, kind):
         )
         assert active(rel) not in {first, second, full}
         assert fingerprint(rel) == fingerprint(legacy)
+        if not kind:
+            check_preparation_resume(rel_status, rel)
         if rel.execute(
             "SELECT to_regclass('catalog_relational_build.trials')"
         ).fetchone()[0]:
@@ -550,6 +644,7 @@ def compare(relational, json_local, rel_status, json_status, root, kind):
 
 
 def main():
+    check_capacity_guard()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kind", action="store_true")
     parser.add_argument("--partitioned", action="store_true")

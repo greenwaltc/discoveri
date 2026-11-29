@@ -8,6 +8,8 @@ Local Supabase has Taskfile commands for startup, status, migrations, reseeding 
 
 ## Next milestones
 
+The November 29 local full import loaded Bee Gees into relational candidate 3 for snapshot `20261128-002205`. Colima killed the worker and destination PostgreSQL backend during search preparation. At inspection the relational destination had no active generation, and the iPhone proxy served seed generation 1 from the regular project. The forward migration is installed and fixture imports resume a sealed candidate after disconnect. A full offline recovery is running as `catalog-relational-refresh-4cdrc` on the isolated destination. The live catalog remains private until publication. The [publication recovery guide](../project_plan/relational-publication-recovery.md) covers reuse of committed data, bounded preparation and verification through the phone.
+
 The relational worker uses two-thread decoding, grouped full-mode aliases, narrow tracks and range-based text COPY. Heap-first builds, the reverse credit index and sharded prefix ranking have disposable experiments. Complete the combined latency gate on a representative hosted destination before schedule promotion. [Throughput guide and restart ledger](../project_plan/relational-import-throughput.md)
 
 The independent core relational importer is implemented. Use its dedicated local full or subset task to rehearse the real core archive. Staging needs a destination, measured scratch sizing and a full weekly rehearsal before any schedule promotion. [Worker guide](../services/catalog-relational-worker/README.md) · [Verification ledger](../project_plan/relational-snapshot-import.md)

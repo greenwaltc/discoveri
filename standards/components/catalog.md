@@ -23,6 +23,9 @@ For COPY imports, grant INSERT on a session-local input table and check its name
 
 ## Migration discipline
 
+For relational preparation, commit each range and its progress in the same transaction. Require sealed input, session lock ownership and the correct phase for every write. Treat durable derived rows as private until validation and the pointer switch. [Recovery decision](../../project_context/decisions/0029-resumable-relational-preparation.md)
+
+
 Version ordered migrations in `supabase/migrations/`. Treat applied migrations as immutable. Add compatible structures and grants, backfill with resumable work where needed, deploy compatible readers and retire obsolete structures once all supported callers permit it. Estimate rewrite time, locks and extra disk for large changes. Build derived prefix winners in the document preparation transaction. Check that document rebuild and expiry delete the matching winner rows. Use the migration tool's transaction capabilities deliberately for operations with special requirements, such as concurrent index builds. Rehearse both a clean migration and upgrade from the previous release in a disposable database. [Supabase migrations](https://supabase.com/docs/guides/deployment/database-migrations)
 
 Review evidence includes a failed load, a stale publisher, a successful switch with removed and renamed entities, rollback and an expiry race. Prove a reader sees one complete edition and record peak space with staging, indexes and retained editions present. [Catalog plan](../../project_plan/catalog.md)
