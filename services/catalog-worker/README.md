@@ -17,6 +17,7 @@ The full workflow starts or reuses local Supabase, applies pending migrations, p
 | `task worker:refresh:full` | Resolve upstream `LATEST`. An already-published input exits with `already_published`. A new input uses any matching archives in the cache, fetches the rest, and publishes full mode. |
 | `task dev:import:full -- --snapshot YYYYMMDD-HHMMSS` | Pin an exact upstream date. Use the date from the stopped Job's `loading` event to resume a download even if upstream `LATEST` has advanced. |
 | `task dev:import:full -- --offline YYYYMMDD-HHMMSS` | Read a cached or manually supplied dated directory without contacting MusicBrainz. A fresh worker setup may still pull container images. |
+| `task dev:import:full -- --release-workers 1` | Run release parsing and normalization inline for comparison or on a CPU-constrained machine. The same option works with subset imports and repeat refreshes. |
 | `task worker:refresh` | Run the same pipeline with the checked-in development artist allowlist. Accepts the same date options. |
 | `task worker:stop` | Stop the active local refresh Job. If several are active, use `task worker:stop -- JOB_NAME` with the name printed at launch. |
 | `task worker:integration:kind` | Exercise local and CI Jobs with tiny fixtures in a disposable database and cluster. |
@@ -27,7 +28,7 @@ The full workflow starts or reuses local Supabase, applies pending migrations, p
 
 **Watch a download.** When `task worker:refresh:full` or `task worker:refresh` creates a Job, copy the printed `mise exec -- kubectl … logs -f …` command into a second terminal. Every ten seconds as data arrives, `download_progress` shows the archive name, bytes received, and average MiB/s. If the server supplies a total size, it also shows bytes expected and percent complete for that archive. `download_complete` confirms the checksum passed, including for downloads that finish before the first update. A reused archive logs `cache_hit`. The direct worker CLI prints the same events in its own terminal.
 
-**Watch the import.** `archive_verifying` shows when the worker starts hashing an existing archive. After verification, `archive_progress` gives source records scanned and cumulative candidate counts. `loading_database` reports the staged SQLite size, followed by `database_load_progress` as PostgreSQL batches commit. `preparing` marks index building and validation, which can run for some time before `prepared`. `published` confirms the new generation is searchable and reports total elapsed time.
+**Watch the import.** `archive_verifying` shows when the worker starts hashing an existing archive. For releases, `release_normalization` reports the configured process count, and `archive_decoder` reports the decoder. `archive_progress` gives source records staged and cumulative candidate counts. `loading_database` reports the staged SQLite size, followed by `database_load_progress` as PostgreSQL batches commit. `preparing` marks index building and validation, which can run for some time before `prepared`. `published` confirms the new generation is searchable and reports total elapsed time.
 
 **Stop and resume.** From another terminal, run `task worker:stop` to delete the refresh Job and wait for its pod to exit. The host cache keeps downloaded bytes. Run the same refresh mode and pin the same snapshot date to continue. Look for `download_resumed` with the saved offset. MusicBrainz supports byte ranges. A mirror that returns the entire archive, or a partial that fails verification, triggers a clean download. After upgrading the worker, run `task worker:setup` to load the new image before retrying.
 
@@ -66,6 +67,10 @@ docker run --rm discoveri-catalog-worker --help
 ```
 
 The worker checks four compressed archives and scans one at a time. The recording archive holds standalone recordings. Released recordings come from tracks in the release archive. Recording MBIDs deduplicate appearances across editions. Only core metadata enters the catalog. [MusicBrainz dump format and licensing](https://musicbrainz.org/doc/Development/JSON_Data_Dumps)
+
+The image streams `release.tar.xz` through XZ Utils with up to four decoder threads and a 256 MiB decoder memory limit. A direct host run can use the same path with XZ Utils 5.4 or newer on PATH (`brew install xz` on macOS). It uses Python's built-in decoder if `xz` is absent. The tar stream goes straight to the reader.
+
+The worker uses two processes by default to parse and normalize release lines in bounded batches. One coordinator stages the results in source order. Set `--release-workers` per run to an integer from 1 to 4. A value of 1 runs normalization inline. In Kubernetes, supply the option in the refresh Job's worker arguments. Size CPU and memory from measured runs before increasing the count.
 
 Subset mode selects by the recording or release group's own artist credits. It resolves collaborators without expanding their other work. Budget temporary disk for the largest compressed archive plus selected rows in SQLite. Even a small allowlist scans the entire release archive. Set `TMPDIR` to a writable job-owned volume. The Kubernetes full command uses the host cache and reads verified bytes in place. Normal exits remove scratch files. Dispose of the job's scratch volume after a forced stop.
 

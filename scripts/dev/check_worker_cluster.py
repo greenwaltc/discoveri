@@ -100,6 +100,8 @@ def exercise(work: Path, project: Path, url: str) -> None:
         args = [
             "--mode",
             "full",
+            "--release-workers",
+            "1",
             "--cache-dir",
             "/cache",
             "--directory",

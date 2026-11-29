@@ -9,9 +9,12 @@ RUN uv sync --locked --no-dev --no-editable
 
 FROM python:3.13.18-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
 WORKDIR /worker
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends xz-utils \
+    && rm -rf /var/lib/apt/lists/* \
+    && gpgv --version > /dev/null
 COPY --from=build /worker/.venv /worker/.venv
 COPY artists.yaml /worker/artists.yaml
-RUN gpgv --version > /dev/null
 USER 65532:65532
 ENV TMPDIR=/tmp
 ENTRYPOINT ["/worker/.venv/bin/catalog-worker"]

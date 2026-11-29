@@ -47,6 +47,10 @@ def check_container_import(
         run = import_in_container(image, work.name, db_url, first)
         assert run.returncode == 0, run.stderr
         events = [json.loads(line) for line in run.stdout.splitlines()]
+        assert [(e["archive"], e["decoder"]) for e in events if e["status"] == "archive_decoder"] == [
+            ("release.tar.xz", "xz")
+        ]
+        assert [e["workers"] for e in events if e["status"] == "release_normalization"] == [2]
         published = events[-1]
         assert published["status"] == "published"
         assert published["elapsed_seconds"] >= 0

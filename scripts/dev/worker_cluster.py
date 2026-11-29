@@ -18,6 +18,8 @@ import yaml
 from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
+from catalog_worker.release import MAX_RELEASE_WORKERS
+
 ROOT = Path(__file__).resolve().parents[2]
 IMAGE = "discoveri-catalog-worker:local"
 REFRESH = "catalog-refresh"
@@ -71,9 +73,7 @@ class LocalCluster:
             flush=True,
         )
         if self.name not in output("kind", "get", "clusters").splitlines():
-            config = yaml.safe_load(
-                (ROOT / "infrastructure/local/kind-worker.yaml").read_text()
-            )
+            config = yaml.safe_load((ROOT / "infrastructure/local/kind-worker.yaml").read_text())
             config["nodes"][0]["extraMounts"][0]["hostPath"] = str(self.cache)
             subprocess.run(
                 [
@@ -119,19 +119,13 @@ class LocalCluster:
             ["docker", "build", "-t", IMAGE, str(ROOT / "services/catalog-worker")],
             check=True,
         )
-        subprocess.run(
-            ["kind", "load", "docker-image", "--name", self.name, IMAGE], check=True
-        )
+        subprocess.run(["kind", "load", "docker-image", "--name", self.name, IMAGE], check=True)
         network = json.loads(output("docker", "network", "inspect", "kind"))[0]
         gateway = next(
-            n["Gateway"]
-            for n in network["IPAM"]["Config"]
-            if "." in n.get("Gateway", "")
+            n["Gateway"] for n in network["IPAM"]["Config"] if "." in n.get("Gateway", "")
         )
         self.configure_logins(dsn, gateway)
-        manifests = output(
-            "kustomize", "build", str(ROOT / "deploy/kubernetes/overlays" / overlay)
-        )
+        manifests = output("kustomize", "build", str(ROOT / "deploy/kubernetes/overlays" / overlay))
         for obj in yaml.safe_load_all(manifests):
             if overlay == "local" and obj["metadata"]["name"] == "catalog-refresh":
                 # Linux bind mounts retain host IDs. Colima virtiofs can report the calling
@@ -150,9 +144,7 @@ class LocalCluster:
                     ],
                     check=True,
                 )
-                security = obj["spec"]["jobTemplate"]["spec"]["template"]["spec"][
-                    "securityContext"
-                ]
+                security = obj["spec"]["jobTemplate"]["spec"]["template"]["spec"]["securityContext"]
                 security.update(runAsUser=uid, runAsGroup=gid)
             self.apply(obj)
 
@@ -172,9 +164,7 @@ class LocalCluster:
                     "json",
                 )
                 if result:
-                    previous = base64.b64decode(
-                        json.loads(result)["data"]["url"]
-                    ).decode()
+                    previous = base64.b64decode(json.loads(result)["data"]["url"]).decode()
                     password = conninfo_to_dict(previous)["password"]
                 else:
                     password = secrets.token_urlsafe(32)
@@ -186,17 +176,11 @@ class LocalCluster:
                     if exists
                     else "CREATE ROLE {} LOGIN NOINHERIT PASSWORD {}"
                 )
+                db.execute(sql.SQL(stmt).format(sql.Identifier(login), sql.Literal(password)))
                 db.execute(
-                    sql.SQL(stmt).format(sql.Identifier(login), sql.Literal(password))
+                    sql.SQL("GRANT {} TO {}").format(sql.Identifier(role), sql.Identifier(login))
                 )
-                db.execute(
-                    sql.SQL("GRANT {} TO {}").format(
-                        sql.Identifier(role), sql.Identifier(login)
-                    )
-                )
-                pod_dsn = make_conninfo(
-                    dsn, user=login, password=password, host=gateway
-                )
+                pod_dsn = make_conninfo(dsn, user=login, password=password, host=gateway)
                 self.apply(
                     {
                         "apiVersion": "v1",
@@ -253,9 +237,7 @@ class LocalCluster:
         started = time.monotonic()
         deadline = started + job["spec"]["activeDeadlineSeconds"] + 120
         while time.monotonic() < deadline:
-            job_state = output(
-                *self.kubectl, "get", ref, "--ignore-not-found", "-o", "json"
-            )
+            job_state = output(*self.kubectl, "get", ref, "--ignore-not-found", "-o", "json")
             if not job_state:
                 raise ValueError(f"{ref} was removed before reporting completion")
             status = json.loads(job_state).get("status", {})
@@ -266,9 +248,7 @@ class LocalCluster:
                 }:
                     self.report_job(ref, failed=condition["type"] == "Failed")
                     if condition["type"] == "Failed":
-                        raise ValueError(
-                            f"{ref} failed: {condition.get('message', '')}"
-                        )
+                        raise ValueError(f"{ref} failed: {condition.get('message', '')}")
                     return
             time.sleep(2 if time.monotonic() - started < 60 else 15)
         self.report_job(ref, failed=True)
@@ -308,8 +288,7 @@ class LocalCluster:
             name = job["metadata"]["name"]
             labels = job["spec"]["template"].get("metadata", {}).get("labels", {})
             finished = any(
-                condition["type"] in {"Complete", "Failed"}
-                and condition["status"] == "True"
+                condition["type"] in {"Complete", "Failed"} and condition["status"] == "True"
                 for condition in job.get("status", {}).get("conditions", [])
             )
             if (
@@ -352,10 +331,18 @@ def main() -> None:
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--snapshot", help="pin an upstream YYYYMMDD-HHMMSS")
     source.add_argument("--offline", help="read this dated subdirectory of the cache")
+    parser.add_argument(
+        "--release-workers",
+        type=int,
+        choices=range(1, MAX_RELEASE_WORKERS + 1),
+        help="override release normalization processes for this refresh",
+    )
     args = parser.parse_args()
     date = args.snapshot if args.snapshot is not None else args.offline
     if date is not None and not re.fullmatch(r"[0-9]{8}-[0-9]{6}", date):
         parser.error("expected YYYYMMDD-HHMMSS")
+    if args.release_workers is not None and args.action not in {"subset", "full"}:
+        parser.error("--release-workers applies to a refresh Job")
     os.environ["KIND_EXPERIMENTAL_PROVIDER"] = "docker"
     cluster = LocalCluster(
         "discoveri-worker", ROOT / ".local/worker-kind", ROOT / ".local/musicbrainz"
@@ -375,6 +362,8 @@ def main() -> None:
         worker_args.extend(["--directory", "/cache/" + args.offline])
     elif args.snapshot:
         worker_args.extend(["--snapshot", args.snapshot])
+    if args.release_workers is not None:
+        worker_args.extend(["--release-workers", str(args.release_workers)])
     cluster.run_job(REFRESH, worker_args)
 
 

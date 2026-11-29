@@ -12,8 +12,9 @@ from psycopg.types.json import Jsonb
 
 from .archives import snapshot_cache
 from .catalog import Counts, batches, collect
+from .release import DEFAULT_RELEASE_WORKERS
 from .reporting import PROGRESS_INTERVAL_SECONDS, event, message
-from .source import InvalidRecord, Snapshot, records
+from .source import InvalidRecord, Snapshot, snapshot_lines
 
 PIPELINE = "2"
 
@@ -26,6 +27,7 @@ def import_snapshot(
     revision: str,
     batch_size: int,
     cache_dir: Path | None = None,
+    release_workers: int = DEFAULT_RELEASE_WORKERS,
 ) -> None:
     """Publish or report a replay on a caller-owned autocommit session that holds the import lock."""
     db.execute("SET ROLE catalog_worker")
@@ -60,7 +62,11 @@ def import_snapshot(
                     snapshot.directory is not None,
                 ) as cache:
                     collect(
-                        stage, lambda kind: records(snapshot, kind, scratch, cache), listed, counts
+                        stage,
+                        lambda kind: snapshot_lines(snapshot, kind, scratch, cache),
+                        listed,
+                        counts,
+                        release_workers,
                     )
                 phase = "loading_database"
                 phase_started = last_report = monotonic()

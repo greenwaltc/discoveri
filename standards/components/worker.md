@@ -5,12 +5,14 @@ One CLI in `services/catalog-worker/` and one worker image handle local files, b
 | Stage | Responsibility and acceptance condition |
 |---|---|
 | Resolve | Select one complete dated set of artist, recording, release and release-group dumps. Persist the snapshot ID, exact file URLs, expected checksums, import mode, applicable allowlist revision and pipeline version before loading. An incomplete date cannot be combined with another date. |
-| Read | Stream the compressed input using bounded buffers and run-owned temporary disk. Check transfer completion and checksums before accepting data for publication. Read only expected entity members and handle invalid records with a reason and count. |
+| Read | Stream the compressed input using bounded buffers and run-owned temporary disk. Check transfer completion, checksums, and decoder completion before accepting data for publication. Read only expected entity members and handle invalid records with a reason and count. |
 | Transform | In `subset` mode, include listed artists and eligible records credited to them. Include additional artists needed to resolve those credits without using them to select more records. In `full` mode, include all eligible artists and records in the snapshot, including new artist MBIDs. Keep original spellings, join phrases and credit order. Deduplicate entities and repeated references without collapsing distinct ordered credit positions. |
 | Load | Emit typed rows and bulk-load parameterized batches scoped to the candidate. Count input, included, rejected and emitted records by type. Bound memory across the entire scan, including lookup and deduplication structures. Choose batch size from measured throughput, memory and retry cost. |
 | Finish | Invoke the search component's candidate builder and the catalog's validation and publication operations. A missing required relationship, bad checksum or unexplained count loss blocks readiness. Record the validation report and final status even when publication fails. |
 
 Keep JSON parsing tolerant of additional fields while validating required identifiers, types and relationships. A source schema change that invalidates an assumption must surface with the archive, line, public MBID when available, and failure reason. Prefer a synthetic record or a minimal attributed excerpt for tests. Record source provenance and applicable dataset terms when adopting a dump or adding fields. [MusicBrainz JSON data dumps](https://musicbrainz.org/doc/Development/JSON_Data_Dumps)
+
+When parsing concurrently, bound work in flight by source bytes and batch count. Consume normalized records in source order and give writes to the staging database one owner. Compare serial and parallel results for duplicate recordings, artwork, and the first reported source error.
 
 Validate the mode before downloading. Reject missing or empty subset allowlists and report listed MBIDs that are absent from the snapshot. Resolve replacements only through verified MBID mappings. Use the same validation and publication operations in both modes. [Import scope decision](../../project_context/decisions/0009-catalog-import-scope.md)
 

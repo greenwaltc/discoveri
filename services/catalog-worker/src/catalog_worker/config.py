@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .release import DEFAULT_RELEASE_WORKERS, MAX_RELEASE_WORKERS
 from .source import DEFAULT_DUMP_BASE_URL
 
 MAX_BATCH_SIZE = 10_000
@@ -21,6 +22,7 @@ class WorkerConfig:
     batch_size: int
     dump_base_url: str
     cache_dir: Path | None
+    release_workers: int
 
     @classmethod
     def parse(cls, argv: Sequence[str], env: Mapping[str, str]) -> "WorkerConfig":
@@ -45,6 +47,13 @@ class WorkerConfig:
             type=int,
             default=500,
             help="maximum entities per load (default: %(default)s)",
+        )
+        parser.add_argument(
+            "--release-workers",
+            type=int,
+            choices=range(1, MAX_RELEASE_WORKERS + 1),
+            default=DEFAULT_RELEASE_WORKERS,
+            help="release normalization processes (1 runs inline, default: %(default)s)",
         )
         args = parser.parse_args(argv)
         if not 1 <= args.batch_size <= MAX_BATCH_SIZE:
@@ -72,4 +81,5 @@ class WorkerConfig:
             args.batch_size,
             args.dump_base_url.rstrip("/"),
             args.cache_dir,
+            args.release_workers,
         )

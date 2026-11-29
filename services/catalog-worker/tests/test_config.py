@@ -11,6 +11,20 @@ class WorkerConfigTests(unittest.TestCase):
         self.assertEqual(config.batch_size, 500)
         self.assertNotIn("secret-dsn", repr(config))
 
+    def test_release_workers_accept_serial_override_and_reject_out_of_range(self):
+        env = {"CATALOG_DATABASE_URL": "test"}
+        args = ["--mode", "full"]
+        self.assertEqual(
+            WorkerConfig.parse([*args, "--release-workers", "1"], env).release_workers, 1
+        )
+        for value in ("0", "5"):
+            with (
+                self.subTest(value=value),
+                redirect_stderr(io.StringIO()),
+                self.assertRaises(SystemExit),
+            ):
+                WorkerConfig.parse([*args, "--release-workers", value], env)
+
     def test_remote_mirror_setting(self):
         config = WorkerConfig.parse(
             ["--mode", "full", "--dump-base-url", "https://mirror.example/dumps/"],
