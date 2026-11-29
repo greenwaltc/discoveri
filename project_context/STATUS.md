@@ -8,6 +8,8 @@ Local Supabase has Taskfile commands for startup, status, migrations, reseeding 
 
 ## Next milestones
 
+The independent weekly core relational importer has an accepted design. Begin at checkpoint 1 and record verification in the [implementation guide](../project_plan/relational-snapshot-import.md). [Decision](decisions/0028-relational-snapshot-prototype.md)
+
 Provision staging, apply the pending migrations, supply the scoped login secrets and pin the tested image digest. Rehearse a full weekly refresh and validate GKE scratch reclamation before production promotion. [Catalog refresh runbook](../docs/runbooks/catalog-refresh.md)
 
 Benchmark ranked search in staging at 20 concurrent users in steady operation and during an actual import. The ceiling is 300 ms p95, preferably below 200 ms. An existing development stack from the prior migration history needs a fresh database or a reset when its data can be discarded. [Initial database baseline](../supabase/README.md#initial-database-baseline)

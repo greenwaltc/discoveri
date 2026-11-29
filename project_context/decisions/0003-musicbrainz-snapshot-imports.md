@@ -12,3 +12,5 @@ Use temporary worker storage for raw files. Keep source URLs, checksums, snapsho
 [Importer plan](../../project_plan/snapshot-worker.md) · [Catalog publication decision](0004-catalog-generations.md) · [Recording archive coverage](0010-snapshot-coverage-and-counts.md)
 
 [ADR 0019](0019-snapshot-cache-and-jobs.md) adds a reusable local cache and an explicit full-mode development Job.
+
+[ADR 0028](0028-relational-snapshot-prototype.md) extends the weekly rebuild design with an independent core relational import prototype.

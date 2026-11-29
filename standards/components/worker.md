@@ -1,6 +1,6 @@
 # Python snapshot worker
 
-One CLI in `services/catalog-worker/` and one worker image handle local files, bootstrap and weekly refresh. Keep argument parsing, configuration validation and exit codes at the entry point. The coordinator calls stages in order and records outcomes. A local fixture reader and a remote dump reader deliver the same logical input to transformation. Apply the [shared Python conventions](../engineering/implementation.md).
+One CLI in `services/catalog-worker/` and one worker image handle local files, bootstrap and weekly refresh. Keep argument parsing, configuration validation and exit codes at the entry point. The coordinator calls stages in order and records outcomes. A local fixture reader and a remote dump reader deliver the same logical input to transformation. Apply the [shared Python conventions](../engineering/implementation.md). The [relational prototype](../../project_plan/relational-snapshot-import.md) uses its own CLI and image. Apply the same verification, retry, scope and publication rules to its relational input. Its set-based scratch SQL replaces the JSON-specific parsing and staging steps below.
 
 | Stage | Responsibility and acceptance condition |
 |---|---|
