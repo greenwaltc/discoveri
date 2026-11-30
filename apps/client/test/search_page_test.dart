@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:discoveri/data/search_repository.dart';
 import 'package:discoveri/main.dart';
 import 'package:discoveri/models/search_results.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,6 +29,52 @@ SearchHit _song(int id, String name) => SearchHit(
 );
 
 void main() {
+  testWidgets('keeps a clipped recording qualifier visible in both views', (
+    tester,
+  ) async {
+    final search = _PendingSearch();
+    const canonical =
+        'A recording with a long title about lanterns and other things '
+        'that continues for many words (Live Remix)';
+    const literal = 'Live and Let Die';
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(DiscoveriApp(searchRepository: search));
+    await tester.enterText(find.byType(TextField), 'Lanterns');
+    await tester.pump(const Duration(milliseconds: 200));
+    search.responses.single.complete([_song(1, canonical), _song(2, literal)]);
+    await tester.pumpAndSettle();
+
+    final match = find.byWidgetPredicate(
+      (widget) => widget is Text && widget.semanticsLabel == canonical,
+    );
+    void expectVisibleVersion(Finder title) {
+      final visible = tester.widget<Text>(title).data!;
+      expect(RegExp('Live').allMatches(visible), hasLength(1));
+      expect(RegExp('Remix').allMatches(visible), hasLength(1));
+      expect(visible, contains('…'));
+      final paragraph = find.descendant(
+        of: title,
+        matching: find.byType(RichText),
+      );
+      expect(
+        tester.renderObject<RenderParagraph>(paragraph).didExceedMaxLines,
+        isFalse,
+      );
+    }
+
+    expectVisibleVersion(match);
+    expect(find.text(literal), findsOneWidget);
+    await tester.tap(find.byTooltip('Add $canonical (Song) to selection'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Selected (1)'));
+    await tester.pumpAndSettle();
+    expectVisibleVersion(match.last);
+  });
+
   testWidgets('focus fades the intro and moves the same field to the top', (
     tester,
   ) async {

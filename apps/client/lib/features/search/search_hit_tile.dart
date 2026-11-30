@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/search_results.dart';
+import 'search_hit_title.dart';
 
 extension SearchHitPresentation on SearchHit {
   String get typeLabel => switch (kind) {
@@ -63,10 +64,9 @@ class SearchHitTile extends StatelessWidget {
                     errorBuilder: (_, _, _) => placeholder,
                   ),
           ),
-          title: Text(
-            hit.displayName,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+          title: SearchHitTitle(
+            title: hit.displayName,
+            isRecording: hit.kind == SearchKind.song,
           ),
           subtitle: Text(
             subtitle,

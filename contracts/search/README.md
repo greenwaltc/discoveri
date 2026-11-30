@@ -4,6 +4,8 @@ Flutter calls `search_catalog_v1(query_text, result_limit = 15)` through the Sup
 
 The parallel `search_catalog_v2` uses the same arguments, result fields and limits. For a prepared generation and eligible longer query, v2 favors hits that cover distinct query terms across one title or alias and one individual credited spelling within the same tier. Within full text it then prefers a phrase contained in one title, name, or alias, followed by the shortest span covering the query terms in one such field. Within the eligible typo tier it prefers higher word similarity. Short queries and generations without a selected ranking revision use v1 ordering. [Artist/title cases](examples/artist-title.yaml) · [Text-quality cases](examples/text-quality.yaml) · [V2 plan](../../project_plan/search.md#implementing-the-ranking-changes)
 
+With release context selected, longer v2 queries break remaining ties by requested live/remix version, then official edition membership. A recording qualifies through any official edition containing it. An Album/EP qualifies through any of its editions. Alias evidence affects rank while the response and artwork use the canonical entity. [Release-context cases](examples/release-context.yaml)
+
 ## Request
 
 | Argument | Rule |

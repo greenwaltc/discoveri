@@ -25,6 +25,8 @@ The tasks select the pinned Supabase CLI through mise. For a CLI command outside
 
 The parallel `search_catalog_v2` RPC adds artist/title, phrase, proximity, and typo ranking for prepared generations through the same request and response shape. The text-quality migration reuses ranking revision 1 and its indexes. On a populated stack with no selected ranking revision, v2 serves the v1 order. Flutter uses v1. [Search contract](../contracts/search/README.md)
 
+The weekly worker publishes release facts with new generations. For the existing active catalog, stage release facts and ranking fields before selecting them through the guarded operator function. [Local backfill runbook](../docs/runbooks/relational-catalog-refresh.md#stage-release-context-for-the-active-local-catalog)
+
 `task relational:integration` runs publication, rollback, seed-specific SQL and anonymous HTTP smoke tests on disposable Supabase projects. The SQL tests expect seed generation 1 and create a synthetic second generation in a rolled-back transaction. The HTTP smoke test checks ranked search and that the catalog schema is private.
 
 ## Initial database baseline

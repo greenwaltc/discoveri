@@ -67,6 +67,12 @@ tasks:
       - task: relational:local
         vars: { ACTION: adopt }
 
+  relational:stage-release-context:
+    desc: Stage release context for a pinned active local generation
+    cmds:
+      - task: relational:local
+        vars: { ACTION: stage-release-context }
+
   relational:inspect:
     desc: Check eligibility of the specified full relational generation
     cmds:

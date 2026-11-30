@@ -141,6 +141,12 @@ class Local:
                     r.status, r.report, to_jsonb(p) AS preparation,
                     (SELECT to_jsonb(v) FROM catalog.ranking_revisions AS v
                      WHERE v.generation_id = r.id ORDER BY v.revision DESC LIMIT 1) AS ranking_progress,
+                    (SELECT to_jsonb(c) || jsonb_build_object(
+                        'groups', (SELECT jsonb_object_agg(g.group_name, to_jsonb(g) - 'generation_id')
+                                   FROM ingestion.release_context_groups AS g
+                                   WHERE g.generation_id = c.generation_id)
+                    ) FROM catalog.release_contexts AS c
+                     WHERE c.generation_id = a.generation_id AND c.backfill) AS active_release_context,
                     (SELECT jsonb_object_agg(g.group_name, jsonb_build_object(
                         'next_source_id', g.next_id, 'last_source_id', g.last_id,
                         'committed_rows', g.emitted, 'updated_at', g.updated_at
@@ -522,6 +528,7 @@ def main():
             "recover",
             "adopt",
             "inspect",
+            "stage-release-context",
         ],
     )
     parser.add_argument("job", nargs="?")
@@ -533,6 +540,7 @@ def main():
         "--counts", type=int, nargs=3, metavar=("ARTISTS", "ALBUMS", "SONGS")
     )
     args = parser.parse_args()
+    stage_context = args.action == "stage-release-context"
     recovery = args.action in ("inspect", "recover", "adopt")
     if args.action == "adopt":
         if not args.counts or any(count < 1 for count in args.counts):
@@ -541,17 +549,17 @@ def main():
             )
     elif args.counts is not None:
         parser.error("--counts applies only to adopt")
-    if recovery and (not args.generation or args.generation < 1 or not args.offline):
-        parser.error("inspect, recover and adopt require --generation and --offline")
-    if not recovery and args.generation is not None:
-        parser.error("--generation applies only to inspect, recover and adopt")
+    if (recovery or stage_context) and (not args.generation or args.generation < 1 or not args.offline):
+        parser.error(f"{args.action} requires --generation and --offline")
+    if not (recovery or stage_context) and args.generation is not None:
+        parser.error("--generation applies to recovery or release-context staging")
     if args.action in ("stop", "logs") and not args.job:
         parser.error("pass a relational refresh Job name")
     if args.action not in ("stop", "logs") and args.job:
         parser.error("a Job name applies only to stop and logs")
     date = args.snapshot or args.offline
     if date and (
-        args.action not in ("full", "subset", "inspect", "recover", "adopt")
+        args.action not in ("full", "subset", "inspect", "recover", "adopt", "stage-release-context")
         or not re.fullmatch(r"[0-9]{8}-[0-9]{6}", date)
     ):
         parser.error("use a YYYYMMDD-HHMMSS snapshot with full or subset")
@@ -581,18 +589,20 @@ def main():
         local.wait(local.create_job(cron=EXPIRY))
     else:
         local.setup(
-            check_capacity=args.action in ("full", "recover", "adopt"),
+            check_capacity=stage_context or args.action in ("full", "recover", "adopt"),
             recovery=recovery,
             adoption=args.action == "adopt",
         )
         worker = [
             "--mode",
-            "full" if recovery else args.action,
+            "full" if recovery or stage_context else args.action,
             "--cache-dir",
             "/cache",
         ]
-        if args.action in ("full", "recover", "adopt"):
+        if stage_context or args.action in ("full", "recover", "adopt"):
             worker += ["--minimum-available-memory-mib", "768"]
+        if stage_context:
+            worker += ["--stage-release-context", str(args.generation)]
         if recovery:
             worker += ["--generation", str(args.generation)]
             if args.action == "inspect":
@@ -605,7 +615,7 @@ def main():
             worker += ["--offline" if args.offline else "--snapshot", date]
         ref = local.create_job(worker)
         local.wait(ref)
-        if args.action != "inspect":
+        if args.action != "inspect" and not stage_context:
             settings = local.status()
             if settings is None:
                 raise ValueError(

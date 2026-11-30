@@ -2,6 +2,8 @@
 
 Discoveri searches songs, albums, EPs and artists through Supabase. Focusing the field fades the intro and pins the field to the top. Clearing the query restores the intro. The list shows up to 15 globally ranked matches from `search_catalog_v1`, with the entity type in each row’s subtitle. Song and album rows share the same cover when their artwork refers to the same release group. Older song results can use an edition cover. Artist rows and missing covers show an icon.
 
+The results list and selection sheet use the same two-line title renderer. If a recording title overflows, the renderer keeps its source “Live” or “Remix” words visible and exposes the full title to assistive technology.
+
 Tap a row to open its MusicBrainz page. Use the plus to add an item and the checkmark to remove it. **Selected** opens the list in the order you added items. Use the remove control on a row or **Remove all** at the bottom of the sheet. The selection survives new searches and clearing the query. It resets on a fresh app launch.
 
 Use **Flutter 3.50.0** with its bundled **Dart 3.14.0**. Extract the SDK to `.local/flutter/` at the repository root, or run `fvm use 3.50.0` in `apps/client/` to create FVM's local SDK link. For a manual installation elsewhere, set `FLUTTER_SDK` to the SDK directory that contains `bin/`. [Flutter SDK archive](https://docs.flutter.dev/install/archive) · [FVM project SDK setup](https://fvm.app/documentation/guides/android-studio)

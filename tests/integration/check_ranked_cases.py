@@ -118,6 +118,40 @@ def check_filled_tier_skips_scoring(db: psycopg.Connection) -> None:
             raise AssertionError("A free result slot should reach full-text scoring")
 
 
+def check_release_rank(db: psycopg.Connection) -> None:
+    fixture = yaml.safe_load(FIXTURE.with_name("release-context.yaml").read_text(encoding="utf-8"))
+    with db.transaction(force_rollback=True):
+        cases = load_parallel_fixture(db, "release-context", -4)
+        db.execute(
+            """INSERT INTO catalog.release_contexts
+               (generation_id, derivation, archive_digest, publication_revision, backfill, phase, selected)
+               VALUES (-4, 1, 'fixture', 0, false, 'ready', true)"""
+        )
+        for hit in fixture["official"]:
+            db.execute(
+                """INSERT INTO catalog.official_release_entities (generation_id, group_name, mbid)
+                   VALUES (-4, %s, %s)""", (hit["type"] + "s", hit["mbid"]),
+            )
+        db.execute("""
+            INSERT INTO catalog.recording_versions (generation_id, mbid, flags)
+            SELECT e.generation_id, e.mbid, q.flags FROM catalog.entities AS e
+            CROSS JOIN LATERAL (
+                SELECT bit_or(catalog.version_flags(name)) AS flags
+                FROM unnest(ARRAY[e.display_name] || e.aliases) AS n(name)
+            ) AS q WHERE generation_id = -4 AND group_name = 'songs' AND q.flags <> 0
+        """)
+        db.execute("UPDATE catalog.active_generation SET generation_id = -4")
+        db.execute("SET LOCAL ROLE anon")
+        for case in cases:
+            actual = search(db, case["request"], "v2")
+            assert actual == case["v2"], (case["name"], actual)
+        db.execute("RESET ROLE")
+        db.execute("UPDATE catalog.release_contexts SET selected = false WHERE generation_id = -4")
+        db.execute("SET LOCAL ROLE anon")
+        for case in cases:
+            assert search(db, case["request"], "v2") == case["guide_2_v2"], case["name"]
+
+
 def load_ranked_fixture(db: psycopg.Connection) -> list[dict]:
     fixture = yaml.safe_load(FIXTURE.read_text(encoding="utf-8"))
     db.execute(

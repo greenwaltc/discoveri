@@ -24,7 +24,7 @@ from psycopg.types.json import Jsonb
 
 from catalog_relational_worker import publication, release_context
 from catalog_relational_worker.publication import relay_batch
-from catalog_relational_worker.source import Snapshot
+from catalog_relational_worker.source import Snapshot, resolve
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev"))
@@ -33,6 +33,7 @@ from check_ranked_cases import (
     check_artist_title_rank,
     check_filled_tier_skips_scoring,
     check_ranked_cases,
+    check_release_rank,
     check_text_quality,
 )
 from relational_cluster import EXPIRY, IMAGE, Local, output, run
@@ -283,6 +284,7 @@ def container(
     *,
     capture=False,
     memory=None,
+    stage_release_context=None,
 ):
     dsn = make_conninfo(status["DB_URL"], host=f"supabase_db_{local.name}", port=5432)
     variable = "RELATIONAL_DATABASE_URL"
@@ -308,6 +310,8 @@ def container(
     if mode == "subset":
         flags += ["--allowlist", "/fixture-artists.yaml"]
         args += ["-v", f"{ALLOWLIST}:/fixture-artists.yaml:ro"]
+    if stage_release_context is not None:
+        flags += ["--stage-release-context", str(stage_release_context)]
     result = process(
         [*args, image, *flags],
         env={**os.environ, variable: dsn},
@@ -586,6 +590,79 @@ def check_build_failures(db):
         ).fetchone() == (None,)
 
 
+def check_release_backfill(local, settings, db, source):
+    target = active(db)
+    expected = db.execute(
+        """SELECT group_name, mbid FROM catalog.official_release_entities
+           WHERE generation_id = %s ORDER BY group_name, mbid""", (target,),
+    ).fetchall()
+    versions = db.execute(
+        "SELECT mbid, flags FROM catalog.recording_versions WHERE generation_id = %s ORDER BY mbid",
+        (target,),
+    ).fetchall()
+    assert expected and versions
+    db.execute("DELETE FROM catalog.release_contexts WHERE generation_id = %s", (target,))
+    snapshot = resolve(None, source, fixture=True)
+    (scope,) = db.execute("SELECT scope FROM ingestion.runs WHERE id = %s", (target,)).fetchone()
+    groups = Jsonb([
+        {"group_name": "albums", "first_id": 1, "last_id": 20001, "expected": 0},
+        {"group_name": "songs", "first_id": None, "last_id": None, "expected": 0},
+    ])
+    merge = "SELECT ingestion.merge_release_context(%s, 'albums', 1, 20000, %s)"
+    empty_digest = "d41d8cd98f00b204e9800998ecf8427e"
+    plan = "SELECT ingestion.plan_release_context(%s, %s)"
+    with psycopg.connect(settings["DB_URL"], autocommit=True) as worker:
+        worker.execute("SET ROLE catalog_worker")
+        assert release_context.open_build(worker, target, snapshot, "subset", scope, backfill=True) == "official"
+        worker.execute(plan, (target, groups))
+        try:
+            with worker.transaction():
+                worker.execute("SELECT ingestion.open_release_context_stage()")
+                worker.execute(merge, (target, "wrong"))
+        except psycopg.errors.RaiseException as error:
+            assert "destination identities differ" in str(error)
+        else:
+            raise AssertionError("Release context accepted a mismatched range digest")
+        assert worker.execute(plan, (target, groups)).fetchone()[0]["albums"]["next_id"] == 1
+        assert hits(settings, "Night Signals", "v1")["results"]
+        with worker.transaction():
+            worker.execute("SELECT ingestion.open_release_context_stage()")
+            assert worker.execute(merge, (target, empty_digest)).fetchone() == (0,)
+    with psycopg.connect(settings["DB_URL"], autocommit=True) as restarted:
+        restarted.execute("SET ROLE catalog_worker")
+        release_context.open_build(restarted, target, snapshot, "subset", scope, backfill=True)
+        assert restarted.execute(plan, (target, groups)).fetchone()[0]["albums"]["next_id"] == 20001
+    db.execute("DELETE FROM catalog.release_contexts WHERE generation_id = %s", (target,))
+    for _ in range(2):
+        result = container(local, settings, IMAGE, "subset", source, capture=True, stage_release_context=target)
+        assert '"status": "release_context_staged"' in result.stdout
+        assert active(db) == target
+        assert db.execute(
+            "SELECT phase, selected FROM catalog.release_contexts WHERE generation_id = %s", (target,)
+        ).fetchone() == ("ready", False)
+    assert db.execute(
+        """SELECT group_name, mbid FROM catalog.official_release_entities
+           WHERE generation_id = %s ORDER BY group_name, mbid""", (target,),
+    ).fetchall() == expected
+    assert db.execute(
+        "SELECT mbid, flags FROM catalog.recording_versions WHERE generation_id = %s ORDER BY mbid",
+        (target,),
+    ).fetchall() == versions
+    (revision,) = db.execute("SELECT max(revision) FROM ingestion.switches").fetchone()
+    selection = "SELECT ingestion.select_active_release_context(%s, %s, %s)"
+    try:
+        db.execute(selection, (target, revision + 1, True))
+    except psycopg.errors.RaiseException as error:
+        assert "publication revision" in str(error)
+    else:
+        raise AssertionError("Release-context activation accepted a stale revision")
+    for selected in (True, False):
+        db.execute(selection, (target, revision, selected))
+        assert db.execute(
+            "SELECT selected FROM catalog.release_contexts WHERE generation_id = %s", (target,)
+        ).fetchone() == (selected,)
+        assert hits(settings, "Night Signals", "v2")["results"]
+
 def check_scratch(work):
     archive = work / "core" / DATES[0] / "mbdump.tar.bz2"
     decoder_tests = ROOT / "services/catalog-relational-worker/tests"
@@ -767,7 +844,9 @@ def exercise(relational, rel_status, root, kind):
             check_artist_title_rank(rel)
             check_text_quality(rel)
             check_filled_tier_skips_scoring(rel)
+            check_release_rank(rel)
         if not kind and not partitioned:
+            check_release_backfill(relational, rel_status, rel, root / "core" / DATES[0])
             check_preparation_resume(rel_status, rel)
         if partitioned:
             assert (

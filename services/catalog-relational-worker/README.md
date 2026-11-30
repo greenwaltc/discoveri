@@ -39,6 +39,8 @@ A loaded candidate stays private during preparation. `task relational:status` re
 
 During `ranking_fields`, `ranking_progress` reports the prepared-field revision, current entity group, last committed MBID and document counts. A retry on the same sealed candidate resumes from that record. The migration adds the preparation tables and indexes. Scheduled and explicit imports populate them in bounded steps.
 
+Weekly imports also derive official recording and release-group membership from all source editions, and recording version flags from stored titles and aliases. Official facts and their verified range receipts commit together. Completed release context and ranked fields publish with the catalog pointer. The one-off local upgrade uses the same source projection and has a separate staging command. [Operator runbook](../../docs/runbooks/relational-catalog-refresh.md#stage-release-context-for-the-active-local-catalog)
+
 ~~~sh
 task relational:inspect -- --generation GENERATION_ID --offline SNAPSHOT_ID
 task relational:recover -- --generation GENERATION_ID --offline SNAPSHOT_ID
