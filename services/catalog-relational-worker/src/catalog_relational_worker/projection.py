@@ -18,9 +18,25 @@ ARTWORK_EXPORT = """
         JOIN mb.release_group AS g ON g.id = editions.release_group
     ) TO STDOUT
 """
+RELAY_BUFFER_BYTES = 64 * 1024
 
 
-def prepare(db: psycopg.Connection, listed: list[str]) -> None:
+def relay_copy(exported: psycopg.Copy, staged: psycopg.Copy) -> int:
+    pending = bytearray()
+    transferred = 0
+    for block in exported:
+        pending.extend(block)
+        if len(pending) >= RELAY_BUFFER_BYTES:
+            staged.write(pending)
+            transferred += len(pending)
+            pending.clear()
+    if pending:
+        staged.write(pending)
+        transferred += len(pending)
+    return transferred
+
+
+def prepare_scope(db: psycopg.Connection, listed: list[str]) -> None:
     db.execute("CREATE TEMP TABLE selected_artists (id integer PRIMARY KEY)")
     if listed:
         # Use the current MBID when present. Redirects only help a requested, absent MBID.
@@ -42,6 +58,11 @@ def prepare(db: psycopg.Connection, listed: list[str]) -> None:
                 )
     db.execute("CREATE TEMP TABLE scope (full_mode boolean NOT NULL)")
     db.execute("INSERT INTO scope VALUES (%s)", (not listed,))
+    db.execute(Path(__file__).with_name("scope.sql").read_text())
+
+
+def prepare(db: psycopg.Connection, listed: list[str]) -> None:
+    prepare_scope(db, listed)
     db.execute(Path(__file__).with_name("projection.sql").read_text())
 
 

@@ -11,7 +11,9 @@ The exporter uses PostgreSQL text COPY in physical column order. The scratch sch
 | `release_group`, `release_group_primary_type` | Album/EP MBID, title, artist credit and primary type |
 | `artist_alias`, `recording_alias`, `release_group_alias` | Entity IDs and alias text, retaining one occurrence of each name |
 | `artist_credit_name` | Credit ID, position, artist ID, credited spelling and join phrase |
-| `track`, `medium`, `release`, `release_status` | Recording-to-release relationship, edition MBID/status and the chosen edition’s release group for artwork |
+| `track`, `medium`, `release`, `release_status` | Recording-to-edition membership, official recordings and Album/EP groups, and the chosen edition’s release group for artwork |
 | `release_country`, `release_unknown_country` | Partial dates for ranking releases when choosing artwork |
 
 Select the earliest MusicBrainz release event with missing date parts last within an edition. When comparing editions, apply Discoveri’s ISO partial-date ordering to those selected dates. [Pinned event ordering](https://github.com/metabrainz/musicbrainz-server/blob/c295efc8f92abac84baaf0931180f37f03c37ba4/lib/MusicBrainz/Server/Data/Release.pm#L1648)
+
+Official membership considers all editions in the verified snapshot. An official single counts for its recordings. Its release group falls outside the Album/EP search scope. One positive key records membership even when multiple editions qualify. The worker compares sorted typed identities for each committed range before using the facts for search.

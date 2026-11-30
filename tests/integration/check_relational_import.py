@@ -22,7 +22,7 @@ from psycopg import sql
 from psycopg.conninfo import make_conninfo
 from psycopg.types.json import Jsonb
 
-from catalog_relational_worker import publication
+from catalog_relational_worker import publication, release_context
 from catalog_relational_worker.publication import relay_batch
 from catalog_relational_worker.source import Snapshot
 
@@ -514,7 +514,17 @@ def check_load_receipts(settings, observer):
                 group = group_plan["group_name"]
                 for source_id in range(saved[group]["next_id"], group_plan["last_id"] + 1):
                     relay_batch(source, writer, candidate, group, (source_id, source_id), receipt=True)
-            # Disconnect after the last COPY commit, before the worker can seal it.
+            # This synthetic receipt recovery source has no official editions.
+            release_context.open_build(writer, candidate, snapshot, "full", "", backfill=False)
+            writer.execute(
+                "SELECT ingestion.plan_release_context(%s, %s)",
+                (candidate, Jsonb([
+                    {"group_name": group, "first_id": None, "last_id": None, "expected": 0}
+                    for group in ("albums", "songs")
+                ])),
+            )
+            release_context.step(writer, candidate, 1)
+            # Disconnect after the official input and entity COPY have committed.
 
     assert active(observer) == previous
     with (
@@ -633,6 +643,7 @@ assert not root.exists()
 def exercise(relational, rel_status, root, kind):
     # Freeze the already verified catalog and ordered responses for these exact fixtures.
     expected = json.loads((FIXTURES / "expected.json").read_text(encoding="utf-8"))
+    official = json.loads((FIXTURES / "official.json").read_text(encoding="utf-8"))
     if kind:
         relational.setup()
         shutil.copytree(root / "core", relational.cache / "fixtures")
@@ -698,6 +709,20 @@ def exercise(relational, rel_status, root, kind):
                 container(relational, rel_status, IMAGE, mode, source)
             case = expected[f"{mode}/{date}"]
             assert fingerprint(rel) == case["fingerprint"], (date, mode)
+            assert dict(rel.execute(
+                """SELECT f.group_name, array_agg(f.mbid::text ORDER BY f.mbid)
+                   FROM catalog.official_release_entities AS f
+                   JOIN catalog.active_generation AS a USING (generation_id)
+                   JOIN catalog.release_contexts AS c USING (generation_id)
+                   WHERE c.selected GROUP BY f.group_name"""
+            )) == official, (date, mode)
+            assert dict(rel.execute(
+                """SELECT mbid::text, flags FROM catalog.recording_versions
+                   JOIN catalog.active_generation USING (generation_id)"""
+            )) == {
+                "10000000-0000-4000-8000-000000000075": 1,
+                "10000000-0000-4000-8000-000000000077": 2,
+            }, (date, mode)
             assert rel.execute(
                 """SELECT document_counts = ARRAY(
                      SELECT count(*) FROM catalog.ranking_documents

@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
@@ -175,7 +175,8 @@ def server(root: Path) -> Iterator[psycopg.Connection]:
 
 
 def load(
-    db: psycopg.Connection, archive: Path, root: Path, *, decoder_threads: int = DECODER_THREADS
+    db: psycopg.Connection, archive: Path, root: Path, *,
+    decoder_threads: int = DECODER_THREADS, required_tables: Collection[str] = COLUMNS,
 ) -> dict[str, int]:
     seen: set[str] = set()
     counts = {}
@@ -185,7 +186,7 @@ def load(
             for member in tar:
                 name = member.name.removeprefix("./")
                 table = name.removeprefix("mbdump/")
-                if name != "SCHEMA_SEQUENCE" and (name == table or table not in COLUMNS):
+                if name != "SCHEMA_SEQUENCE" and (name == table or table not in required_tables):
                     continue
                 if not member.isfile() or name in seen:
                     raise ValueError(f"Unexpected or repeated core archive member: {name}")
@@ -237,7 +238,7 @@ def load(
         # A tar end marker can arrive before the bzip2 decoder validates its trailer.
         while decoded.read(CHUNK):
             pass
-    missing = {f"mbdump/{table}" for table in COLUMNS} - seen
+    missing = {f"mbdump/{table}" for table in required_tables} - seen
     if sequence is None or missing:
         raise ValueError(
             f"Incomplete core archive. Schema sequence={sequence!r}, missing={sorted(missing)}"

@@ -10,7 +10,8 @@ from typing import TypedDict
 import psycopg
 from psycopg.types.json import Jsonb
 
-from . import projection, scratch
+from . import projection, release_context, scratch
+from .projection import relay_copy
 from .reporting import PROGRESS_INTERVAL_SECONDS, event, message
 from .source import Snapshot, acquire
 
@@ -19,7 +20,6 @@ PIPELINE = "relational-core/1"
 PROJECTION_VERSION = 1
 SOURCE_ID_RANGE_WIDTH = 20_000
 PREPARATION_BATCH_SIZE = 5000
-RELAY_BUFFER_BYTES = 64 * 1024
 COPY_INPUT = """
     COPY pg_temp.discoveri_catalog_input (
         group_name, mbid, display_name, subtype, aliases, artwork_release_mbid,
@@ -33,21 +33,6 @@ class SourceGroup(TypedDict):
     first_id: int | None
     last_id: int | None
     input_count: int
-
-
-def relay_copy(exported: psycopg.Copy, staged: psycopg.Copy) -> int:
-    pending = bytearray()
-    transferred = 0
-    for block in exported:
-        pending.extend(block)
-        if len(pending) >= RELAY_BUFFER_BYTES:
-            staged.write(pending)
-            transferred += len(pending)
-            pending.clear()
-    if pending:
-        staged.write(pending)
-        transferred += len(pending)
-    return transferred
 
 
 def load_release_artwork(
@@ -189,6 +174,7 @@ def publish(
     tracked = disposition == "resume_load"
     started = now = monotonic()
     try:
+        context_phase = release_context.open_build(db, candidate, snapshot, mode, revision, backfill=False)
         if adopt_counts is not None and disposition == "resume_load":
             raise ValueError("Use recovery without adoption counts for a checkpointed load")
         if disposition == "resume_load":
@@ -302,11 +288,19 @@ def publish(
                     event(
                         "destination_loaded", elapsed_seconds=round(monotonic() - now, 3), **context
                     )
+                    if context_phase == "official":
+                        phase = "release_context"
+                        release_context.load_official(source, db, candidate)
+                        context_phase = "versions"
             phase = "seal"
             if compare:
                 db.execute("SELECT ingestion.seal_relational(%s, %s)", (candidate, Jsonb(counts)))
             elif not finish_load(db, candidate):
                 raise RuntimeError("The committed load plan is incomplete")
+        phase = "release_context"
+        if context_phase == "official":
+            release_context.load_from_snapshot(db, candidate, snapshot, allowlist, scratch_dir, cache)
+        release_context.prepare(db, candidate, minimum_available_memory_mib)
         phase = "search_prepare"
         now = last_report = monotonic()
         previous_phase = None
@@ -341,7 +335,7 @@ def publish(
         event("prepared", elapsed_seconds=round(monotonic() - now, 3), **context)
         phase = "publish"
         now = monotonic()
-        db.execute("SELECT ingestion.publish(%s)", (candidate,))
+        db.execute("SELECT ingestion.publish_release_context(%s)", (candidate,))
     except Exception as error:
         report = {
             "phase": phase,
@@ -372,7 +366,7 @@ def publish(
             )
         if not db.closed:
             try:
-                if phase in ("search_prepare", "publish"):
+                if phase in ("release_context", "search_prepare", "publish"):
                     db.execute(
                         "SELECT ingestion.relational_interrupted(%s, %s)",
                         (candidate, report["error"]),

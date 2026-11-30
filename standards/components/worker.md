@@ -11,4 +11,6 @@ The Python worker in `services/catalog-relational-worker/` verifies one dated co
 | Load and prepare | Relay bounded typed COPY ranges through scoped database operations. Keep checkpoints atomic with their writes. Seal counts before building search data in resumable ranges. |
 | Publish | Validate relationships, counts and indexes before switching the active pointer. Keep receipt, replay and rollback semantics covered by tests. |
 
+Prepare official release membership separately from artwork selection. Use the same scope and source projection for a weekly candidate and its equivalent one-off build. Compare the source and destination identities of each range before its data, digest and cursor commit. [Release-context guide](../../project_plan/ranking/03-release-context.md)
+
 Run `task relational:check` and `task relational:integration`. Exercise a malformed archive, interrupted COPY and preparation, repeat publication, rollback and expiry. Check ordered search output through the anonymous RPC. Record full-file scan and scratch use even for subset imports. [Source contract](../../services/catalog-relational-worker/SOURCE.md) · [Operations standard](../quality/operations.md)

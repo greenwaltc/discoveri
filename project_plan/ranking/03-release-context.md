@@ -11,7 +11,7 @@ Update this table in this guide as you work. Mark the current checkpoint **In pr
 | Checkpoint | Status | Evidence and next action |
 |---|---|---|
 | 1. Fix the expected outcomes | Complete | [Release-context cases](../../contracts/search/examples/release-context.yaml) matched Guide 2 in disposable Supabase. Both dated archives independently gave two official release groups and five official recordings. Existing artwork and v1 response fixtures still matched. |
-| 2. Implement one derivation for both import paths | Pending | |
+| 2. Implement one derivation for both import paths | Complete | [Shared data preparation](../../supabase/migrations/20261130000400_release_context_data.sql) passed `task relational:check` and disposable relational integration in Docker and kind. Both dated imports matched the independently pinned official identities, alias version flags and existing artwork. |
 | 3. Prove ranking, title display and recovery on disposable data | Pending | |
 | 4. Stage the current catalog and run the one-off | Pending | |
 | 5. Activate, verify and switch the client | Pending | |
