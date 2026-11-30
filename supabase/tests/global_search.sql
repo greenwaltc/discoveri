@@ -1,6 +1,6 @@
 BEGIN;
 SET LOCAL search_path = extensions, public;
-SELECT plan(21);
+SELECT plan(22);
 SELECT ok(NOT pg_has_role('anon', 'catalog_search_reader', 'MEMBER')
           AND NOT pg_has_role('authenticated', 'catalog_search_reader', 'MEMBER'),
           'Clients cannot assume the internal reader role');
@@ -31,6 +31,13 @@ SELECT is(
     (SELECT hit->>'artwork_release_mbid' FROM jsonb_array_elements(public.search_catalog_v1('"Kid A"')->'results') AS hit
      WHERE hit->>'type' = 'song' AND hit->>'display_name' = 'Kid A'),
     '57e1d657-a38d-3de5-b33e-45b661b0d5b0', 'Recording keeps the representative release'
+);
+SELECT is(
+    (SELECT hit->>'artwork_release_group_mbid' FROM jsonb_array_elements(public.search_catalog_v1('"Kid A"')->'results') AS hit
+     WHERE hit->>'type' = 'song' AND hit->>'display_name' = 'Kid A'),
+    (SELECT hit->>'mbid' FROM jsonb_array_elements(public.search_catalog_v1('"Kid A"')->'results') AS hit
+     WHERE hit->>'type' = 'album' AND hit->>'display_name' = 'Kid A'),
+    'Song artwork points to the same release group as the album'
 );
 SELECT throws_ok($$SELECT public.search_catalog_v1('42')$$, '22023', NULL, 'Reject non-string queries');
 SELECT throws_ok($$SELECT public.search_catalog_v1('"ab"', '1.5')$$, '22023', NULL, 'Reject fractional limits');

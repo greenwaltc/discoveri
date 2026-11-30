@@ -50,7 +50,7 @@ ANALYZE edition_dates;
 -- Compare edition dates using ISO partial-date ordering. A known partial
 -- date precedes longer dates with the same prefix. An entirely unknown date sorts last.
 CREATE TEMP TABLE artwork AS
-SELECT DISTINCT ON (t.recording) t.recording, r.gid
+SELECT DISTINCT ON (t.recording) t.recording, r.gid, r.release_group
 FROM mb.track AS t
 JOIN selected_recordings AS selected ON selected.id = t.recording
 JOIN mb.medium AS m ON m.id = t.medium

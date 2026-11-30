@@ -161,7 +161,7 @@ CREATE UNLOGGED TABLE mb.release (
     gid uuid,
     name text,
     artist_credit text,
-    release_group text,
+    release_group integer,
     status integer,
     packaging text,
     language text,

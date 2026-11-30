@@ -103,7 +103,9 @@ def table_rows(source, *, include_release_events):
             }
         )
         aliases("artist", key, row)
+    release_group_ids = {}
     for i, row in enumerate(rows("release-group"), 1):
+        release_group_ids[row["id"]] = i
         tables["release_group"].append(
             {
                 "id": i,
@@ -122,6 +124,7 @@ def table_rows(source, *, include_release_events):
                 "id": i,
                 "gid": row["id"],
                 "status": lookup("release_status", row.get("status")),
+                "release_group": release_group_ids.get(row.get("release-group", {}).get("id")),
                 "name": "Synthetic",
             }
         )

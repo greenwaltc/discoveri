@@ -25,6 +25,7 @@ void main() {
         'subtype': 'Recording',
         'artist_credit': 'Écho 夜',
         'artwork_release_mbid': 'da110000-1111-4111-8111-000000000002',
+        'artwork_release_group_mbid': albumId,
       },
       {
         'type': 'album',
@@ -68,10 +69,6 @@ void main() {
       SearchKind.album,
     ]);
     final song = result[1];
-    expect(
-      song.artworkUri?.path,
-      '/release/da110000-1111-4111-8111-000000000002/front-250',
-    );
     expect(song.musicBrainzUri.path, '/recording/${song.mbid}');
     expect(result[0].artworkUri, isNull);
     final album = result[2];
@@ -81,11 +78,34 @@ void main() {
       album.artworkUri.toString(),
       'https://coverartarchive.org/release-group/$albumId/front-250',
     );
+    expect(song.artworkUri, album.artworkUri);
     expect(
       album.musicBrainzUri.toString(),
       'https://musicbrainz.org/release-group/$albumId',
     );
     expect(result[0].musicBrainzUri.path, '/artist/$artistId');
+  });
+
+  test('uses the edition cover for legacy responses', () async {
+    final legacy = Map<String, Object?>.of(payload['results']![1])
+      ..remove('artwork_release_group_mbid');
+    final search = repository(
+      MockClient(
+        (_) async => http.Response.bytes(
+          utf8.encode(
+            jsonEncode({
+              'results': [legacy],
+            }),
+          ),
+          200,
+        ),
+      ),
+    );
+    final song = (await search.search('Night')).single;
+    expect(
+      song.artworkUri?.path,
+      '/release/da110000-1111-4111-8111-000000000002/front-250',
+    );
   });
 
   test('a missing results array is a contract failure', () async {

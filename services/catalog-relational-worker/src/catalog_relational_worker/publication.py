@@ -35,6 +35,37 @@ class SourceGroup(TypedDict):
     input_count: int
 
 
+def relay_copy(exported: psycopg.Copy, staged: psycopg.Copy) -> int:
+    pending = bytearray()
+    transferred = 0
+    for block in exported:
+        pending.extend(block)
+        if len(pending) >= RELAY_BUFFER_BYTES:
+            staged.write(pending)
+            transferred += len(pending)
+            pending.clear()
+    if pending:
+        staged.write(pending)
+        transferred += len(pending)
+    return transferred
+
+
+def load_release_artwork(
+    source: psycopg.Connection, destination: psycopg.Connection, candidate: int
+) -> None:
+    with destination.transaction(), destination.cursor() as cursor, source.cursor() as reader:
+        cursor.execute("SELECT ingestion.open_release_artwork_stage()")
+        with (
+            reader.copy(projection.ARTWORK_EXPORT) as exported,
+            cursor.copy(
+                "COPY pg_temp.discoveri_release_artwork_input "
+                "(release_mbid, release_group_mbid) FROM STDIN"
+            ) as staged,
+        ):
+            relay_copy(exported, staged)
+        cursor.execute("SELECT ingestion.merge_release_artwork(%s)", (candidate,))
+
+
 def relay_batch(
     source: psycopg.Connection,
     destination: psycopg.Connection,
@@ -47,21 +78,11 @@ def relay_batch(
 ) -> tuple[int, int]:
     # The temporary destination stage is cleared on commit, including empty ranges.
     with destination.transaction(), destination.cursor() as cursor, source.cursor() as reader:
-        pending = bytearray()
-        transferred = 0
         with (
             reader.copy(projection.export_query(group), bounds) as exported,
             cursor.copy(COPY_INPUT) as staged,
         ):
-            for block in exported:
-                pending.extend(block)
-                if len(pending) >= RELAY_BUFFER_BYTES:
-                    staged.write(pending)
-                    transferred += len(pending)
-                    pending.clear()
-            if pending:
-                staged.write(pending)
-                transferred += len(pending)
+            transferred = relay_copy(exported, staged)
         rows = cursor.rowcount
         if receipt:
             committed = cursor.execute(
@@ -229,6 +250,7 @@ def publish(
                     # Preserve the run if the plan commits but its acknowledgement is lost.
                     tracked = not compare
                     saved = load_plan(db, candidate, source_groups) if tracked else None
+                    load_release_artwork(source, db, candidate)
                     db.execute("SELECT ingestion.open_copy_stage()")
                     for group_plan in source_groups:
                         group = group_plan["group_name"]

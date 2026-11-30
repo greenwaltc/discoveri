@@ -18,7 +18,7 @@ In both views, render entity titles on at most two lines and show an ellipsis wh
 
 The UI calls a Dart interface equivalent to `Future<List<SearchHit>> search(String query)`. Its Supabase implementation calls the [search RPC](search.md) using the publishable key and ordinary HTTPS. Serve the public Supabase URL and publishable key in `config.json` beside the hosted web app. Flutter validates them at startup. Mobile builds accept the pair as Dart defines. Keep the repository injectable so widget tests can supply responses in any order.
 
-Visible rows fetch release covers separately from search. Artwork failures leave the entity icon and link usable. [Artwork decision](../project_context/decisions/0015-release-artwork.md)
+Visible rows fetch covers separately from search. Use the chosen edition’s release group for songs and the result’s own group for albums and EPs. An older song result may supply only an edition. Artwork failures leave the entity icon and link usable. [Artwork decision](../project_context/decisions/0033-release-group-artwork.md)
 
 For physical debug runs, the launcher discovers local Supabase and supplies a reachable URL for the Flutter session. Android uses a device loopback port forwarded over ADB. iPhone uses Caddy over Wi-Fi and the standard iOS certificate trust settings. [Android workflow](../apps/client/guides/android-device.md) · [iPhone workflow](../apps/client/guides/ios-device.md)
 

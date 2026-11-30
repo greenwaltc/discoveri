@@ -42,6 +42,9 @@ properties:
       artwork_release_mbid:
         type: string
         format: uuid
+      artwork_release_group_mbid:
+        type: string
+        format: uuid
       subtype:
         const: Recording
       artist_credit:

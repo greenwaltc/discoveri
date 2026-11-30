@@ -18,6 +18,7 @@ class SearchHit {
     required this.subtype,
     required this.artistCredit,
     this.artworkReleaseMbid,
+    this.artworkReleaseGroupMbid,
   }) {
     if (!_uuid.hasMatch(mbid) ||
         mbid.length != 36 ||
@@ -42,10 +43,19 @@ class SearchHit {
   final String? artistCredit;
 
   final String? artworkReleaseMbid;
+  final String? artworkReleaseGroupMbid;
 
   Uri? get artworkUri {
-    if (kind == SearchKind.album) {
-      return Uri.https('coverartarchive.org', '/release-group/$mbid/front-250');
+    final group = switch (kind) {
+      SearchKind.album => mbid,
+      SearchKind.song => artworkReleaseGroupMbid,
+      SearchKind.artist => null,
+    };
+    if (group != null && group.length == 36 && _uuid.hasMatch(group)) {
+      return Uri.https(
+        'coverartarchive.org',
+        '/release-group/$group/front-250',
+      );
     }
     final release = artworkReleaseMbid;
     if (kind == SearchKind.song && release != null && _uuid.hasMatch(release)) {

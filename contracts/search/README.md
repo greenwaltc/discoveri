@@ -23,7 +23,7 @@ The RPC returns one object with a `results` array from one published generation.
 | `album` | Release group | `Album` or `EP` | Credited display text |
 | `artist` | Artist | MusicBrainz artist type, or `Unknown` | JSON `null` |
 
-A song may include `artwork_release_mbid`, the UUID of a release containing that recording. Its absence selects the song placeholder. Albums and EPs use their release-group MBID for artwork.
+A song may include `artwork_release_mbid`, the UUID of the chosen edition containing that recording, and `artwork_release_group_mbid`, the UUID of that edition’s release group. Flutter prefers the group cover. Albums and EPs use their own release-group MBID, so they share a thumbnail URL with songs mapped to that group. An older generation can return only the edition field. If the resolved thumbnail is unavailable, Flutter shows the entity icon.
 
 An exact normalized title, name or alias leads, followed by an entity prefix, an exact or prefix artist credit, a full-text match, then an eligible single-token typo. Take each (type, MBID) once at its strongest tier, break ties by ascending MBID and then type, and apply the global limit. Clients tolerate additional response fields. [Response schema](response.schema.yaml)
 

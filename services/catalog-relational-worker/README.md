@@ -31,6 +31,8 @@ The worker image streams the verified archive through lbzip2 with two decoder th
 
 The scratch loader validates the track field count and stores the recording and medium IDs used for artwork. Full imports aggregate aliases by entity once. The worker relays PostgreSQL COPY blocks to Supabase by source ID range. Each batch merges in its own transaction, and the `group_loaded` event reports the range count and transferred bytes. [Throughput report](../../tests/performance/2026-11-28-relational-throughput.md)
 
+Apply the release-group artwork migration before starting the updated worker. The importer transfers one group mapping per chosen artwork edition. The mapping is scoped to the candidate and published with it. Existing recording COPY receipts keep their original format. [Artwork decision](../../project_context/decisions/0033-release-group-artwork.md)
+
 ## Verify and operate
 
 A loaded candidate stays private during preparation. `task relational:status` reports the active generation and durable progress even after its Job is removed. A regular refresh resumes a matching sealed candidate. To recover an older candidate, pin the signed cached snapshot and its generation.

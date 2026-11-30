@@ -33,4 +33,6 @@ The [initial migration](migrations/20261127000400_initial_catalog.sql) is for an
 
 Apply pending migrations with `task supabase:migrate`. The importer uses typed COPY and builds search data in resumable transactions. [Catalog ingestion](../project_plan/catalog.md)
 
+Apply the release-group artwork migration before deploying the updated importer. Search looks up the optional group ID while returning the ranked results. Earlier generations can keep serving their edition IDs, and new generations import the mapping before publication.
+
 For a local stack created from the previous migration history, export any data you want to keep and use `task supabase:reset` when the database can be discarded. Provision a fresh Supabase project for rollout of this baseline. The migration creates the schema directly, so it cannot be applied over an existing Discoveri catalog. [Baseline decision](../project_context/decisions/0018-initial-database-baseline.md)

@@ -38,7 +38,8 @@
             "subtype": "Recording",
             "display_name": "Night Signals",
             "artist_credit": "Écho 夜 feat. Guest & Visitor",
-            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e"
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000014"
           }
         ]
       },
@@ -67,7 +68,8 @@
             "subtype": "Recording",
             "display_name": "Hidden Pregap",
             "artist_credit": "Écho 夜 feat. Guest & Visitor",
-            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e"
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000014"
           }
         ]
       },
@@ -79,7 +81,8 @@
             "subtype": "Recording",
             "display_name": "Data Session",
             "artist_credit": "Écho 夜 feat. Guest & Visitor",
-            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e"
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000014"
           }
         ]
       }
@@ -116,7 +119,8 @@
             "subtype": "Recording",
             "display_name": "Night Signals",
             "artist_credit": "Lunar Echo feat. Guest & Visitor",
-            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001f"
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001f",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000015"
           }
         ]
       },
@@ -145,7 +149,8 @@
             "subtype": "Recording",
             "display_name": "Hidden Pregap",
             "artist_credit": "Lunar Echo feat. Guest & Visitor",
-            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e"
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000014"
           }
         ]
       },
@@ -157,7 +162,8 @@
             "subtype": "Recording",
             "display_name": "Data Session",
             "artist_credit": "Lunar Echo feat. Guest & Visitor",
-            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e"
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000014"
           }
         ]
       }
@@ -194,7 +200,8 @@
             "subtype": "Recording",
             "display_name": "Night Signals",
             "artist_credit": "Lunar Echo feat. Guest & Visitor",
-            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001f"
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001f",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000015"
           }
         ]
       },
@@ -246,7 +253,8 @@
             "subtype": "Recording",
             "display_name": "Hidden Pregap",
             "artist_credit": "Lunar Echo feat. Guest & Visitor",
-            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e"
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000014"
           }
         ]
       },
@@ -258,7 +266,8 @@
             "subtype": "Recording",
             "display_name": "Data Session",
             "artist_credit": "Lunar Echo feat. Guest & Visitor",
-            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e"
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000014"
           }
         ]
       }

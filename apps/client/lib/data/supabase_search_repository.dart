@@ -73,6 +73,10 @@ class SupabaseSearchRepository implements SearchRepository {
           final String id => id,
           _ => null,
         },
+        artworkReleaseGroupMbid: switch (row['artwork_release_group_mbid']) {
+          final String id => id,
+          _ => null,
+        },
       );
     }
     throw const FormatException('Invalid ranked search result.');

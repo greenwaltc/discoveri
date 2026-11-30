@@ -11,6 +11,13 @@ GROUPS = {"artists": "artist", "albums": "release_group", "songs": "recording"}
 EXPORT_COLUMNS = sql.SQL(
     "group_name, mbid, name, subtype, aliases, artwork_release_mbid, mbids, names, join_phrases"
 )
+ARTWORK_EXPORT = """
+    COPY (
+        SELECT editions.gid, g.gid
+        FROM (SELECT DISTINCT gid, release_group FROM pg_temp.artwork) AS editions
+        JOIN mb.release_group AS g ON g.id = editions.release_group
+    ) TO STDOUT
+"""
 
 
 def prepare(db: psycopg.Connection, listed: list[str]) -> None:

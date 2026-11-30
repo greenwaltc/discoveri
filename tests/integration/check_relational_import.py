@@ -750,7 +750,9 @@ def check_seeded_upgrade(root, port):
     try:
         status = local.database()
         with psycopg.connect(status["DB_URL"], autocommit=True) as db:
-            db.execute((ROOT / "supabase/seed.sql").read_text(encoding="utf-8"))
+            seed = (ROOT / "supabase/seed.sql").read_text(encoding="utf-8")
+            legacy_seed, group_artwork = seed.split("-- Release-group artwork for the chosen edition.\n", 1)
+            db.execute(legacy_seed)
             before = fingerprint(db)
             response = hits(status, "Kid A")
             assert response["results"]
@@ -759,6 +761,7 @@ def check_seeded_upgrade(root, port):
             run(*local.supabase, "migration", "up")
             assert active(db) == 1 and fingerprint(db) == before
             assert hits(status, "Kid A") == response
+            db.execute(group_artwork)
         run(*local.supabase, "test", "db", "supabase/tests")
         process(
             [sys.executable, ROOT / "tests/integration/check_local_search.py"],
