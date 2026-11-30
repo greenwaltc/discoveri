@@ -1,9 +1,11 @@
 """Load and publish one private catalog candidate using its lock-owning session."""
 
+import json
 import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
+from typing import TypedDict
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -13,6 +15,8 @@ from .reporting import PROGRESS_INTERVAL_SECONDS, event, message
 from .source import Snapshot, acquire
 
 PIPELINE = "relational-core/1"
+# Change this when a new worker would emit different rows for a committed source range.
+PROJECTION_VERSION = 1
 SOURCE_ID_RANGE_WIDTH = 20_000
 PREPARATION_BATCH_SIZE = 5000
 RELAY_BUFFER_BYTES = 64 * 1024
@@ -24,6 +28,13 @@ COPY_INPUT = """
 """
 
 
+class SourceGroup(TypedDict):
+    group_name: str
+    first_id: int | None
+    last_id: int | None
+    input_count: int
+
+
 def relay_batch(
     source: psycopg.Connection,
     destination: psycopg.Connection,
@@ -32,6 +43,7 @@ def relay_batch(
     bounds: tuple[int, int],
     *,
     compare: bool = False,
+    receipt: bool = False,
 ) -> tuple[int, int]:
     # The temporary destination stage is cleared on commit, including empty ranges.
     with destination.transaction(), destination.cursor() as cursor, source.cursor() as reader:
@@ -51,12 +63,69 @@ def relay_batch(
                 staged.write(pending)
                 transferred += len(pending)
         rows = cursor.rowcount
-        if rows:
+        if receipt:
+            committed = cursor.execute(
+                "SELECT ingestion.merge_relational_range(%s, %s, %s, %s)",
+                (candidate, group, *bounds),
+            ).fetchone()
+            if committed != (rows,):
+                raise RuntimeError("COPY row count differs from its database receipt")
+        elif rows:
             if compare:
                 cursor.execute("SELECT ingestion.compare_relational_batch(%s)", (candidate,))
             else:
                 cursor.execute("SELECT ingestion.merge_copy_batch(%s)", (candidate,))
     return rows, transferred
+
+
+def load_plan(
+    db: psycopg.Connection,
+    candidate: int,
+    source_groups: list[SourceGroup] | None = None,
+) -> dict | None:
+    row = db.execute(
+        "SELECT ingestion.plan_relational_load(%s, %s, %s, %s)",
+        (
+            candidate,
+            PROJECTION_VERSION,
+            SOURCE_ID_RANGE_WIDTH,
+            Jsonb(source_groups) if source_groups is not None else None,
+        ),
+    ).fetchone()
+    assert row is not None
+    return row[0]
+
+
+def finish_load(db: psycopg.Connection, candidate: int) -> bool:
+    return db.execute("SELECT ingestion.finish_relational_load(%s)", (candidate,)).fetchone() == (
+        True,
+    )
+
+
+def adopt_legacy_load(
+    db: psycopg.Connection,
+    candidate: int,
+    counts: dict[str, dict[str, int]],
+    archive_digest: str,
+    context: dict[str, int | str],
+) -> None:
+    def log_progress(notice: psycopg.errors.Diagnostic) -> None:
+        message = notice.message_primary or ""
+        prefix = "discoveri_adoption_progress "
+        if message.startswith(prefix):
+            progress = json.loads(message.removeprefix(prefix))
+            if progress.get("expected"):
+                progress["percent"] = round(100 * progress["checked"] / progress["expected"], 2)
+            event("adoption_progress", **context, **progress)
+
+    db.add_notice_handler(log_progress)
+    try:
+        db.execute(
+            "SELECT ingestion.adopt_relational_load(%s, %s, %s)",
+            (candidate, Jsonb(counts), archive_digest),
+        )
+    finally:
+        db.remove_notice_handler(log_progress)
 
 
 def publish(
@@ -69,6 +138,7 @@ def publish(
     cache: Path | None,
     requested: int | None = None,
     inspect: bool = False,
+    adopt_counts: list[int] | None = None,
     minimum_available_memory_mib: int = 0,
 ) -> None:
     db.execute("SET ROLE catalog_worker")
@@ -78,7 +148,11 @@ def publish(
     ).fetchone()
     assert result is not None
     candidate, disposition = result
-    context = {"generation": candidate, "snapshot": snapshot.date, "mode": mode}
+    context: dict[str, int | str] = {
+        "generation": candidate,
+        "snapshot": snapshot.date,
+        "mode": mode,
+    }
     if inspect:
         event("inspection", disposition=disposition, **context)
         return
@@ -91,9 +165,31 @@ def publish(
         for group in projection.GROUPS
     }
     phase = "acquire"
+    tracked = disposition == "resume_load"
     started = now = monotonic()
     try:
-        if disposition in ("load", "reconcile"):
+        if adopt_counts is not None and disposition == "resume_load":
+            raise ValueError("Use recovery without adoption counts for a checkpointed load")
+        if disposition == "resume_load":
+            checkpoint = load_plan(db, candidate)
+            assert checkpoint is not None
+            if all(group["next_id"] is None for group in checkpoint.values()):
+                phase = "seal"
+                if not finish_load(db, candidate):
+                    raise RuntimeError("The committed load plan is incomplete")
+                event("load_sealed_from_receipts", **context)
+                disposition = "resume"
+
+        if adopt_counts is not None and disposition == "reconcile":
+            phase = "legacy_adoption"
+            counts = {
+                group: {"included": count, "emitted": count, "rejected": 0}
+                for group, count in zip(projection.GROUPS, adopt_counts, strict=True)
+            }
+            event("adoption_validating", expected_counts=counts, **context)
+            adopt_legacy_load(db, candidate, counts, snapshot.digest, context)
+            event("adoption_sealed", **context)
+        elif disposition in ("load", "reconcile", "resume_load"):
             event("loading", disposition=disposition, **context)
             with TemporaryDirectory(prefix="relational-", dir=scratch_dir) as work:
                 root = Path(work)
@@ -116,43 +212,79 @@ def publish(
                     )
                     phase = "destination_load"
                     now = last_report = monotonic()
-                    db.execute("SELECT ingestion.open_copy_stage()")
+                    source_groups: list[SourceGroup] = []
                     for group, table in projection.GROUPS.items():
-                        counts[group]["input"] = source_counts[table]
+                        first, last = projection.bounds(
+                            source, table, group if mode == "subset" else None
+                        )
+                        source_groups.append(
+                            {
+                                "group_name": group,
+                                "first_id": first,
+                                "last_id": last,
+                                "input_count": source_counts[table],
+                            }
+                        )
+                    compare = disposition == "reconcile"
+                    # Preserve the run if the plan commits but its acknowledgement is lost.
+                    tracked = not compare
+                    saved = load_plan(db, candidate, source_groups) if tracked else None
+                    db.execute("SELECT ingestion.open_copy_stage()")
+                    for group_plan in source_groups:
+                        group = group_plan["group_name"]
+                        checkpoint = saved[group] if saved is not None else None
+                        first = group_plan["first_id"]
+                        last = group_plan["last_id"]
+                        counts[group]["input"] = group_plan["input_count"]
+                        if checkpoint is not None:
+                            first = checkpoint["next_id"]
+                            counts[group]["included"] = counts[group]["emitted"] = checkpoint[
+                                "emitted"
+                            ]
                         batches = sent_bytes = 0
-                        selected = group if mode == "subset" else None
-                        for bounds in projection.ranges(
-                            source, table, SOURCE_ID_RANGE_WIDTH, selected
-                        ):
-                            rows, transferred = relay_batch(
-                                source,
-                                db,
-                                candidate,
-                                group,
-                                bounds,
-                                compare=disposition == "reconcile",
-                            )
-                            counts[group]["included"] += rows
-                            counts[group]["emitted"] += rows
-                            sent_bytes += transferred
-                            batches += 1
-                            progress = monotonic()
-                            if progress - last_report >= PROGRESS_INTERVAL_SECONDS:
-                                event("load_progress", group=group, counts=counts, **context)
-                                last_report = progress
+                        if first is not None and last is not None:
+                            stop = int(last)
+                            for start in range(int(first), stop + 1, SOURCE_ID_RANGE_WIDTH):
+                                rows, transferred = relay_batch(
+                                    source,
+                                    db,
+                                    candidate,
+                                    group,
+                                    (start, min(start + SOURCE_ID_RANGE_WIDTH - 1, stop)),
+                                    compare=compare,
+                                    receipt=tracked,
+                                )
+                                counts[group]["included"] += rows
+                                counts[group]["emitted"] += rows
+                                sent_bytes += transferred
+                                batches += 1
+                                progress = monotonic()
+                                if progress - last_report >= PROGRESS_INTERVAL_SECONDS:
+                                    event(
+                                        "load_progress",
+                                        group=group,
+                                        counts=counts,
+                                        disposition=disposition,
+                                        **context,
+                                    )
+                                    last_report = progress
                         event(
                             "group_loaded",
                             group=group,
                             counts=counts[group],
                             batches=batches,
                             sent_bytes=sent_bytes,
+                            disposition=disposition,
                             **context,
                         )
                     event(
                         "destination_loaded", elapsed_seconds=round(monotonic() - now, 3), **context
                     )
             phase = "seal"
-            db.execute("SELECT ingestion.seal_relational(%s, %s)", (candidate, Jsonb(counts)))
+            if compare:
+                db.execute("SELECT ingestion.seal_relational(%s, %s)", (candidate, Jsonb(counts)))
+            elif not finish_load(db, candidate):
+                raise RuntimeError("The committed load plan is incomplete")
         phase = "search_prepare"
         now = last_report = monotonic()
         previous_phase = None
@@ -223,7 +355,9 @@ def publish(
                         "SELECT ingestion.relational_interrupted(%s, %s)",
                         (candidate, report["error"]),
                     )
-                elif disposition == "load":
+                elif (disposition == "load" and not tracked) or (
+                    phase == "seal" and tracked and isinstance(error, psycopg.DataError)
+                ):
                     db.execute(
                         "SELECT ingestion.fail_run(%s, %s)",
                         (candidate, Jsonb({**counts, **report})),

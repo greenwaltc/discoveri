@@ -1,1 +1,1 @@
-select count(*) from catalog.release_tracks;
+select count(*) from catalog.entities;

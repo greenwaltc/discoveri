@@ -47,9 +47,17 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("--cache-dir", type=Path)
     parser.add_argument("--scratch-dir", type=Path, default=Path(os.environ.get("TMPDIR", "/tmp")))
     parser.add_argument("--generation", type=int, help="recover a specific candidate")
+    parser.add_argument("--adopt-counts", type=int, nargs=3, metavar=("ARTISTS", "ALBUMS", "SONGS"))
     parser.add_argument("--inspect", action="store_true", help="check recovery eligibility")
     parser.add_argument("--minimum-available-memory-mib", type=int, default=0)
     args = parser.parse_args()
+    if args.adopt_counts and (
+        args.mode != "full"
+        or args.generation is None
+        or args.inspect
+        or any(count < 1 for count in args.adopt_counts)
+    ):
+        parser.error("--adopt-counts requires full mode, a generation and positive expected totals")
     if args.minimum_available_memory_mib < 0:
         parser.error("--minimum-available-memory-mib must be nonnegative")
     if (args.inspect and args.generation is None) or (
@@ -100,6 +108,7 @@ def main() -> int:
                         args.cache_dir,
                         requested=args.generation,
                         inspect=args.inspect,
+                        adopt_counts=args.adopt_counts,
                         minimum_available_memory_mib=args.minimum_available_memory_mib,
                     )
                 return 0

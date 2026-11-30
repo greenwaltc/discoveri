@@ -83,7 +83,7 @@ class Local:
         run(*self.supabase, "migration", "up")
         return json.loads(output(*self.supabase, "status", "-o", "json"))
 
-    def capacity(self, *, recovery):
+    def capacity(self, *, recovery, adoption=False):
         # Provisional floors for the local Colima rehearsal. The database and scratch
         # share the Docker VM's disk. Refine these from a completed full rehearsal.
         container = f"supabase_db_{self.name}"
@@ -101,7 +101,8 @@ class Local:
             "/var/lib/postgresql/data",
         )
         free = int(filesystem.splitlines()[-1].split()[3])
-        required_memory = 3 * 1024**2
+        # Adoption runs the destination checks without starting scratch PostgreSQL.
+        required_memory = (2 if adoption else 3) * 1024**2
         required_disk = (24 if recovery else 40) * 1024**2
         print(
             f"Docker host capacity (provisional): available memory {available / 1024**2:.1f}/"
@@ -128,7 +129,21 @@ class Local:
         ) as db:
             row = db.execute("""
                 SELECT a.generation_id AS active_generation, r.id AS candidate, r.snapshot,
-                    r.status, r.report, to_jsonb(p) AS preparation, EXISTS (
+                    r.status, r.report, to_jsonb(p) AS preparation,
+                    (SELECT jsonb_object_agg(g.group_name, jsonb_build_object(
+                        'next_source_id', g.next_id, 'last_source_id', g.last_id,
+                        'committed_rows', g.emitted, 'updated_at', g.updated_at
+                    )) FROM ingestion.relational_load_groups AS g
+                     WHERE g.generation_id = r.id) AS load_progress,
+                    (SELECT jsonb_build_object(
+                        'phase', 'legacy_adoption',
+                        'elapsed_seconds', floor(extract(epoch FROM clock_timestamp() - s.query_start)),
+                        'wait_type', s.wait_event_type, 'wait_event', s.wait_event
+                    ) FROM pg_stat_activity AS s
+                    WHERE s.application_name = 'catalog-relational-worker'
+                      AND s.datname = current_database() AND s.state = 'active'
+                      AND s.query LIKE 'SELECT ingestion.adopt_relational_load(%'
+                    ORDER BY s.query_start LIMIT 1) AS adoption_activity, EXISTS (
                         SELECT FROM pg_locks WHERE locktype = 'advisory' AND classid = 1835102825
                             AND objid = 1 AND objsubid = 2 AND granted
                     ) AS import_locked
@@ -137,7 +152,11 @@ class Local:
                 LEFT JOIN LATERAL (SELECT * FROM ingestion.runs ORDER BY id DESC LIMIT 1) r ON true
                 LEFT JOIN ingestion.relational_preparation p ON p.generation_id = r.id
                 """).fetchone()
-        if row is not None and row["status"] in ("loading", "ready") and not row["import_locked"]:
+        if (
+            row is not None
+            and row["status"] in ("loading", "ready")
+            and not row["import_locked"]
+        ):
             row["interrupted"] = True
         print(
             json.dumps(
@@ -224,12 +243,14 @@ class Local:
             raise ValueError(
                 f"Generation {active} published but search did not verify {', '.join(sorted(remaining))}"
             )
-        print(f"Verified active generation {active} through anonymous search for all three groups")
+        print(
+            f"Verified active generation {active} through anonymous search for all three groups"
+        )
 
-    def setup(self, *, check_capacity=False, recovery=False):
+    def setup(self, *, check_capacity=False, recovery=False, adoption=False):
         status = self.database()
         if check_capacity:
-            self.capacity(recovery=recovery)
+            self.capacity(recovery=recovery, adoption=adoption)
         self.cache.mkdir(parents=True, exist_ok=True)
         if not self.has_cluster():
             config = yaml.safe_load(
@@ -482,6 +503,7 @@ def main():
             "shutdown",
             "expire",
             "recover",
+            "adopt",
             "inspect",
             "database",
         ],
@@ -491,19 +513,29 @@ def main():
     source.add_argument("--snapshot")
     source.add_argument("--offline")
     parser.add_argument("--generation", type=int)
+    parser.add_argument(
+        "--counts", type=int, nargs=3, metavar=("ARTISTS", "ALBUMS", "SONGS")
+    )
     args = parser.parse_args()
-    recovery = args.action in ("inspect", "recover")
+    recovery = args.action in ("inspect", "recover", "adopt")
+    if args.action == "adopt":
+        if not args.counts or any(count < 1 for count in args.counts):
+            parser.error(
+                "adopt requires --counts ARTISTS ALBUMS SONGS with positive totals"
+            )
+    elif args.counts is not None:
+        parser.error("--counts applies only to adopt")
     if recovery and (not args.generation or args.generation < 1 or not args.offline):
-        parser.error("inspect and recover require --generation and --offline")
+        parser.error("inspect, recover and adopt require --generation and --offline")
     if not recovery and args.generation is not None:
-        parser.error("--generation applies only to inspect and recover")
+        parser.error("--generation applies only to inspect, recover and adopt")
     if args.action in ("stop", "logs") and not args.job:
         parser.error("pass a relational refresh Job name")
     if args.action not in ("stop", "logs") and args.job:
         parser.error("a Job name applies only to stop and logs")
     date = args.snapshot or args.offline
     if date and (
-        args.action not in ("full", "subset", "inspect", "recover")
+        args.action not in ("full", "subset", "inspect", "recover", "adopt")
         or not re.fullmatch(r"[0-9]{8}-[0-9]{6}", date)
     ):
         parser.error("use a YYYYMMDD-HHMMSS snapshot with full or subset")
@@ -535,7 +567,9 @@ def main():
         local.wait(local.create_job(cron=EXPIRY))
     else:
         local.setup(
-            check_capacity=args.action in ("full", "recover"), recovery=recovery
+            check_capacity=args.action in ("full", "recover", "adopt"),
+            recovery=recovery,
+            adoption=args.action == "adopt",
         )
         worker = [
             "--mode",
@@ -543,12 +577,14 @@ def main():
             "--cache-dir",
             "/cache",
         ]
-        if args.action in ("full", "recover"):
+        if args.action in ("full", "recover", "adopt"):
             worker += ["--minimum-available-memory-mib", "768"]
         if recovery:
             worker += ["--generation", str(args.generation)]
             if args.action == "inspect":
                 worker += ["--inspect"]
+            if args.action == "adopt":
+                worker += ["--adopt-counts", *map(str, args.counts)]
         if args.action == "subset":
             worker += ["--allowlist", "/allowlist/artists.yaml"]
         if date:

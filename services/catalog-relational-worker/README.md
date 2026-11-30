@@ -40,7 +40,15 @@ task relational:inspect -- --generation 3 --offline 20261128-002205
 task relational:recover -- --generation 3 --offline 20261128-002205
 ~~~
 
-Use IDs from the status output. Recovery compares an older candidate with the verified projection before reusing it. The local full and recovery tasks check provisional Colima memory and disk headroom. During preparation the local worker stops at a committed range if available VM memory drops below its reserve. Free resources and retry the same input. [Recovery guide](../../project_plan/relational-publication-recovery.md)
+Use IDs from the status output. Recovery compares an older candidate with the verified projection before reusing it. For a fully loaded legacy candidate, an operator with independent counts can adopt it without replaying the archive. For the November 28 snapshot incident, the counts are artists, albums and EPs, and recordings, in that order.
+
+~~~sh
+task relational:adopt -- --generation 3 --offline 20261128-002205 --counts 3054886 2976491 41158185
+~~~
+
+Adoption validates the signed manifest against the ledger, counts committed entities, and checks the stored order and display text of credits. Its audit entry identifies those checks. It provides less evidence than a full comparison of titles, aliases and artwork. The command continues through search preparation and publication. While the credit scan runs, `adoption_progress` events report checked rows and expected totals for albums/EPs and recordings. The worker emits a final event when it starts counting committed entities. Follow those events with `task relational:logs -- JOB_NAME`. Use `task relational:status` to see how long the adoption query has been running and what the database is waiting for.
+
+New runs store COPY receipts before proceeding to the next range. Retry the same pinned snapshot using the existing refresh task for that mode. If the last COPY committed, the worker can seal from receipts without opening the archive. Otherwise it recreates scratch and transfers only outstanding ranges. `task relational:status` reports committed rows and the next source ID for each group. The local full and recovery tasks check provisional Colima memory and disk headroom. During preparation the local worker stops at a committed range if available VM memory drops below its reserve. Free resources and retry the same input. [Recovery guide](../../project_plan/relational-publication-recovery.md)
 
 
 For performance development, follow the [throughput implementation guide](../../project_plan/relational-import-throughput.md). Its checkpoint ledger tracks the control, experiments and combined rehearsal.

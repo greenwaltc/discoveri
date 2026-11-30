@@ -11,14 +11,19 @@ import shutil
 import sys
 import tarfile
 import tempfile
+from contextlib import redirect_stdout
 from pathlib import Path
 from subprocess import run as process
 from urllib.request import Request, urlopen
 from unittest.mock import patch
 
 import psycopg
+from catalog_relational_worker import publication
 from catalog_relational_worker.publication import relay_batch
+from catalog_relational_worker.source import Snapshot
+from psycopg import sql
 from psycopg.conninfo import make_conninfo
+from psycopg.types.json import Jsonb
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev"))
@@ -144,7 +149,45 @@ def check_preparation_resume(settings, db):
             FROM (SELECT group_name, count(*) FROM catalog.entities WHERE generation_id = %s
                   GROUP BY group_name) AS groups
             """, (candidate,)).fetchone()[0]
-        first.execute("SELECT ingestion.seal_relational(%s,%s::jsonb)", (candidate,json.dumps(counts)))
+        adoption = "SELECT ingestion.adopt_relational_load(%s, %s::jsonb, %s)"
+        for totals, digest, message in (
+            (counts, "wrong", "archive digest"),
+            ({**counts, "songs": {"emitted": 999}}, "resume-test", "unexpected document count"),
+        ):
+            try:
+                first.execute(adoption, (candidate, json.dumps(totals), digest))
+            except psycopg.Error as error:
+                assert message in str(error)
+            else:
+                raise AssertionError("Adoption accepted an incorrect digest or count")
+        try:
+            with first.transaction():
+                first.execute(
+                    "DELETE FROM catalog.artist_credits WHERE generation_id = %s AND group_name = 'songs'",
+                    (candidate,),
+                )
+                first.execute(adoption, (candidate, json.dumps(counts), "resume-test"))
+        except psycopg.errors.RaiseException as error:
+            assert "missing or inconsistent songs credits" in str(error)
+        else:
+            raise AssertionError("Adoption accepted missing credits")
+        log = io.StringIO()
+        with redirect_stdout(log):
+            publication.adopt_legacy_load(
+                first, candidate, counts, "resume-test", {"generation": candidate}
+            )
+        progress = [json.loads(line) for line in log.getvalue().splitlines()]
+        assert all(event["status"] == "adoption_progress" for event in progress)
+        assert [(event.get("group"), event.get("checked")) for event in progress] == [
+            ("albums", 0), ("albums", counts["albums"]["emitted"]),
+            ("songs", 0), ("songs", counts["songs"]["emitted"]),
+            (None, None),
+        ]
+        assert progress[-1]["phase"] == "entity_counts"
+        assert first.execute(
+            "SELECT adoption->>'verification' FROM ingestion.relational_preparation WHERE generation_id = %s",
+            (candidate,),
+        ).fetchone() == ("operator_counts_and_database_credit_integrity",)
         mark = first.execute("SELECT ingestion.step_relational(%s,1)", (candidate,)).fetchone()[0]
         assert mark["last_mbid"]
         try:
@@ -339,6 +382,96 @@ def check_copy_recovery(status, observer):
         destination.execute("SELECT ingestion.fail_run(%s, '{}')", (candidate,))
     assert (candidate,) in observer.execute("SELECT ingestion.expire()").fetchall()
     assert active(observer) == previous
+
+
+def check_load_receipts(settings, observer):
+    previous = active(observer)
+    fingerprints = fingerprint(observer)
+    snapshot = Snapshot("20260111-000000", "unused", "receipt-test", b"", None, None)
+    manifest = Jsonb(snapshot.provenance())
+    entry = "SELECT * FROM ingestion.relational_entry(%s, 'full', '', %s)"
+    with psycopg.connect(settings["DB_URL"], autocommit=True) as source:
+        groups = []
+        for group in ("artists", "albums", "songs"):
+            source.execute(
+                sql.SQL("""
+                    CREATE TEMP VIEW {} AS
+                    SELECT row_number() OVER (ORDER BY e.mbid) + 1 AS source_id,
+                        e.group_name, e.mbid, e.display_name AS name, e.subtype, e.aliases,
+                        e.artwork_release_mbid, coalesce(c.mbids, '{{}}') AS mbids,
+                        coalesce(c.names, '{{}}') AS names,
+                        coalesce(c.join_phrases, '{{}}') AS join_phrases
+                    FROM catalog.entities AS e
+                    LEFT JOIN LATERAL (
+                        SELECT array_agg(artist_mbid ORDER BY position) AS mbids,
+                            array_agg(credited_name ORDER BY position) AS names,
+                            array_agg(join_phrase ORDER BY position) AS join_phrases
+                        FROM catalog.artist_credits AS c
+                        WHERE (c.generation_id, c.group_name, c.entity_mbid) =
+                            (e.generation_id, e.group_name, e.mbid)
+                    ) AS c ON true
+                    WHERE e.generation_id = {} AND e.group_name = {}
+                    """).format(sql.Identifier(group), sql.Literal(previous), sql.Literal(group))
+            )
+            (total,) = source.execute(
+                sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier(group))
+            ).fetchone()
+            groups.append({"group_name": group, "first_id": 1, "last_id": total + 1, "input_count": total})
+
+        with psycopg.connect(settings["DB_URL"], autocommit=True) as writer:
+            writer.execute("SET ROLE catalog_worker")
+            candidate, disposition = writer.execute(entry, (snapshot.date, manifest)).fetchone()
+            assert disposition == "load"
+            writer.execute(
+                "SELECT ingestion.plan_relational_load(%s, 1, 1, %s)", (candidate, Jsonb(groups))
+            )
+            writer.execute("SELECT ingestion.open_copy_stage()")
+            assert writer.execute("SELECT ingestion.finish_relational_load(%s)", (candidate,)).fetchone() == (False,)
+            assert relay_batch(source, writer, candidate, "artists", (1, 1), receipt=True) == (0, 0)
+            with writer.transaction(force_rollback=True):
+                assert relay_batch(source, writer, candidate, "artists", (2, 2), receipt=True)[0] == 1
+        assert observer.execute(
+            "SELECT first_id, emitted FROM ingestion.relational_load_receipts WHERE generation_id=%s",
+            (candidate,),
+        ).fetchall() == [(1, 0)]
+        assert observer.execute(
+            "SELECT count(*) FROM catalog.entities WHERE generation_id=%s", (candidate,)
+        ).fetchone() == (0,)
+
+        with psycopg.connect(settings["DB_URL"], autocommit=True) as writer:
+            writer.execute("SET ROLE catalog_worker")
+            assert writer.execute(entry, (snapshot.date, manifest)).fetchone() == (candidate, "resume_load")
+            saved = writer.execute(
+                "SELECT ingestion.plan_relational_load(%s, 1, 1, %s)", (candidate, Jsonb(groups))
+            ).fetchone()[0]
+            assert saved["artists"]["next_id"] == 2
+            for statement, fragment in (
+                ("SELECT ingestion.plan_relational_load(%s, 2, 1)", "original projection version"),
+                ("SELECT ingestion.merge_copy_batch(%s)", "requires its relational load receipts"),
+                ("SELECT ingestion.seal_relational(%s, '{}')", "requires its relational load receipts"),
+            ):
+                try:
+                    writer.execute(statement, (candidate,))
+                except psycopg.errors.RaiseException as error:
+                    assert fragment in str(error)
+                else:
+                    raise AssertionError(f"Tracked candidate accepted {statement}")
+            writer.execute("SELECT ingestion.open_copy_stage()")
+            for group_plan in groups:
+                group = group_plan["group_name"]
+                for source_id in range(saved[group]["next_id"], group_plan["last_id"] + 1):
+                    relay_batch(source, writer, candidate, group, (source_id, source_id), receipt=True)
+            # Disconnect after the last COPY commit, before the worker can seal it.
+
+    assert active(observer) == previous
+    with (
+        psycopg.connect(settings["DB_URL"], autocommit=True) as writer,
+        patch.object(publication, "SOURCE_ID_RANGE_WIDTH", 1),
+        patch.object(publication, "acquire", side_effect=AssertionError("Archive opened during sealing")),
+    ):
+        publication.publish(writer, snapshot, "full", [], "", Path("/unused"), None)
+    assert active(observer) == candidate
+    assert fingerprint(observer) == fingerprints
 
 
 def check_build_failures(db):
@@ -641,6 +774,10 @@ def compare(relational, json_local, rel_status, json_status, root, kind):
             assert active(rel) == current
             check_build_failures(rel)
         check_copy_recovery(rel_status, rel)
+        if not kind and not rel.execute(
+            "SELECT to_regclass('catalog_relational_build.trials')"
+        ).fetchone()[0]:
+            check_load_receipts(rel_status, rel)
 
 
 def main():

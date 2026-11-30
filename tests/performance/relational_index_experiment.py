@@ -195,7 +195,7 @@ BEGIN
     PERFORM ingestion.check_relational_candidate(candidate);
     DELETE FROM ingestion.relational_preparation WHERE generation_id = candidate
         RETURNING counts INTO STRICT expected;
-    PERFORM ingestion.prepare(candidate, expected);
+    PERFORM ingestion.prepare_untracked(candidate, expected);
     RETURN jsonb_build_object('phase', 'ready', 'counts', expected);
 END;
 $$;

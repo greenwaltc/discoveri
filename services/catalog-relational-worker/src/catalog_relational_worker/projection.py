@@ -1,6 +1,5 @@
 """Project search entities and stream rows in dependency order."""
 
-from collections.abc import Iterator
 from pathlib import Path
 
 import psycopg
@@ -39,19 +38,17 @@ def prepare(db: psycopg.Connection, listed: list[str]) -> None:
     db.execute(Path(__file__).with_name("projection.sql").read_text())
 
 
-def ranges(
-    db: psycopg.Connection, table: str, width: int, selected: str | None = None
-) -> Iterator[tuple[int, int]]:
+def bounds(
+    db: psycopg.Connection, table: str, selected: str | None = None
+) -> tuple[int | None, int | None]:
     relation, key = (("pg_temp", selected), "source_id") if selected else (("mb", table), "id")
     bounds = db.execute(
         sql.SQL("SELECT min({key}), max({key}) FROM {table}").format(
             key=sql.Identifier(key), table=sql.Identifier(*relation)
         )
     ).fetchone()
-    if bounds and bounds[0] is not None:
-        first, last = bounds
-        for start in range(first, last + 1, width):
-            yield start, min(start + width - 1, last)
+    assert bounds is not None
+    return bounds[0], bounds[1]
 
 
 def export_query(group: str) -> sql.Composed:
