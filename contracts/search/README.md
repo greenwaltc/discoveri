@@ -2,7 +2,7 @@
 
 Flutter calls `search_catalog_v1(query_text, result_limit = 15)` through the Supabase Data API. Anonymous and signed-in callers use the same read-only interface. The checked-in schemas and fixtures use YAML. Requests and responses use JSON.
 
-The contract below describes v1. The parallel `search_catalog_v2` uses the same arguments, result fields and limits. For a prepared generation and eligible longer query, v2 favors hits that cover distinct query terms across one title or alias and one individual credited spelling within the same tier. It uses v1 ordering for short queries and generations without a selected ranking revision. [Parallel ranking examples](examples/artist-title.yaml) · [V2 plan](../../project_plan/search.md#implementing-the-ranking-changes)
+The parallel `search_catalog_v2` uses the same arguments, result fields and limits. For a prepared generation and eligible longer query, v2 favors hits that cover distinct query terms across one title or alias and one individual credited spelling within the same tier. Within full text it then prefers a phrase contained in one title, name, or alias, followed by the shortest span covering the query terms in one such field. Within the eligible typo tier it prefers higher word similarity. Short queries and generations without a selected ranking revision use v1 ordering. [Artist/title cases](examples/artist-title.yaml) · [Text-quality cases](examples/text-quality.yaml) · [V2 plan](../../project_plan/search.md#implementing-the-ranking-changes)
 
 ## Request
 
@@ -27,7 +27,7 @@ The RPC returns one object with a `results` array from one published generation.
 
 A song may include `artwork_release_mbid`, the UUID of the chosen edition containing that recording, and `artwork_release_group_mbid`, the UUID of that edition’s release group. Flutter prefers the group cover. Albums and EPs use their own release-group MBID, so they share a thumbnail URL with songs mapped to that group. An older generation can return only the edition field. If the resolved thumbnail is unavailable, Flutter shows the entity icon.
 
-An exact normalized title, name or alias leads, followed by an entity prefix, an exact or prefix artist credit, a full-text match, then an eligible single-token typo. Take each (type, MBID) once at its strongest tier, break ties by ascending MBID and then type, and apply the global limit. Clients tolerate additional response fields. [Response schema](response.schema.yaml)
+An exact normalized title, name or alias leads, followed by an entity prefix, an exact or prefix artist credit, a full-text match, then an eligible single-token typo. Take each (type, MBID) once at its strongest tier. After any v2 signals, break ties by ascending MBID and then type and apply the global limit. Clients tolerate additional response fields. [Response schema](response.schema.yaml)
 
 ## Verification
 

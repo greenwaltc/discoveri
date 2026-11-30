@@ -29,7 +29,12 @@ from catalog_relational_worker.source import Snapshot
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev"))
 sys.path.insert(0, str(ROOT / "tests/performance"))
-from check_ranked_cases import check_artist_title_rank, check_ranked_cases
+from check_ranked_cases import (
+    check_artist_title_rank,
+    check_filled_tier_skips_scoring,
+    check_ranked_cases,
+    check_text_quality,
+)
 from relational_cluster import EXPIRY, IMAGE, Local, output, run
 from relational_index_experiment import migrations
 
@@ -735,6 +740,8 @@ def exercise(relational, rel_status, root, kind):
         if not partitioned:
             check_ranked_cases(rel)
             check_artist_title_rank(rel)
+            check_text_quality(rel)
+            check_filled_tier_skips_scoring(rel)
         if not kind and not partitioned:
             check_preparation_resume(rel_status, rel)
         if partitioned:

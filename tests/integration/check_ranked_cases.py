@@ -80,6 +80,34 @@ def check_text_quality(db: psycopg.Connection, v2_expected: str = "v2") -> None:
             for version, expected in (("v1", "v1"), ("v2", v2_expected)):
                 actual = search(db, case["request"], version)
                 assert actual == case[expected], (case["name"], version, actual)
+        db.execute("RESET ROLE")
+        db.execute("UPDATE catalog.ranking_revisions SET selected = false WHERE generation_id = -3")
+        db.execute("SET LOCAL ROLE anon")
+        for case in cases:
+            assert search(db, case["request"], "v2") == case["v1"], case["name"]
+
+
+def check_filled_tier_skips_scoring(db: psycopg.Connection) -> None:
+    with db.transaction(force_rollback=True):
+        load_parallel_fixture(db, "text-quality", -3)
+        db.execute("UPDATE catalog.active_generation SET generation_id = -3")
+        # A full exact tier must complete even when full-text scoring is unavailable.
+        db.execute(
+            """REVOKE EXECUTE ON FUNCTION catalog.title_match_span(tsvector, tsquery, tsquery, tsvector[])
+               FROM catalog_search_reader"""
+        )
+        db.execute("SET LOCAL ROLE anon")
+        request = {"query_text": "night signals", "result_limit": 2}
+        legacy = search(db, request)
+        assert len(legacy["results"]) == 2
+        assert search(db, request, "v2") == legacy
+        try:
+            with db.transaction():
+                search(db, {"query_text": "night signals", "result_limit": 3}, "v2")
+        except psycopg.errors.InsufficientPrivilege:
+            pass
+        else:
+            raise AssertionError("A free result slot should reach full-text scoring")
 
 
 def load_ranked_fixture(db: psycopg.Connection) -> list[dict]:

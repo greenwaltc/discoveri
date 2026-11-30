@@ -12,7 +12,7 @@ Update this table in this guide as you work. Mark the current checkpoint **In pr
 |---|---|---|
 | 1. Define comparable pairs | Complete | [Nine parallel cases](../../contracts/search/examples/text-quality.yaml) passed schema validation and matched both guide 1 RPCs on disposable Supabase. The two typo matches scored 0.556 and 0.727 on their normalized titles. |
 | 2. Score the eligible candidates | Complete | [Forward migration](../../supabase/migrations/20261130000300_text_quality_search.sql) passed both judged suites on the upgraded sample. The full-text and typo statements used the existing GIN indexes for selective and broad queries. |
-| 3. Prove compatibility and rebuild scope | Pending | |
+| 3. Prove compatibility and rebuild scope | Complete | `task dev:check` and disposable `task relational:integration` passed, including all Guide 1 cases, v1 regressions, short queries, fallback, and the exact-tier early exit. A populated upgrade retained revision 1, its row counts, and the same ranking and prefix relation files. |
 | 4. Measure the incremental gain | Pending | |
 
 ## What a listener should see

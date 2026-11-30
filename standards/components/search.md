@@ -24,3 +24,5 @@ The RPC validates inputs as the caller and uses a private read-only function for
 Once clients are deployed, keep their search contract callable and semantically compatible. A future breaking change needs a separately named function, parallel schema and examples. For a ranking change, show before/after expected MBIDs and the query cases affected. [Search plan](../../project_plan/search.md) · [Testing and benchmarks](../quality/testing.md)
 
 For v2, apply ranking signals before truncating a tier and test with an intended winner outside v1's first 20. Compare cached and live short-query ordering with v1. Publish prepared ranking fields as a complete, versioned set and verify that older retained generations remain searchable. [Ranking decision](../../project_context/decisions/0035-search-ranking-signals.md)
+
+Score full-text phrase and proximity within one prepared title, name, or alias at a time. Count repeated query terms at distinct positions. Keep the indexed typo eligibility predicate and sort its candidates by word similarity with the query as the first argument. [Text-quality cases](../../contracts/search/examples/text-quality.yaml)
