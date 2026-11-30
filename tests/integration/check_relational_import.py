@@ -90,13 +90,34 @@ def fingerprint(db):
 
 def check_capacity_guard():
     filesystem = "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/root 90000000 9900000 80100000 11% /"
-    with patch("relational_cluster.output", side_effect=["MemAvailable: 1024 kB", filesystem]):
+    with patch(
+        "relational_cluster.output", side_effect=["MemAvailable: 1024 kB", filesystem]
+    ) as command:
         try:
             Local().capacity(recovery=True)
         except ValueError as error:
             assert "Insufficient Docker host headroom" in str(error)
         else:
             raise AssertionError("Capacity check accepted an undersized host")
+        assert command.call_args_list[0].args == (
+            "docker", "exec", "supabase_db_discoveri", "cat", "/proc/meminfo"
+        )
+
+
+def check_development_destination():
+    local = Local()
+    settings = {"API_URL": "http://127.0.0.1:54321"}
+    with patch("relational_cluster.output", return_value=json.dumps(settings)) as command:
+        assert local.database() == settings
+        command.assert_called_once_with("supabase", "--workdir", str(ROOT), "status", "-o", "json")
+    with (
+        patch.object(local, "has_cluster", return_value=True),
+        patch("relational_cluster.run") as command,
+    ):
+        local.shutdown()
+        command.assert_called_once_with(
+            "kind", "delete", "cluster", "--name", local.name, "--kubeconfig", local.kube[2]
+        )
 
 
 def check_preparation_resume(settings, db):
@@ -774,6 +795,7 @@ def check_seeded_upgrade(root, port):
 
 def main():
     check_capacity_guard()
+    check_development_destination()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kind", action="store_true")
     parser.add_argument("--partitioned", action="store_true")

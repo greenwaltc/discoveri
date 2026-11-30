@@ -11,6 +11,8 @@ Managed Supabase PostgreSQL stores the music metadata needed for search. A **gen
 
 One song represents one recording, even when it appears on multiple releases. One album represents a release group, even when it has multiple editions. Preserve artist credit order and spelling. A single's recording can appear in Songs. Its release group falls outside the Albums category.
 
+The local worker and Flutter use the same `discoveri` Supabase project. The worker's PostgreSQL scratch instance is job-scoped. A candidate remains private inside the destination project until it is published. Hosted staging and production each use their own Supabase project. [Local catalog destination](../project_context/decisions/0034-local-catalog-destination.md)
+
 ## Publication contract
 
 1. Open a candidate associated with the input manifest, pipeline version, import mode and any applicable allowlist revision. Bulk-load scoped rows and build their search documents and short-prefix winners through the [search component](search.md).

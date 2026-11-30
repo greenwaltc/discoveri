@@ -12,11 +12,11 @@ tasks:
   dev:warm-start:
     desc: Start local Supabase and run Flutter (Chrome by default, or set PLATFORM and DEVICE)
     cmds:
-      - task: '{{if and (eq .LOCAL_CATALOG "relational") (or .PLATFORM .DEVICE)}}relational:database{{else}}dev:backend{{end}}'
+      - task: dev:backend
       - task: '{{if or .PLATFORM .DEVICE}}client:run:mobile{{else}}client:run:web{{end}}'
 
   dev:shutdown:
-    desc: Remove the local import cluster and stop Supabase projects, keeping database and snapshot data
+    desc: Remove the local import cluster and stop Supabase, keeping database and snapshot data
     cmds:
       - mise exec -- sh scripts/dev/local-docker.sh check
       - task: relational:shutdown
@@ -44,13 +44,13 @@ tasks:
       - task: relational:check
 
   relational:refresh:full:
-    desc: Prepare the isolated relational stack and import a full core snapshot
+    desc: Import a full core snapshot into the local development database
     cmds:
       - task: relational:local
         vars: { ACTION: full }
 
   relational:refresh:subset:
-    desc: Prepare the isolated relational stack and import the development artist subset
+    desc: Import the development artist subset into the local development database
     cmds:
       - task: relational:local
         vars: { ACTION: subset }
@@ -119,16 +119,6 @@ tasks:
     cmds:
       - mise exec -- supabase stop
 
-  supabase:test:
-    desc: Run the catalog pgTAP tests against seeded local Supabase
-    cmds:
-      - mise exec -- supabase test db supabase/tests
-
-  supabase:smoke:
-    desc: Check the seeded local search RPC as an anonymous client
-    cmds:
-      - mise exec -- python tests/integration/check_local_search.py
-
   search:benchmark:
     desc: Measure search RPC p95 with 20 clients (pass --condition after --)
     cmds:
@@ -193,7 +183,6 @@ tasks:
   client:mobile:device:
     internal: true
     env:
-      LOCAL_CATALOG: '{{.LOCAL_CATALOG | default ""}}'
       PLATFORM: '{{.PLATFORM | default ""}}'
       DEVICE: '{{.DEVICE | default ""}}'
       APP_ID: '{{.APP_ID | default ""}}'
@@ -224,16 +213,10 @@ tasks:
     cmds:
       - mise exec -- python scripts/dev/flutter_sdk.py flutter build web --release
 
-  relational:database:
-    desc: Start the isolated relational Supabase and apply pending migrations
-    cmds:
-      - task: relational:local
-        vars: { ACTION: database }
-
   relational:local:
     internal: true
     cmds:
-      - mise exec -- sh scripts/dev/local-docker.sh start
+      - task: dev:backend
       - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py {{.ACTION}} {{.CLI_ARGS}}
 
   relational:status:
@@ -247,9 +230,7 @@ tasks:
       - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py stop {{.CLI_ARGS}}
 
   relational:shutdown:
-    desc: Stop the isolated relational database and remove its Jobs, preserving data and cache
-    status:
-      - test ! -f .local/relational/supabase/config.toml
+    desc: Remove the local import kind cluster and its Jobs, preserving database and cache
     cmds:
       - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py shutdown
 
@@ -272,7 +253,7 @@ tasks:
       - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py logs {{.CLI_ARGS}}
 
   relational:expire:
-    desc: Run scoped maintenance on the isolated local relational catalog
+    desc: Run scoped maintenance on the local development catalog
     cmds:
       - task: relational:local
         vars: { ACTION: expire }

@@ -14,20 +14,20 @@ Set up the host tools and run these tasks from the repository root. If Task is a
 |---|---|
 | `task dev:cold-start` | First run or after dependency changes. Install locked tools, resolve Flutter packages and launch the app against local Supabase. |
 | `task dev:warm-start` | Daily use. Start or reuse Supabase, apply pending migrations and launch Flutter. |
-| `task dev:shutdown` | After quitting Flutter, stop local Supabase projects and remove the disposable import cluster and its active Jobs. |
+| `task dev:shutdown` | After quitting Flutter, remove the local import cluster and its Jobs, then stop Supabase. |
 | `task dev:cleanup` | Shut down local services and clear generated Flutter build files. |
 
 Both starts open Chrome by default. Pass `PLATFORM` and `DEVICE` to run on a mobile target. Shutdown and cleanup preserve the database and MusicBrainz download cache. [Lifecycle and additional workflows](project_plan/local-development.md#local-development-workflows) · [Android](apps/client/guides/android-device.md) · [iPhone](apps/client/guides/ios-device.md)
 
 ## Import the full catalog locally
 
-Run the core MusicBrainz import in kind and publish to the dedicated local Supabase project on port 55321. The verified archive cache survives restarts.
+Run the core MusicBrainz import in kind. The worker builds a private generation in the local `discoveri` Supabase project and publishes it for the development app on port 54321. The verified archive cache survives restarts.
 
 ```sh
 task relational:refresh:full
 ```
 
-Use `task relational:refresh:subset` for the development artist allowlist. The task prints a command for following Job logs. Use `LOCAL_CATALOG=relational` when launching a mobile session against the imported catalog. [Worker guide](services/catalog-relational-worker/README.md) · [Kubernetes runbook](docs/runbooks/relational-catalog-refresh.md)
+The task prints a command for following Job logs. Use `task relational:status` to check publication and `task dev:warm-start` to search the active catalog. `task relational:refresh:subset` publishes a catalog limited to the development artist allowlist. Use `task relational:integration -- --kind` for a disposable fixture import. [Worker guide](services/catalog-relational-worker/README.md) · [Kubernetes runbook](docs/runbooks/relational-catalog-refresh.md)
 
 | Directory | What belongs there |
 |---|---|

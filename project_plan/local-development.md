@@ -1,6 +1,6 @@
 # Local development
 
-Colima provides the Docker runtime on macOS. **kind** runs Kubernetes nodes as containers so a developer and a Linux CI runner can exercise the same manifests. The Supabase CLI runs a separate local stack alongside the cluster, matching the production boundary between GKE and managed Supabase.
+Colima provides the Docker runtime on macOS. **kind** runs Kubernetes nodes as containers so a developer and a Linux CI runner can exercise the same manifests. The Supabase CLI runs the development `discoveri` project alongside the cluster. Flutter searches that project and the local worker publishes new catalog generations there.
 
 ## Install the project CLIs
 
@@ -30,10 +30,10 @@ Run from the repository root. `task --list --sort=none` lists the composed tasks
 |---|---|
 | `task dev:cold-start` | Install or reuse locked CLIs, resolve Flutter dependencies and run warm start. Useful on a fresh checkout or after lockfile changes. |
 | `task dev:warm-start` | Start or reuse local Supabase, apply pending migrations and launch Flutter with hot reload. The first Supabase start loads the seed. |
-| `task dev:shutdown` | Delete the local import cluster and its Jobs, then stop both Supabase projects with their volumes preserved. |
+| `task dev:shutdown` | Delete the local import cluster and its Jobs, then stop local Supabase with its volumes preserved. |
 | `task dev:cleanup` | Run shutdown, then clear Flutter build output and generated package metadata. |
 | `task dev:backend` | Start and migrate Supabase for work without a Flutter session. |
-| `task relational:refresh:full` or `task relational:refresh:subset` | Prepare the isolated Supabase and kind resources and import the MusicBrainz core dump. [Relational importer](../services/catalog-relational-worker/README.md) |
+| `task relational:refresh:full` or `task relational:refresh:subset` | Import MusicBrainz in kind and publish a full or artist-scoped catalog to local `discoveri` Supabase. [Relational importer](../services/catalog-relational-worker/README.md) |
 | `task dev:check` | Check the search contract, analyze and test Flutter, and run offline worker checks. Use `task relational:integration -- --kind` for a disposable fixture import and public search. |
 
 Starts use Chrome by default. For mobile, supply both values, for example `task dev:warm-start PLATFORM=android DEVICE=Pixel_7`. Press `q` in the Flutter terminal before shutdown or cleanup so Flutter releases its device connection and proxy. Run teardown on the same reachable Docker context used for startup. Both teardown tasks preserve database volumes, the snapshot cache and the shared Docker engine. Use `client:mobile:shutdown` to stop a selected emulator or simulator.
@@ -48,4 +48,4 @@ Put runtime and kind registry configuration in `infrastructure/local/`, orchestr
 
 The local overlay used for development and CI suspends the schedule and supply disposable credentials. Run fixture imports in `subset` mode with a checked-in artist allowlist. Keep small deterministic fixtures in Git and put downloaded snapshots and database volumes outside it. On a clean checkout, the fixture import and search should work using the documented prerequisites, without cloud accounts. Use staging to validate GCP IAM, managed Supabase latency and production-scale imports.
 
-For a physical iPhone session against the isolated relational destination, pass `LOCAL_CATALOG=relational` to `dev:warm-start` along with the platform and device. Cold start forwards the same selection. Shutdown and cleanup use the relational destination's existing data-preserving teardown. [iPhone guide](../apps/client/guides/ios-device.md)
+Use `task relational:status` to check which generation is active. Both development starts use that catalog on Chrome, phones and virtual devices. [Client setup](../apps/client/README.md)

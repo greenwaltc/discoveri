@@ -36,7 +36,7 @@ flowchart LR
 | [Build and delivery](delivery.md) | `.github/workflows/`, `deploy/kubernetes/`, `deploy/argocd/` | Docker images, migrations, manifests and mobile releases |
 | [Acceptance and benchmarks](acceptance.md) | `tests/fixtures/`, `tests/integration/`, `tests/performance/` | Repeatable fixtures, expected matches, and measured release evidence |
 
-The application uses a web client image and a relational importer image. The importer publishes to the dedicated catalog destination. GKE hosts the web build and runs import Jobs. Mobile builds go to internal distribution. Managed Supabase serves search and stores the catalog outside the cluster. Supabase Auth is reserved for future account features.
+The application uses a web client image and a relational importer image. The importer publishes in the Supabase project serving search for that environment. GKE hosts the web build and runs import Jobs. Mobile builds go to internal distribution. Managed Supabase serves search and stores the catalog outside the cluster. Supabase Auth is reserved for future account features.
 
 ## Suggested build order
 

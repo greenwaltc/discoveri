@@ -15,7 +15,7 @@ task dev:cold-start
 
 Run these from the repository root. Use `task dev:warm-start` for later sessions with the same dependencies. Use `task dev:check` for verification, `task client:format` to apply formatting, or `task client:build:web` to generate `apps/client/build/web/`. [Local development workflows](../../project_plan/local-development.md#local-development-workflows)
 
-The web and virtual mobile run tasks read the API URL and publishable key from the running local stack. They use the host loopback address on Chrome and iOS Simulator and `10.0.2.2` on Android emulators. Try `Kid A` against the checked-in seed. [Local Supabase setup](../../supabase/README.md)
+The web and virtual mobile run tasks read the API URL and publishable key from local `discoveri` Supabase. They use the host loopback address on Chrome and iOS Simulator and `10.0.2.2` on Android emulators. Try `Kid A` against the seed or the active MusicBrainz import. [Local Supabase setup](../../supabase/README.md)
 
 To run against another Supabase project, export both `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in your shell before running Task. Direct Flutter launches can pass those same names with `--dart-define`. Use a publishable key and an HTTPS project URL for nonlocal projects.
 

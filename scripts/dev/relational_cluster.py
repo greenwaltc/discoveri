@@ -1,4 +1,4 @@
-"""Own the relational-only local Supabase project, kind cluster and refresh Job."""
+"""Run the local catalog worker in kind against the development Supabase project."""
 
 import argparse
 import base64
@@ -21,10 +21,10 @@ from psycopg.conninfo import make_conninfo
 from psycopg.rows import dict_row
 
 ROOT = Path(__file__).resolve().parents[2]
-STATE = ROOT / ".local/relational"
+STATE = ROOT / ".local/catalog-worker"
 CACHE = ROOT / ".local/musicbrainz-core"
 IMAGE = "discoveri-catalog-relational-worker:local"
-PROJECT = "discoveri-relational"
+CLUSTER = "discoveri-catalog"
 JOB = "catalog-relational-refresh"
 EXPIRY = "catalog-relational-expire"
 # Supabase 3.2 requires Kong, PostgREST and Auth for the anonymous HTTP fixture checks.
@@ -40,12 +40,13 @@ def run(*command, data=None):
 
 
 class Local:
-    def __init__(self, state=STATE, cache=CACHE, name=PROJECT, port_base=55320):
+    def __init__(self, state=STATE, cache=CACHE, name=CLUSTER, port_base=None):
         self.state = state
         self.cache = cache
         self.name = name
         self.port_base = port_base
-        self.supabase = ("supabase", "--workdir", str(state))
+        self.supabase_workdir = ROOT if port_base is None else state
+        self.supabase = ("supabase", "--workdir", str(self.supabase_workdir))
         self.kube = (
             "kubectl",
             "--kubeconfig",
@@ -57,7 +58,16 @@ class Local:
     def has_cluster(self):
         return self.name in output("kind", "get", "clusters").splitlines()
 
+    def database_project(self):
+        config = self.supabase_workdir / "supabase/config.toml"
+        return tomllib.loads(config.read_text())["project_id"]
+
     def database(self):
+        if self.port_base is not None:
+            self.start_disposable_database()
+        return json.loads(output(*self.supabase, "status", "-o", "json"))
+
+    def start_disposable_database(self):
         config = self.state / "supabase/config.toml"
         config.parent.mkdir(parents=True, exist_ok=True)
         migrations = config.parent / "migrations"
@@ -81,12 +91,11 @@ class Local:
             check=True,
         )
         run(*self.supabase, "migration", "up")
-        return json.loads(output(*self.supabase, "status", "-o", "json"))
 
     def capacity(self, *, recovery, adoption=False):
         # Provisional floors for the local Colima rehearsal. The database and scratch
         # share the Docker VM's disk. Refine these from a completed full rehearsal.
-        container = f"supabase_db_{self.name}"
+        container = f"supabase_db_{self.database_project()}"
         meminfo = output("docker", "exec", container, "cat", "/proc/meminfo")
         memory = re.search(r"(?m)^MemAvailable:\s+(\d+)", meminfo)
         if memory is None:
@@ -119,7 +128,7 @@ class Local:
         try:
             settings = json.loads(output(*self.supabase, "status", "-o", "json"))
         except subprocess.CalledProcessError:
-            print("Local relational database unavailable")
+            print("Local Supabase database unavailable")
             return None
         with psycopg.connect(
             settings["DB_URL"],
@@ -160,7 +169,12 @@ class Local:
             row["interrupted"] = True
         print(
             json.dumps(
-                {"project": self.name, "api": settings["API_URL"], "catalog": row},
+                {
+                    "project": self.database_project(),
+                    "cluster": self.name,
+                    "api": settings["API_URL"],
+                    "catalog": row,
+                },
                 default=str,
             )
         )
@@ -251,6 +265,7 @@ class Local:
         status = self.database()
         if check_capacity:
             self.capacity(recovery=recovery, adoption=adoption)
+        self.state.mkdir(parents=True, exist_ok=True)
         self.cache.mkdir(parents=True, exist_ok=True)
         if not self.has_cluster():
             config = yaml.safe_load(
@@ -339,7 +354,7 @@ class Local:
         )
 
     def secret(self, dsn, gateway, purpose):
-        # Login is scoped to the separate local destination. Keep its password in kind only.
+        # Keep each scoped database login's password in kind only.
         name = f"catalog-relational-{purpose}-db"
         login = f"discoveri_relational_{purpose}"
         role = f"catalog_{purpose}"
@@ -486,7 +501,7 @@ class Local:
                 "--kubeconfig",
                 self.kube[2],
             )
-        if (self.state / "supabase/config.toml").is_file():
+        if self.port_base is not None and (self.state / "supabase/config.toml").is_file():
             run(*self.supabase, "stop")
 
 
@@ -505,7 +520,6 @@ def main():
             "recover",
             "adopt",
             "inspect",
-            "database",
         ],
     )
     parser.add_argument("job", nargs="?")
@@ -543,8 +557,6 @@ def main():
     local = Local()
     if args.action == "shutdown":
         local.shutdown()
-    elif args.action == "database":
-        local.database()
     elif args.action == "status":
         local.status()
         if local.has_cluster():

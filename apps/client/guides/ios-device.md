@@ -11,7 +11,7 @@ Use USB for initial pairing. After pairing, you can deploy and hot-reload over W
 
 ## Run and check search
 
-To search the isolated relational catalog, add `LOCAL_CATALOG=relational` to the warm-start command below. The task starts that Supabase destination, applies pending migrations and sends the phone through Caddy to its API on port 55321. Import or recover a relational generation before testing known hits. The default uses the regular development project. [Relational import guide](../../../services/catalog-relational-worker/README.md)
+The phone reaches the local development Supabase API through Caddy. Searches use the active catalog in that project. [Relational import guide](../../../services/catalog-relational-worker/README.md)
 
 
 From the repository root, find the iPhone device ID.
@@ -27,6 +27,6 @@ task dev:warm-start PLATFORM=ios DEVICE='YOUR_IPHONE_ID'
 ```
 
 1. **Check HTTPS trust.** While the task runs, open the printed Safari URL on the iPhone. If Safari reports a certificate warning, AirDrop the generated `.local/Discoveri-Caddy.mobileconfig` from this Mac. Install it under **Settings → General → VPN & Device Management**, then enable **Caddy Local Authority** in **Settings → General → About → Certificate Trust Settings**. Reload the URL. This is normally a one-time step per phone and Mac. Apple Configurator can also install the profile over USB with **Actions → Add → Profiles**. [Apple certificate trust](https://support.apple.com/en-us/102390) · [Apple Configurator](https://support.apple.com/guide/apple-configurator-mac/add-or-remove-configuration-profiles-cadb67fcd4f/mac)
-2. **Check the app.** Allow **Local Network** access when Discoveri prompts. Search for **Kid A** and look for Radiohead results in the seeded catalog. Press `r` in the terminal to hot reload or `q` to quit. Caddy stops with Flutter. [Local Docker setup](../../../project_plan/local-development.md#install-host-tools-for-the-work-you-do)
+2. **Check the app.** Allow **Local Network** access when Discoveri prompts. Search for **Kid A** and look for Radiohead results. Press `r` in the terminal to hot reload or `q` to quit. Caddy stops with Flutter. [Local Docker setup](../../../project_plan/local-development.md#install-host-tools-for-the-work-you-do)
 
 **Safari cannot connect?** Check that the task is still running, the Mac firewall permits Caddy on TCP 8443, and the Wi-Fi allows devices to reach one another. If the task reports that port 8443 is occupied, quit the previous proxy session. To use a hosted database, see [hosted Supabase settings](../README.md#use-a-hosted-supabase-project-on-a-phone).

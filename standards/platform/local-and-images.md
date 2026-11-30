@@ -12,6 +12,7 @@ Use the shared SDK launcher for tasks that run Flutter or Dart. Validate the Flu
 |---|---|
 | `dev:cold-start` and `dev:warm-start` | Prepare dependencies on cold start. Start or reuse project-owned Supabase, apply migrations and launch Flutter. Seed on the first database initialization. |
 | `dev:shutdown` and `dev:cleanup` | Scope teardown to the local project and preserve data volumes and snapshot downloads. Cleanup also removes generated Flutter files. Put database reset behind a separate, explicitly named command. |
+| `relational:refresh:*` | Use `dev:backend` to start and migrate the same local Supabase project that Flutter uses. Publish through the generation lifecycle. |
 | `dev:check` and `relational:integration -- --kind` | Run offline checks and a disposable fixture import with public search, respectively. Propagate failing steps to the exit status. |
 
 Keep tasks short enough to show what they invoke. Describe public tasks and use dependencies for genuine prerequisites. Put multi-step control flow in a script with a declared interpreter, named inputs and useful error messages. Quote shell expansions, pass arguments as distinct words and propagate failures, including pipeline failures in shells that support them. Use run-specific temporary paths and cleanup traps that preserve the original exit status. Exercise scripts under their declared shell on macOS and Linux. [Shell style guide](https://google.github.io/styleguide/shellguide.html)

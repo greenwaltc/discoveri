@@ -10,22 +10,11 @@ ROOT = Path(__file__).resolve().parents[2]
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
-def local_catalog() -> str:
-    selected = os.environ.get("LOCAL_CATALOG") or "regular"
-    if selected not in {"regular", "relational"}:
-        raise ValueError("Set LOCAL_CATALOG to regular or relational.")
-    if os.environ.get("LOCAL_CATALOG") and any(supplied_settings()):
-        raise ValueError("Choose LOCAL_CATALOG or explicit Supabase settings.")
-    return selected
-
-
 def local_settings() -> tuple[str, str]:
-    project = local_catalog()
-    cwd = ROOT / ".local/relational" if project == "relational" else ROOT
     try:
         result = subprocess.run(
             ["supabase", "status", "--output", "json"],
-            cwd=cwd,
+            cwd=ROOT,
             capture_output=True,
             text=True,
             timeout=15,
@@ -39,8 +28,6 @@ def local_settings() -> tuple[str, str]:
             or urlsplit(url).hostname not in LOOPBACK_HOSTS
         ):
             raise ValueError("Expected local Supabase settings.")
-        if project == "relational":
-            print(f"Local Supabase project {project} at {url}", flush=True)
         return url, key
     except (
         OSError,
@@ -50,7 +37,7 @@ def local_settings() -> tuple[str, str]:
         subprocess.SubprocessError,
     ) as error:
         raise RuntimeError(
-            "Start local Supabase with 'task supabase:start' or set "
+            "Start local Supabase with 'task dev:backend' or set "
             "SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY."
         ) from error
 

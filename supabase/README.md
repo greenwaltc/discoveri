@@ -6,7 +6,7 @@ Run these commands from the repository root. First initialization applies migrat
 
 ```sh
 task dev:backend
-task supabase:test supabase:smoke
+task relational:integration
 ```
 
 | Task | When to use it |
@@ -17,15 +17,13 @@ task supabase:test supabase:smoke
 | `supabase:clear` | **Erase the local database**, replay migrations and leave the catalog empty. Use this to test an import into a fresh catalog. |
 | `supabase:stop` | Stop the stack and retain its volumes for the next start. |
 
-Run `task supabase:clear` from the repository root with local Supabase running. Search returns an empty list until a generation is published. Run `task supabase:reset` to reload the seed for the database and HTTP smoke tests.
+Run `task supabase:clear` from the repository root with local Supabase running. Search returns an empty list until a generation is published. Run `task supabase:reset` when you intend to replace the local catalog with the seed.
 
-To import the full MusicBrainz catalog into the dedicated local destination on port 55321, run `task relational:refresh:full`. [Import instructions](../services/catalog-relational-worker/README.md)
-
-The Flutter development run tasks read the API URL and publishable key from this stack automatically. [Client setup](../apps/client/README.md)
+Run `task relational:refresh:full` to import the full MusicBrainz catalog into this project. The worker publishes after validation. The Flutter development run tasks read the API URL and publishable key from the same project. [Import instructions](../services/catalog-relational-worker/README.md) · [Client setup](../apps/client/README.md)
 
 The tasks select the pinned Supabase CLI through mise. For a CLI command outside the Taskfile, use `mise exec -- supabase <args>` from the repository root.
 
-The seed-specific tests expect generation 1 to be active. The SQL tests use a synthetic second generation in a rolled-back transaction. The HTTP smoke test searches the seed with the local publishable key and checks that the catalog schema is private. Use `task relational:integration` for a disposable publication and rollback test.
+`task relational:integration` runs publication, rollback, seed-specific SQL and anonymous HTTP smoke tests on disposable Supabase projects. The SQL tests expect seed generation 1 and create a synthetic second generation in a rolled-back transaction. The HTTP smoke test checks ranked search and that the catalog schema is private.
 
 ## Initial database baseline
 

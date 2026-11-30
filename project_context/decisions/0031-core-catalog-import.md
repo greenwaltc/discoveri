@@ -2,7 +2,7 @@
 
 **Accepted · 2026-11-29**
 
-Use signed weekly core exports for bootstrap and refresh. One image and its Kubernetes overlays handle full/subset runs, verification, scratch projection, COPY receipts and resumable preparation. Keep seeded local Supabase for development.
+Use signed weekly core exports for bootstrap and refresh. One image and its Kubernetes overlays handle full/subset runs, verification, scratch projection, COPY receipts and resumable preparation. Keep seeded local Supabase for development. [ADR 0034](0034-local-catalog-destination.md) defines that project's role as the destination for local imports.
 
 Retire the earlier publisher and alternate load API. Stop its writer before the forward migration. Preserve published generations and provenance for reads, rollback and expiry. Verify populated upgrades and new imports against fingerprints and ordered RPC responses.
 
