@@ -2,16 +2,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/search_results.dart';
 import 'search_controller.dart';
+import 'search_hit_tile.dart';
+import 'selection_controller.dart';
 
 class SearchResultsSliver extends StatelessWidget {
   const SearchResultsSliver({
     required this.controller,
     required this.onOpen,
+    required this.selection,
     super.key,
   });
 
   final CatalogSearchController controller;
   final ValueChanged<SearchHit> onOpen;
+  final SelectionController selection;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +26,11 @@ class SearchResultsSliver extends StatelessWidget {
         sliver: SliverList.list(
           children: [
             for (final hit in results)
-              _ResultTile(hit: hit, onOpen: () => onOpen(hit)),
+              SearchHitTile(
+                hit: hit,
+                onOpen: () => onOpen(hit),
+                action: _SelectionToggle(hit: hit, selection: selection),
+              ),
           ],
         ),
       );
@@ -58,58 +66,30 @@ class SearchResultsSliver extends StatelessWidget {
   }
 }
 
-class _ResultTile extends StatelessWidget {
-  const _ResultTile({required this.hit, required this.onOpen});
+class _SelectionToggle extends StatelessWidget {
+  const _SelectionToggle({required this.hit, required this.selection});
 
   final SearchHit hit;
-  final VoidCallback onOpen;
+  final SelectionController selection;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final subtitle = switch (hit.kind) {
-      SearchKind.song => 'Song · ${hit.artistCredit}',
-      SearchKind.album => '${hit.subtype} · ${hit.artistCredit}',
-      SearchKind.artist =>
-        hit.subtype == 'Unknown' ? 'Artist' : 'Artist · ${hit.subtype}',
-    };
-    final icon = switch (hit.kind) {
-      SearchKind.song => Icons.music_note_rounded,
-      SearchKind.album => Icons.album_outlined,
-      SearchKind.artist => Icons.person_outline_rounded,
-    };
-    final artwork = hit.artworkUri;
-    final placeholder = Icon(icon, color: colors.primary);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Material(
-        color: colors.surfaceContainer,
-        borderRadius: BorderRadius.circular(14),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          leading: SizedBox.square(
-            dimension: 44,
-            child: artwork == null
-                ? placeholder
-                : Image.network(
-                    artwork.toString(),
-                    fit: BoxFit.cover,
-                    excludeFromSemantics: true,
-                    webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-                    frameBuilder: (_, child, frame, _) =>
-                        frame == null ? placeholder : child,
-                    errorBuilder: (_, _, _) => placeholder,
-                  ),
-          ),
-          title: Text(hit.displayName),
-          subtitle: Text(
-            subtitle,
-            style: TextStyle(color: colors.onSurfaceVariant),
-          ),
-          trailing: const Icon(Icons.arrow_outward_rounded, size: 16),
-          onTap: onOpen,
-        ),
-      ),
+    return ListenableBuilder(
+      listenable: selection,
+      builder: (context, _) {
+        final selected = selection.contains(hit);
+        return IconButton(
+          isSelected: selected,
+          tooltip: selected
+              ? 'Remove ${hit.selectionLabel} from selection'
+              : 'Add ${hit.selectionLabel} to selection',
+          color: selected ? colors.primary : colors.onSurfaceVariant,
+          onPressed: () => selection.toggle(hit),
+          icon: const Icon(Icons.add_circle_outline_rounded),
+          selectedIcon: const Icon(Icons.check_circle_rounded),
+        );
+      },
     );
   }
 }

@@ -4,6 +4,8 @@ import '../../data/search_repository.dart';
 import '../../models/search_results.dart';
 import 'search_controller.dart';
 import 'search_results_sliver.dart';
+import 'selection_controller.dart';
+import 'selection_sheet.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({
@@ -25,12 +27,14 @@ class _SearchPageState extends State<SearchPage> {
   final _scroll = ScrollController();
   late final _layout = Listenable.merge([_query, _searchFocus]);
   late final _search = CatalogSearchController(widget.repository);
+  final _selection = SelectionController();
 
   bool get _compact => _searchFocus.hasFocus || _query.text.isNotEmpty;
 
   @override
   void dispose() {
     _search.dispose();
+    _selection.dispose();
     _query.dispose();
     _searchFocus.dispose();
     _scroll.dispose();
@@ -61,6 +65,42 @@ class _SearchPageState extends State<SearchPage> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Couldn’t open MusicBrainz.')));
+  }
+
+  void _showSelection() {
+    _searchFocus.unfocus();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      constraints: BoxConstraints(
+        maxWidth: 624,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.72,
+      ),
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (context) => SelectionSheet(selection: _selection),
+    );
+  }
+
+  Widget _buildSelectionButton(ColorScheme colors) {
+    return ListenableBuilder(
+      listenable: _selection,
+      builder: (context, _) => Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: OutlinedButton.icon(
+          onPressed: _showSelection,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _selection.count == 0
+                ? colors.onSurfaceVariant
+                : colors.primary,
+            side: BorderSide(color: colors.outline),
+          ),
+          icon: const Icon(Icons.playlist_add_check_rounded, size: 20),
+          label: Text('Selected (${_selection.count})'),
+        ),
+      ),
+    );
   }
 
   @override
@@ -149,7 +189,14 @@ class _SearchPageState extends State<SearchPage> {
                                 top: 12,
                                 bottom: 12,
                               ),
-                              child: _buildSearchField(theme),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildSearchField(theme),
+                                  const SizedBox(height: 4),
+                                  _buildSelectionButton(colors),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -158,6 +205,7 @@ class _SearchPageState extends State<SearchPage> {
                           builder: (context, _) => SearchResultsSliver(
                             controller: _search,
                             onOpen: _openResult,
+                            selection: _selection,
                           ),
                         ),
                       ],

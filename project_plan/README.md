@@ -1,6 +1,6 @@
 # Discoveri project plan overview
 
-Discoveri gives a listener one search box on the web, iOS, and Android. Typing an artist or title shows matches in one list, with the type in each row’s subtitle. Matches can be songs, albums, EPs, or artists. Selecting a match opens its MusicBrainz page. A listener can search without an account.
+Discoveri gives a listener one search box on the web, iOS, and Android. Typing an artist or title shows matches in one list, with the type in each row’s subtitle. Matches can be songs, albums, EPs, or artists. Listeners can collect results across searches, remove them from their selection, or open a match’s MusicBrainz page without an account.
 
 The diagram follows a search from the Flutter app to the catalog and shows how new music reaches that catalog each week. Use the component directory below to find the plan for a particular part, or follow the suggested build order for the first end-to-end implementation. Paths and commands describe the planned monorepo.
 
@@ -13,7 +13,8 @@ flowchart LR
     Source["MusicBrainz core snapshot"] --> Worker["Weekly Python import job"]
     Worker -->|bulk load| Next["Private candidate generation"]
     Next -->|build indexes, validate, publish| Active
-    Input -->|select a result| MB["MusicBrainz entity page"]
+    Input -->|open a result| MB["MusicBrainz entity page"]
+    Input -->|add or remove a result| Selection["In-memory selection"]
 ```
 
 **During a search**, Flutter sends the latest query to a versioned database function over HTTPS. PostgreSQL ranks prepared documents from the active catalog and returns one globally ranked list across all three entity types. This keeps typing independent of MusicBrainz availability and bulk imports.
@@ -24,7 +25,7 @@ flowchart LR
 
 | Component plan | Planned code location | Interface other components use |
 |---|---|---|
-| [Flutter client](flutter-client.md) | `apps/client/` | Dart search repository, result list, entity links |
+| [Flutter client](flutter-client.md) | `apps/client/` | Dart search repository, result list, selection, entity links |
 | [Search and RPC](search.md) | `supabase/migrations/`, `contracts/search/` | Versioned public search function and candidate index builder |
 | [Catalog database](catalog.md) | `supabase/migrations/`, `supabase/tests/` | Generation-scoped writes, validation, publication and rollback |
 | [Snapshot importer](../services/catalog-relational-worker/README.md) | `services/catalog-relational-worker/` | Weekly core snapshot importer and catalog publication |

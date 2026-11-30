@@ -179,6 +179,14 @@ void main() {
     );
     // Widget tests serve HTTP 400 for external images.
     expect(find.byIcon(Icons.album_outlined), findsNWidgets(2));
+    expect(
+      find.byTooltip('Add Night Signals (Song) to selection'),
+      findsOneWidget,
+    );
+    expect(
+      find.byTooltip('Add Night Signals (Album) to selection'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Midnight'));
     expect(opened?.path, '/release-group/da110000-1111-4111-8111-000000000003');
     await tester.tap(find.text('Song · Écho 夜'));
@@ -187,6 +195,83 @@ void main() {
       expect(find.text(heading), findsNothing);
     }
   });
+
+  testWidgets(
+    'accumulates selections across searches and removes from either view',
+    (tester) async {
+      final search = _PendingSearch();
+      var linksOpened = 0;
+      await tester.pumpWidget(
+        DiscoveriApp(
+          searchRepository: search,
+          openLink: (_) async {
+            linksOpened++;
+            return true;
+          },
+        ),
+      );
+      final field = find.byType(TextField);
+      final addNight = find.byTooltip('Add Night Signals (Song) to selection');
+      final removeNight = find.byTooltip(
+        'Remove Night Signals (Song) from selection',
+      );
+      final removeWindow = find.byTooltip(
+        'Remove Open Window (Song) from selection',
+      );
+
+      Future<void> showResults(String query, List<SearchHit> hits) async {
+        await tester.enterText(field, query);
+        await tester.pump(const Duration(milliseconds: 200));
+        search.responses.last.complete(hits);
+        await tester.pumpAndSettle();
+      }
+
+      await showResults('Night', [_song(1, 'Night Signals')]);
+      await tester.tap(addNight);
+      await tester.pumpAndSettle();
+      expect(find.text('Selected (1)'), findsOneWidget);
+      expect(removeNight, findsOneWidget);
+
+      // New objects for the same MusicBrainz entity keep their selected state.
+      await showResults('Signals', [
+        _song(1, 'Night Signals'),
+        _song(2, 'Open Window'),
+      ]);
+      expect(removeNight, findsOneWidget);
+      await tester.tap(find.byTooltip('Add Open Window (Song) to selection'));
+      await tester.pumpAndSettle();
+      expect(find.text('Selected (2)'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Selected (2)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Night Signals').hitTestable(), findsOneWidget);
+      expect(find.text('Open Window').hitTestable(), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Night Signals')).dy,
+        lessThan(tester.getTopLeft(find.text('Open Window')).dy),
+      );
+      await tester.tap(removeWindow);
+      await tester.pumpAndSettle();
+      expect(find.text('Open Window'), findsNothing);
+      expect(find.text('Selected (1)').hitTestable(), findsOneWidget);
+      await tester.tap(find.byTooltip('Close selection'));
+      await tester.pumpAndSettle();
+
+      await showResults('Night', [_song(1, 'Night Signals')]);
+      await tester.tap(removeNight);
+      await tester.pumpAndSettle();
+      expect(addNight, findsOneWidget);
+      await tester.tap(find.text('Selected (0)'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Add songs, albums, or artists from search results.'),
+        findsOneWidget,
+      );
+      expect(linksOpened, 0);
+    },
+  );
 
   for (final method in ['clear button', 'keyboard deletion']) {
     testWidgets('$method animates back to the intro', (tester) async {

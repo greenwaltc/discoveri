@@ -1,6 +1,6 @@
 # Flutter client
 
-**Owns** the search screen, input timing, result presentation and opening an entity page on web, iOS and Android. Keep these in `apps/client/`, with the Supabase adapter under `lib/data/`. The web build also supplies a Docker image that serves static files.
+**Owns** the search screen, input timing, result presentation, selection and entity links on web, iOS and Android. Keep these in `apps/client/`, with the Supabase adapter under `lib/data/`. The web build also supplies a Docker image that serves static files.
 
 Design from the phone viewport up. Put the labeled search field in the initial view, account for safe areas and the on-screen keyboard, and constrain the same content column on larger screens. On focus, fade and collapse the intro so the field moves into a pinned header. Keep the compact layout while a query remains, so dismissing the keyboard keeps the results in view. When the query is cleared, dismiss the keyboard, reset the scroll position, and animate the intro and field back to the starting layout. [Mobile-up design decision](../project_context/decisions/0011-mobile-up-client.md) · [Search layout decision](../project_context/decisions/0013-search-clear-and-row-labels.md)
 
@@ -9,7 +9,8 @@ Design from the phone viewport up. Put the labeled search field in the initial v
 1. Trim input. Below two characters, clear the results. On **every** edit, invalidate the previous request, including when the field is cleared.
 2. After 200 ms without an edit, ask `SearchRepository` for results. Only the latest edit can update the screen. Ignore late errors as well as late successes.
 3. Show loading, results, empty and retryable error states. Show up to 15 results in one scrollable list, preserving the global order received from the search RPC. Put Song, Album, EP, or Artist in each row’s subtitle, alongside the artist credit or artist subtype when available.
-4. On selection, build an HTTPS MusicBrainz link from the result type and validated MBID (MusicBrainz identifier). Use the paths `/recording/{mbid}`, `/release-group/{mbid}` and `/artist/{mbid}`. Both albums and EPs use the release-group path.
+4. Tap the row to open an HTTPS MusicBrainz link built from the result type and validated MBID (MusicBrainz identifier). Use the paths `/recording/{mbid}`, `/release-group/{mbid}` and `/artist/{mbid}`. Both albums and EPs use the release-group path.
+5. Use the row’s plus or checkmark to add or remove it. The **Selected** count opens a sheet that lists the current selection in insertion order and allows removal. Keep selections across query changes and clears for the current session. Identify entries by type and MBID. [Selection decision](../project_context/decisions/0032-session-selection.md)
 
 ## Development boundary
 
@@ -19,6 +20,6 @@ Visible rows fetch release covers separately from search. Artwork failures leave
 
 For physical debug runs, the launcher discovers local Supabase and supplies a reachable URL for the Flutter session. Android uses a device loopback port forwarded over ADB. iPhone uses Caddy over Wi-Fi and the standard iOS certificate trust settings. [Android workflow](../apps/client/guides/android-device.md) · [iPhone workflow](../apps/client/guides/ios-device.md)
 
-**Ready when** a keyboard or touch user can enter a query, distinguish an EP from an album and open the correct entity. Simulate a slow first response followed by a fast second one, clearing the field in flight, an empty response and a failed request. Run the same interaction on a browser and in iOS and Android builds. The initial release ends at the MusicBrainz page.
+**Ready when** a keyboard or touch user can enter a query, distinguish an EP from an album and open the correct entity. Simulate a slow first response followed by a fast second one, clearing the field in flight, an empty response and a failed request. Add results from two searches, clear the field, then remove an entry from the review sheet and confirm its result row is deselected on the next search. Run the same interaction on a browser and in iOS and Android builds.
 
 Reference: [Supabase Flutter RPC](https://supabase.com/docs/reference/dart/rpc).

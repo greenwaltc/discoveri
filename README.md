@@ -1,5 +1,7 @@
 # Discoveri
 
+Search for music and build a selection across queries. Use the plus beside a result to add it, and open **Selected** to review or remove items.
+
 Start with the [project plan overview](project_plan/README.md) for the architecture, component guides, and build order.
 
 Use the [project context](project_context/README.md) to see current progress and why significant architecture and implementation choices were made. [Agent instructions](AGENTS.md) give Codex chats the same starting point.
