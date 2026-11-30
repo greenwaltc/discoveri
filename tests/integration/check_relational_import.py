@@ -204,7 +204,20 @@ def check_preparation_resume(settings, db):
             (candidate,),
         ).fetchone() == ("operator_counts_and_database_credit_integrity",)
         mark = first.execute("SELECT ingestion.step_relational(%s,1)", (candidate,)).fetchone()[0]
-        assert mark["last_mbid"]
+        assert mark["phase"] == "ranking_fields" and mark["last_mbid"] and not mark["selected"]
+        class PausePreparation(Exception):
+            pass
+
+        try:
+            with first.transaction():
+                first.execute("SELECT ingestion.step_relational(%s,1)", (candidate,))
+                raise PausePreparation
+        except PausePreparation:
+            pass
+        assert db.execute(
+            "SELECT last_mbid::text, document_counts, selected FROM catalog.ranking_revisions "
+            "WHERE generation_id = %s", (candidate,)
+        ).fetchone() == (mark["last_mbid"], [1, 0, 0], False)
         try:
             db.execute("SELECT ingestion.step_relational(%s,1)", (candidate,))
         except psycopg.errors.RaiseException as error:
@@ -490,7 +503,7 @@ def check_load_receipts(settings, observer):
 
 def check_build_failures(db):
     definition = db.execute(
-        "SELECT pg_get_functiondef('catalog.build_search_documents(bigint)'::regprocedure)"
+        "SELECT pg_get_functiondef('catalog.build_search_documents_v1(bigint)'::regprocedure)"
     ).fetchone()[0]
     marker = "    -- Recreate constraints with their supporting indexes"
     if marker not in definition:
@@ -659,6 +672,14 @@ def exercise(relational, rel_status, root, kind):
                 container(relational, rel_status, IMAGE, mode, source)
             case = expected[f"{mode}/{date}"]
             assert fingerprint(rel) == case["fingerprint"], (date, mode)
+            assert rel.execute(
+                """SELECT document_counts = ARRAY(
+                     SELECT count(*) FROM catalog.ranking_documents
+                     WHERE generation_id = g.generation_id GROUP BY group_name
+                     ORDER BY array_position(ARRAY['artists', 'albums', 'songs'], group_name))
+                   FROM catalog.ranking_revisions AS g
+                   JOIN catalog.active_generation USING (generation_id) WHERE g.selected"""
+            ).fetchone() == (True,)
             for query, response in case["queries"].items():
                 assert hits(rel_status, query) == response, (date, mode, query)
             if mode == "subset" and date == DATES[0]:
@@ -678,6 +699,10 @@ def exercise(relational, rel_status, root, kind):
             )
         rel.execute("SELECT ingestion.rollback(%s, %s)", (full, second))
         rel.execute("SELECT ingestion.rollback(%s, %s)", (second, first))
+        assert rel.execute(
+            "SELECT revision FROM catalog.ranking_revisions WHERE generation_id = %s AND selected",
+            (first,),
+        ).fetchone() == (1,)
         assert hits(rel_status, "Copper Bell")["results"]
         assert not hits(rel_status, "Tidal Pool")["results"]
         (root / "core" / DATES[1] / "mbdump.tar.bz2").unlink()

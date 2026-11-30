@@ -37,6 +37,8 @@ Apply the release-group artwork migration before starting the updated worker. Th
 
 A loaded candidate stays private during preparation. `task relational:status` reports the active generation and durable progress even after its Job is removed. A regular refresh resumes a matching sealed candidate. To recover an older candidate, pin the signed cached snapshot and its generation.
 
+During `ranking_fields`, `ranking_progress` reports the prepared-field revision, current entity group, last committed MBID and document counts. A retry on the same sealed candidate resumes from that record. The migration adds the preparation tables and indexes. Scheduled and explicit imports populate them in bounded steps.
+
 ~~~sh
 task relational:inspect -- --generation GENERATION_ID --offline SNAPSHOT_ID
 task relational:recover -- --generation GENERATION_ID --offline SNAPSHOT_ID

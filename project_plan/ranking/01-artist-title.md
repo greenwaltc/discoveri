@@ -11,7 +11,7 @@ Update this table in this guide as you work. Mark the current checkpoint **In pr
 | Checkpoint | Status | Evidence and next action |
 |---|---|---|
 | 1. Pin the baseline and fixtures | Complete | [Parallel cases](../../contracts/search/examples/artist-title.yaml) pin v1 on `0f5b82d`. Contract validation and disposable v1 integration passed for all 10 cases. V2 expectations are checked for shape only here. |
-| 2. Prepare reusable field data | Pending | |
+| 2. Prepare reusable field data | Complete | [Revision 1](../../supabase/migrations/20261130000100_ranking_documents.sql) passed seed, worker replay, interrupted-range and rollback checks in `task relational:integration`. The disposable 68,749-entity sample used 17,973,248 bytes for rows and 14,966,784 bytes for indexes. |
 | 3. Expose and verify v2 | Pending | |
 | 4. Measure and hand off | Pending | |
 

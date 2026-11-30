@@ -32,6 +32,16 @@ def load_artist_title_fixture(db: psycopg.Connection) -> list[dict]:
                  credit["credited_name"], credit["join_phrase"]),
             )
     db.execute("SELECT catalog.build_search_documents(-2)")
+    assert db.execute(
+        """SELECT name_fields::text[], credit_fields::text[], candidate_terms @@
+                  plainto_tsquery('pg_catalog.simple', 'echo harbor')
+           FROM catalog.ranking_documents WHERE generation_id = -2
+             AND mbid = 'bc120000-1111-4111-8111-000000000092'"""
+    ).fetchone() == (["'harbor':1"], ["'glass':1", "'echo':1"], True)
+    assert db.execute(
+        """SELECT name_fields::text[] FROM catalog.ranking_documents
+           WHERE generation_id = -2 AND mbid = 'bc120000-1111-4111-8111-000000000090'"""
+    ).fetchone() == (["'a':2 'kid':1", "'gleaming':1"],)
     return fixture["cases"]
 
 

@@ -139,6 +139,8 @@ class Local:
             row = db.execute("""
                 SELECT a.generation_id AS active_generation, r.id AS candidate, r.snapshot,
                     r.status, r.report, to_jsonb(p) AS preparation,
+                    (SELECT to_jsonb(v) FROM catalog.ranking_revisions AS v
+                     WHERE v.generation_id = r.id ORDER BY v.revision DESC LIMIT 1) AS ranking_progress,
                     (SELECT jsonb_object_agg(g.group_name, jsonb_build_object(
                         'next_source_id', g.next_id, 'last_source_id', g.last_id,
                         'committed_rows', g.emitted, 'updated_at', g.updated_at
