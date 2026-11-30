@@ -85,6 +85,10 @@ def main() -> None:
     intent_count = check_ranked(
         read_yaml("examples/artist-title.yaml"), request_validator, response_validator, ("v1", "v2")
     )
+    quality_count = check_ranked(
+        read_yaml("examples/text-quality.yaml"), request_validator, response_validator,
+        ("v1", "guide_1_v2", "v2"),
+    )
 
     invalid_requests = read_yaml("examples/invalid-requests.yaml")
     for case in invalid_requests:
@@ -94,7 +98,8 @@ def main() -> None:
         )
     print(
         f"Validated search schemas, {ranked_count} v1 cases, "
-        f"{intent_count} parallel ranking cases and {len(invalid_requests)} invalid requests."
+        f"{intent_count} artist/title cases, {quality_count} text-quality cases, "
+        f"and {len(invalid_requests)} invalid requests."
     )
 
 

@@ -9,15 +9,15 @@ from psycopg.types.json import Jsonb
 FIXTURE = Path(__file__).resolve().parents[2] / "contracts/search/examples/ranked.yaml"
 
 
-def load_artist_title_fixture(db: psycopg.Connection) -> list[dict]:
-    fixture = yaml.safe_load(FIXTURE.with_name("artist-title.yaml").read_text(encoding="utf-8"))
-    db.execute("INSERT INTO catalog.generations (id, source) VALUES (-2, 'artist-title fixture')")
+def load_parallel_fixture(db: psycopg.Connection, name: str, generation: int) -> list[dict]:
+    fixture = yaml.safe_load(FIXTURE.with_name(f"{name}.yaml").read_text(encoding="utf-8"))
+    db.execute("INSERT INTO catalog.generations (id, source) VALUES (%s, %s)", (generation, name))
     for hit in fixture["catalog"]:
         db.execute(
             """INSERT INTO catalog.entities
                (generation_id, group_name, mbid, display_name, subtype, artist_credit, aliases)
-               VALUES (-2, %s, %s, %s, %s, %s, %s)""",
-            (hit["type"] + "s", hit["mbid"], hit["display_name"], hit["subtype"],
+               VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+            (generation, hit["type"] + "s", hit["mbid"], hit["display_name"], hit["subtype"],
              hit["artist_credit"], fixture["aliases_by_mbid"].get(hit["mbid"], [])),
         )
     groups = {hit["mbid"]: hit["type"] + "s" for hit in fixture["catalog"]}
@@ -27,11 +27,15 @@ def load_artist_title_fixture(db: psycopg.Connection) -> list[dict]:
                 """INSERT INTO catalog.artist_credits
                    (generation_id, group_name, entity_mbid, position, artist_mbid,
                     credited_name, join_phrase)
-                   VALUES (-2, %s, %s, %s, %s, %s, %s)""",
-                (groups[mbid], mbid, position, credit["artist"]["mbid"],
+                   VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                (generation, groups[mbid], mbid, position, credit["artist"]["mbid"],
                  credit["credited_name"], credit["join_phrase"]),
             )
-    db.execute("SELECT catalog.build_search_documents(-2)")
+    db.execute("SELECT catalog.build_search_documents(%s)", (generation,))
+    return fixture["cases"]
+
+
+def check_artist_title_fields(db: psycopg.Connection) -> None:
     assert db.execute(
         """SELECT name_fields::text[], credit_fields::text[], candidate_terms @@
                   plainto_tsquery('pg_catalog.simple', 'echo harbor')
@@ -42,12 +46,12 @@ def load_artist_title_fixture(db: psycopg.Connection) -> list[dict]:
         """SELECT name_fields::text[] FROM catalog.ranking_documents
            WHERE generation_id = -2 AND mbid = 'bc120000-1111-4111-8111-000000000090'"""
     ).fetchone() == (["'a':2 'kid':1", "'gleaming':1"],)
-    return fixture["cases"]
 
 
 def check_artist_title_rank(db: psycopg.Connection) -> None:
     with db.transaction(force_rollback=True):
-        cases = load_artist_title_fixture(db)
+        cases = load_parallel_fixture(db, "artist-title", -2)
+        check_artist_title_fields(db)
         db.execute("UPDATE catalog.active_generation SET generation_id = -2")
         for role in ("anon", "authenticated"):
             db.execute(psycopg.sql.SQL("SET LOCAL ROLE {}").format(psycopg.sql.Identifier(role)))
@@ -65,6 +69,17 @@ def check_artist_title_rank(db: psycopg.Connection) -> None:
         db.execute("SET LOCAL ROLE anon")
         for case in cases:
             assert search(db, case["request"], "v2") == case["v1"], case["name"]
+
+
+def check_text_quality(db: psycopg.Connection, v2_expected: str = "v2") -> None:
+    with db.transaction(force_rollback=True):
+        cases = load_parallel_fixture(db, "text-quality", -3)
+        db.execute("UPDATE catalog.active_generation SET generation_id = -3")
+        db.execute("SET LOCAL ROLE anon")
+        for case in cases:
+            for version, expected in (("v1", "v1"), ("v2", v2_expected)):
+                actual = search(db, case["request"], version)
+                assert actual == case[expected], (case["name"], version, actual)
 
 
 def load_ranked_fixture(db: psycopg.Connection) -> list[dict]:

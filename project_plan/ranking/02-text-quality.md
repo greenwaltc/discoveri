@@ -10,7 +10,7 @@ Update this table in this guide as you work. Mark the current checkpoint **In pr
 
 | Checkpoint | Status | Evidence and next action |
 |---|---|---|
-| 1. Define comparable pairs | Pending | |
+| 1. Define comparable pairs | Complete | [Nine parallel cases](../../contracts/search/examples/text-quality.yaml) passed schema validation and matched both guide 1 RPCs on disposable Supabase. The two typo matches scored 0.556 and 0.727 on their normalized titles. |
 | 2. Score the eligible candidates | Pending | |
 | 3. Prove compatibility and rebuild scope | Pending | |
 | 4. Measure the incremental gain | Pending | |
