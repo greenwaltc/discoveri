@@ -15,13 +15,21 @@ def load_parallel_fixture(db: psycopg.Connection, name: str, generation: int) ->
     for hit in fixture["catalog"]:
         db.execute(
             """INSERT INTO catalog.entities
-               (generation_id, group_name, mbid, display_name, subtype, artist_credit, aliases)
-               VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+               (generation_id, group_name, mbid, display_name, subtype, artist_credit, aliases,
+                artwork_release_mbid)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
             (generation, hit["type"] + "s", hit["mbid"], hit["display_name"], hit["subtype"],
-             hit["artist_credit"], fixture["aliases_by_mbid"].get(hit["mbid"], [])),
+             hit["artist_credit"], fixture["aliases_by_mbid"].get(hit["mbid"], []),
+             hit.get("artwork_release_mbid")),
         )
+        if "artwork_release_group_mbid" in hit:
+            db.execute(
+                """INSERT INTO catalog.release_artwork_groups
+                   (generation_id, release_mbid, release_group_mbid) VALUES (%s, %s, %s)""",
+                (generation, hit["artwork_release_mbid"], hit["artwork_release_group_mbid"]),
+            )
     groups = {hit["mbid"]: hit["type"] + "s" for hit in fixture["catalog"]}
-    for mbid, credits in fixture["credits_by_mbid"].items():
+    for mbid, credits in fixture.get("credits_by_mbid", {}).items():
         for position, credit in enumerate(credits, start=1):
             db.execute(
                 """INSERT INTO catalog.artist_credits

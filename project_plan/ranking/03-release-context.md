@@ -10,7 +10,7 @@ Update this table in this guide as you work. Mark the current checkpoint **In pr
 
 | Checkpoint | Status | Evidence and next action |
 |---|---|---|
-| 1. Fix the expected outcomes | Pending | |
+| 1. Fix the expected outcomes | Complete | [Release-context cases](../../contracts/search/examples/release-context.yaml) matched Guide 2 in disposable Supabase. Both dated archives independently gave two official release groups and five official recordings. Existing artwork and v1 response fixtures still matched. |
 | 2. Implement one derivation for both import paths | Pending | |
 | 3. Prove ranking, title display and recovery on disposable data | Pending | |
 | 4. Stage the current catalog and run the one-off | Pending | |

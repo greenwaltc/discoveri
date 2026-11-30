@@ -1,10 +1,10 @@
 {
   "subset/20260101-000000": {
     "fingerprint": {
-      "entities": "a8960c3b7b05c873061fdb35d5b29cf28e7bd38e0a19e712b3efda4fc2335e90",
-      "artist_credits": "118d71c1a1f6b41c3d43df2d76ea8513496915060aa35c4f6efbfd09058faa8c",
-      "search_documents": "065c4fa22c0318ca7d45a6508ce8d939234a560f5154c87470fba81ef1898530",
-      "search_keys": "ff98ab133db2cf8c13a4cde3279f745eb8f08bb613de9932e56e98227e4a4b8c",
+      "entities": "b295959fc0f8057e88381ead8701e62fc794e7291d4b2e97877dbaf083bd6945",
+      "artist_credits": "5a7541d56e91650d52109d05f70a1a9b50b255303509e24b3ff61935c57eb152",
+      "search_documents": "63e89022f7dc8a923e5956c03a80c97e73ec73eed705cc4d123c9f2ed4e4964f",
+      "search_keys": "9a82f716b57d49a7a683ca0ac1f2c17404237ecd51f8298b5f3559b0da1339d8",
       "short_prefix_winners": "16c96dad02921eac23f28004c50e18741facb0c6fcb19e512c1597487e5f1070"
     },
     "queries": {
@@ -90,10 +90,10 @@
   },
   "subset/20260108-000000": {
     "fingerprint": {
-      "entities": "83617fd0c312746d36137a0f839021da1ee291014ef6e8967ab6967b04ed8d72",
-      "artist_credits": "77b924226a9af7f134ec0bea87a8f9c2ddab6aebe921ddb8c5be7746dd33d417",
-      "search_documents": "acb29675a0456459d8cb243b079da8ce13cf2993173a7a86ba898ef6ad359886",
-      "search_keys": "a9cd88104169f73a48bb008c8a8db9edf293c324c8bd9256d959c38b15afeda0",
+      "entities": "24af212a65e8b740496e4908717c5d7778c221f3309cddc66c21f54eeb3f76ec",
+      "artist_credits": "2590d5cc18dddbccd8b3f81da9bae528c20d8f2beee9e1e9f67398e647359b97",
+      "search_documents": "50fe6056bc0b7488233c586c8b0c3b08f5a3ddfb240654abec3d30cf7d72c388",
+      "search_keys": "556820b1815dfed2642b5cdee6594614611440ddc3823c87f2f31222e433a5c9",
       "short_prefix_winners": "16c96dad02921eac23f28004c50e18741facb0c6fcb19e512c1597487e5f1070"
     },
     "queries": {
@@ -171,10 +171,10 @@
   },
   "full/20260108-000000": {
     "fingerprint": {
-      "entities": "02a82a71b73299623ce8b5e0b996a581d31a738803409761c711148a538edea3",
-      "artist_credits": "a95b266345ae5822571bb3e56a32de91d3a69fcd83cd0e44e0d89024e1dc1630",
-      "search_documents": "24371609f84c379939a26d280841353b95f8078bee6b1f070fc78e7bf4967004",
-      "search_keys": "bd7ab1e03e98368e8c805610325b72d0ae1c8e1e4e486b5281195c20d2bda418",
+      "entities": "f997b804e0fcd9d3d4352decb83ac9fcfbd5c0551b551d4e3b94a2ff3d9b57eb",
+      "artist_credits": "a5d312c7851a8c6b432b638f921298c101d9ad6730c561047207c6b8bc2ac2d8",
+      "search_documents": "ea85a8194fb28fa69b87ee5279a20ee6393b0f8105f1e59eaac2de657212bf14",
+      "search_keys": "dc3a4004dfa4d05654adaffec8b3308bf43af2adc70149777bb98759b292dd35",
       "short_prefix_winners": "16c96dad02921eac23f28004c50e18741facb0c6fcb19e512c1597487e5f1070"
     },
     "queries": {
