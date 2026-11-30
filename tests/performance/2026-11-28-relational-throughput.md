@@ -122,7 +122,7 @@ The run directory is `.local/relational-throughput/control/run-559c3a32`. It con
 
 With one expired generation, one active generation, and other retained generations present, each unindexed variant reached the 20 s expiry timeout. The heap-first variant with the reverse artist-credit index completed in **2.91 s**. The lookup plan changed from a parallel sequential scan to an index scan on `(generation_id, artist_mbid)`. The index occupied 5.32 MiB after five generations. During the import trials, the indexed variant wrote 4.9 MiB more median WAL than heap-first alone. The successful expiry removed only the eligible generation, remained idempotent on repeat, and left both the active and rollback-target fingerprints intact.
 
-Keep the reverse index in the disposable candidate. Its maintenance benefit warrants a full-size rehearsal with the same retention and RPC load. The five-way runs include one indexed import p95 above 300 ms. [Saved expiry plans and results](../../project_plan/relational-import-throughput.md)
+Keep the reverse index in the disposable candidate. Its maintenance benefit warrants a full-size rehearsal with the same retention and RPC load. The five-way runs include one indexed import p95 above 300 ms. [Historical throughput checkpoints](../../project_context/EVIDENCE.md#exact-historical-records)
 
 ## Cross-database COPY relay
 

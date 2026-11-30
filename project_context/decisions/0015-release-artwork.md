@@ -1,9 +1,9 @@
 # 0015. Show representative release artwork in search results
 
-**Accepted · November 26, 2026**
+**Accepted · 2026-11-26**
 
-Flutter fetches 250-pixel front covers directly from the Cover Art Archive as rows enter view. Albums and EPs use their release-group MBID. Songs keep their recording MBID for navigation and may carry a separate release MBID for artwork. Artists and unavailable images show the entity icon. Image loading is independent of ranking, publication and search latency.
+Flutter fetches 250-pixel Cover Art Archive front covers as rows enter view. Albums/EPs use group MBIDs. Songs navigate by recording MBID and can carry a release MBID for art. Artists and missing art use entity icons. Fetches stay independent of search, ranking and publication.
 
-The weekly importer considers every release containing the exact recording, including singles. Prefer official status, then earliest known MusicBrainz date (an unknown date sorts last within its status), then ascending release MBID. A missing image on the selected release uses the placeholder. Discoveri stores only the reference, which keeps image storage and serving costs outside the project.
+Choose artwork from all releases containing the exact recording, including singles. Rank official first, then earliest known date with unknown last, then MBID. Store only the reference. Public display rights remain open.
 
-Public display rights remain an open release consideration. [Cover Art Archive](https://coverartarchive.org/) · [API](https://musicbrainz.org/doc/Cover_Art_Archive/API) · [Search contract](../../contracts/search/README.md)
+[Cover Art Archive](https://coverartarchive.org/) · [API](https://musicbrainz.org/doc/Cover_Art_Archive/API) · [Search contract](../../contracts/search/README.md)

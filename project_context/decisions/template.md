@@ -1,20 +1,9 @@
 # NNNN. Decision title
 
-**Status** · Proposed  
-**Recorded** · YYYY-MM-DD
+**Proposed · YYYY-MM-DD**
 
-## Context
+State the choice and affected components. Include the problem and constraints that explain it.
 
-Describe the problem, constraints, and evidence relevant to the decision.
+Record material evidence, tradeoffs, alternatives and when to revisit the choice.
 
-## Decision
-
-State the choice and the components or interfaces it affects.
-
-## Consequences
-
-Explain the tradeoffs and the conditions that would justify revisiting the choice. Include alternatives when they influenced the decision.
-
-## References
-
-Link to the affected plan, contract, tests, issue, or implementation. Link any record this decision supersedes or is superseded by.
+Link the relevant plan, contract, tests or implementation and any predecessor or successor ADR.

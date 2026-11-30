@@ -1,6 +1,6 @@
 # MusicBrainz snapshot worker
 
-The Python worker in `services/catalog-relational-worker/` verifies one dated core snapshot, loads selected tables into job-owned scratch PostgreSQL, and publishes a validated candidate to Supabase. Keep argument validation and exit codes at the CLI boundary. Log the stage, logical input, counts, elapsed time, and actionable error context. [Worker plan](../../project_plan/relational-snapshot-import.md) · [Python conventions](../engineering/implementation.md)
+The Python worker in `services/catalog-relational-worker/` verifies one dated core snapshot, loads selected tables into job-owned scratch PostgreSQL, and publishes a validated candidate to Supabase. Keep argument validation and exit codes at the CLI boundary. Log the stage, logical input, counts, elapsed time, and actionable error context. [Worker guide](../../services/catalog-relational-worker/README.md) · [Python conventions](../engineering/implementation.md)
 
 | Stage | Responsibility |
 |---|---|

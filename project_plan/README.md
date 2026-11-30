@@ -27,9 +27,9 @@ flowchart LR
 | [Flutter client](flutter-client.md) | `apps/client/` | Dart search repository, result list, entity links |
 | [Search and RPC](search.md) | `supabase/migrations/`, `contracts/search/` | Versioned public search function and candidate index builder |
 | [Catalog database](catalog.md) | `supabase/migrations/`, `supabase/tests/` | Generation-scoped writes, validation, publication and rollback |
-| [Snapshot importer](relational-snapshot-import.md) | `services/catalog-relational-worker/` | Weekly core snapshot importer and catalog publication |
-| [Relational import throughput checkpoints](relational-import-throughput.md) | `services/catalog-relational-worker/`, `tests/performance/` | Five measured improvements from archive decoding through search preparation and expiry |
-| [Relational publication recovery checkpoints](relational-publication-recovery.md) | Relational worker, destination PostgreSQL and iPhone launcher | Recover a loaded candidate, bound search preparation memory and verify the published catalog from the phone |
+| [Snapshot importer](../services/catalog-relational-worker/README.md) | `services/catalog-relational-worker/` | Weekly core snapshot importer and catalog publication |
+| [Relational import benchmarks](../tests/performance/2026-11-28-relational-throughput.md) | `services/catalog-relational-worker/`, `tests/performance/` | Five measured improvements from archive decoding through search preparation and expiry |
+| [Relational publication and recovery](../docs/runbooks/relational-catalog-refresh.md) | Relational worker, destination PostgreSQL and iPhone launcher | Recover a loaded candidate, bound search preparation memory and verify the published catalog from the phone |
 | [Local development](local-development.md) | `Taskfile.yml`, `scripts/`, `infrastructure/local/`, `supabase/config.toml` | Shared development and verification commands |
 | [Cloud infrastructure](cloud-infrastructure.md) | `infrastructure/gcp/` | GKE cluster, workload identities and environment configuration |
 | [Build and delivery](delivery.md) | `.github/workflows/`, `deploy/kubernetes/`, `deploy/argocd/` | Docker images, migrations, manifests and mobile releases |

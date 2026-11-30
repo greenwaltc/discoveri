@@ -1,10 +1,9 @@
 # 0006. Verify locally and promote immutable artifacts through GitOps
 
-**Status** · Accepted  
-**Recorded** · 2026-11-18
+**Accepted · 2026-11-18**
 
-Use the local Supabase CLI stack and kind to verify a fixture import and public search. Package the Flutter web app and Python worker as separate images. GitHub Actions publishes images to GHCR. Kustomize describes environment differences, and Argo CD reconciles staging and production from Git.
+Verify fixture import and anonymous search with Supabase CLI and kind. Publish separate Flutter web and Python worker images to GHCR through GitHub Actions. Kustomize configures environments and Argo CD reconciles Git.
 
-Apply backward-compatible migrations before dependent workloads. Advance staging automatically and promote the same tested digests to production after explicit approval. Serve the Flutter web app's public Supabase settings at runtime so the image can be reused. Distribute initial native builds through TestFlight and Android internal testing, preserving RPC compatibility for installed builds.
+Apply compatible migrations first. Advance staging automatically and promote identical tested digests after explicit production approval. Supply public web settings at runtime so one image serves both. Ship TestFlight and Android internal builds with compatible RPCs.
 
 [Local development plan](../../project_plan/local-development.md) · [Delivery plan](../../project_plan/delivery.md)

@@ -1,6 +1,6 @@
 # MusicBrainz core relational importer
 
-Use this worker to import MusicBrainz's weekly core relational export into a separate Discoveri catalog. It verifies the archive, streams selected tables into job-owned PostgreSQL, projects songs, albums/EPs, and artists in SQL, then publishes through the standard catalog ingestion functions. See the [source contract](SOURCE.md) and [implementation checkpoints](../../project_plan/relational-snapshot-import.md).
+Use this worker to import MusicBrainz's weekly core relational export into a separate Discoveri catalog. It verifies the archive, streams selected tables into job-owned PostgreSQL, projects songs, albums/EPs, and artists in SQL, then publishes through the standard catalog ingestion functions. See the [source contract](SOURCE.md) and [catalog publication plan](../../project_plan/catalog.md).
 
 ## Run locally
 
@@ -48,10 +48,10 @@ task relational:adopt -- --generation 3 --offline 20261128-002205 --counts 30548
 
 Adoption validates the signed manifest against the ledger, counts committed entities, and checks the stored order and display text of credits. Its audit entry identifies those checks. It provides less evidence than a full comparison of titles, aliases and artwork. The command continues through search preparation and publication. While the credit scan runs, `adoption_progress` events report checked rows and expected totals for albums/EPs and recordings. The worker emits a final event when it starts counting committed entities. Follow those events with `task relational:logs -- JOB_NAME`. Use `task relational:status` to see how long the adoption query has been running and what the database is waiting for.
 
-New runs store COPY receipts before proceeding to the next range. Retry the same pinned snapshot using the existing refresh task for that mode. If the last COPY committed, the worker can seal from receipts without opening the archive. Otherwise it recreates scratch and transfers only outstanding ranges. `task relational:status` reports committed rows and the next source ID for each group. The local full and recovery tasks check provisional Colima memory and disk headroom. During preparation the local worker stops at a committed range if available VM memory drops below its reserve. Free resources and retry the same input. [Recovery guide](../../project_plan/relational-publication-recovery.md)
+New runs store COPY receipts before proceeding to the next range. Retry the same pinned snapshot using the existing refresh task for that mode. If the last COPY committed, the worker can seal from receipts without opening the archive. Otherwise it recreates scratch and transfers only outstanding ranges. `task relational:status` reports committed rows and the next source ID for each group. The local full and recovery tasks check provisional Colima memory and disk headroom. During preparation the local worker stops at a committed range if available VM memory drops below its reserve. Free resources and retry the same input. [Resumable preparation](../../project_context/decisions/0029-resumable-relational-preparation.md)
 
 
-For performance development, follow the [throughput implementation guide](../../project_plan/relational-import-throughput.md). Its checkpoint ledger tracks the control, experiments and combined rehearsal.
+The [throughput report](../../tests/performance/2026-11-28-relational-throughput.md) records the control and experiments. Earlier checkpoint details live in the [project evidence](../../project_context/EVIDENCE.md#exact-historical-records).
 
 ```sh
 task relational:check

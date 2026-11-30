@@ -1,17 +1,11 @@
 # 0019. Cache one MusicBrainz snapshot locally and use job-owned scratch on GKE
 
-**Accepted · November 27, 2026**
+**Accepted · 2026-11-27**
 
-Use the existing worker image and database publication ledger for manual and weekly Kubernetes Jobs. Pin one dated manifest, verify the MusicBrainz signature on remote downloads and check the archive digests. A published logical input returns before any archive access, including after rollback. The restricted maintenance login runs generation expiry independently.
+Use one image and ledger for manual and weekly Jobs. Pin and verify a signed dated manifest and archive digests. Replay an already published input before archive access, even after rollback. Expiry uses a separate restricted login.
 
-This updates [0003](0003-musicbrainz-snapshot-imports.md) for developer machines. Keep a reusable, Git-ignored cache on the host, accessible to kind through Colima. Refresh cache files atomically and rotate old managed data after the replacement has been verified. Production keeps compressed source data alongside temporary staging on pod-owned disk. Job cleanup releases the disk. GCS caching would warrant reconsideration if measured retries become expensive.
+Mount a Git-ignored host cache into local kind through Colima. Replace atomically and rotate managed files after verification. Use pod-owned disk on GKE for compressed input and staging, reclaimed with the Job. Consider GCS if retry costs warrant it.
 
-This extends [0009](0009-catalog-import-scope.md) with an explicit local full-catalog command. Fixtures and the allowlist remain available for everyday development. GKE uses full mode. Measure peak storage, import time and concurrent search latency before promoting the production schedule.
+Support explicit local full imports alongside fixtures and subset development. GKE runs full mode. Measure peak storage, runtime and concurrent search latency before schedule promotion.
 
-[Worker guide](../../services/catalog-relational-worker/README.md) · [GKE runbook](../../docs/runbooks/relational-catalog-refresh.md)
-
-[ADR 0020](0020-resume-snapshot-downloads.md) extends local cache reuse to partial downloads and specifies byte-range retries in production scratch.
-
-[ADR 0026](0026-partitioned-recording-staging.md) replaces song rows in SQLite staging with partition files on the same job-owned scratch volume.
-
-[ADR 0031](0031-core-catalog-import.md) records the surviving core-snapshot workflow and the superseded implementation choices.
+[0003](0003-musicbrainz-snapshot-imports.md) · [0009](0009-catalog-import-scope.md) · [Worker guide](../../services/catalog-relational-worker/README.md) · [GKE runbook](../../docs/runbooks/relational-catalog-refresh.md) · [ADR 0020](0020-resume-snapshot-downloads.md) · [ADR 0026](0026-partitioned-recording-staging.md) · [ADR 0031](0031-core-catalog-import.md)

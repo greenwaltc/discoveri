@@ -1,7 +1,9 @@
 # 0030. Resume relational loads from committed COPY receipts
 
-**Accepted · November 29, 2026**
+**Accepted · 2026-11-29**
 
-Before the first destination COPY, record the projected source ranges, input counts, range width and projection version. The run already records the snapshot, signed archive digest, mode and scope. Commit the entity and credit merge, receipt and next range together, including empty ranges. Resume against the same source identity and plan. Recreating scratch may require reading the archive again, but committed ranges stay out of the COPY stream. Once all ranges are committed, seal from the receipts and verified database counts without opening the archive.
+Before COPY, persist source ranges, input counts, range width and projection version alongside snapshot, signed digest, mode and scope. Commit entities, credits, receipt and cursor together, including empty ranges. Resume the same identity and plan, rebuilding scratch when needed and skipping committed ranges. Seal from receipts and verified counts without reopening the archive once COPY completes.
 
-A legacy run from before receipts can be adopted explicitly with independently established counts and the signed snapshot manifest. Adoption checks entity totals and the consistency of stored ordered credits. The audit records the verification method, archive digest, database login and timestamp. This accepts evidence of a completed legacy load in place of full source-to-row equivalence. Strict source reconciliation remains available. Neither route exposes a candidate before search validation and atomic publication. [Resumable preparation](0029-resumable-relational-preparation.md) · [Recovery guide](../../project_plan/relational-publication-recovery.md)
+Explicit legacy adoption verifies independently established counts, signed manifest and stored ordered credits. Audit method, digest, database login and time. Strict source-to-row reconciliation remains available. Both routes require search validation and atomic publication.
+
+[Resumable preparation](0029-resumable-relational-preparation.md) · [Recovery commands](../../services/catalog-relational-worker/README.md#verify-and-operate)

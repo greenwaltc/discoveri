@@ -1,9 +1,9 @@
 # 0021. Use a session-scoped HTTPS proxy for local iPhone debugging
 
-**Accepted · November 28, 2026**
+**Accepted · 2026-11-28**
 
-A physical iPhone needs a Supabase URL reachable over Wi-Fi. When a physical iOS debug run omits both public overrides, the launcher reads the local API settings and runs Caddy on the Mac’s Wi-Fi address for the duration of the Flutter session. The proxy exposes the public search RPC and the REST root used to check connectivity. Explicit HTTPS configuration still supports hosted projects and physical Android.
+For physical iOS debugging without public overrides, discover local Supabase and run Caddy on the Mac’s Wi-Fi address for the Flutter session. Expose the search RPC and REST root connectivity probe. Retain explicit HTTPS settings for hosted and Android use.
 
-Caddy reuses the Mac’s local authority and the launcher exports its public root as an iOS configuration profile. A developer can install it with Apple Configurator or approve it in iOS Settings. TLS verification remains in effect on both the host check and the phone.
+Export the public root of the Mac’s reused Caddy authority as an iOS profile. Install through Apple Configurator or approve in Settings. Verify TLS on both Mac and iPhone.
 
 [Configuration decision](0014-component-configuration.md) · [Local iPhone workflow](../../apps/client/guides/ios-device.md)

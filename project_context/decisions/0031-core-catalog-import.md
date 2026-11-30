@@ -1,9 +1,11 @@
 # 0031. Use the core relational snapshot as the catalog source
 
-**Accepted · November 29, 2026**
+**Accepted · 2026-11-29**
 
-Use the signed weekly MusicBrainz core export for catalog bootstrap and refresh. The relational worker owns source verification, scratch projection, typed COPY receipts and resumable search preparation. One image and its Kubernetes overlays support the full and subset workflows. The seeded local Supabase project continues to support app and database development.
+Use signed weekly core exports for bootstrap and refresh. One image and its Kubernetes overlays handle full/subset runs, verification, scratch projection, COPY receipts and resumable preparation. Keep seeded local Supabase for development.
 
-Retire the earlier importer, its deployment and its alternate load API. Apply the forward migration after retiring its writer. Keep published generations and their provenance eligible for search, rollback and expiry. Test the upgrade against a populated database and compare new imports to expected catalog fingerprints and ordered RPC responses.
+Retire the earlier publisher and alternate load API. Stop its writer before the forward migration. Preserve published generations and provenance for reads, rollback and expiry. Verify populated upgrades and new imports against fingerprints and ordered RPC responses.
 
-This closes the evaluation in [ADR 0028](0028-relational-snapshot-prototype.md). It replaces the source and staging details in [ADR 0003](0003-musicbrainz-snapshot-imports.md) and [ADR 0019](0019-snapshot-cache-and-jobs.md), the scratch representation in [ADR 0026](0026-partitioned-recording-staging.md), and the load selection in [ADR 0027](0027-catalog-bulk-load.md). The weekly cadence, signed acquisition, atomic switch and retention rules carry forward. [Worker plan](../../project_plan/relational-snapshot-import.md) · [Load receipts](0030-relational-load-receipts.md) · [Deployment runbook](../../docs/runbooks/relational-catalog-refresh.md)
+Preserve weekly cadence, signed acquisition, atomic publication and retention. This closes ADR 0028 and supersedes the source/staging choices in 0003/0019, scratch representation in 0026 and load selection in 0027.
+
+[ADR 0028](0028-relational-snapshot-prototype.md) · [ADR 0003](0003-musicbrainz-snapshot-imports.md) · [ADR 0019](0019-snapshot-cache-and-jobs.md) · [ADR 0026](0026-partitioned-recording-staging.md) · [ADR 0027](0027-catalog-bulk-load.md) · [Worker guide](../../services/catalog-relational-worker/README.md) · [Load receipts](0030-relational-load-receipts.md) · [Deployment runbook](../../docs/runbooks/relational-catalog-refresh.md)
