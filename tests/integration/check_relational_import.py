@@ -29,7 +29,7 @@ from catalog_relational_worker.source import Snapshot
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev"))
 sys.path.insert(0, str(ROOT / "tests/performance"))
-from check_ranked_cases import check_ranked_cases
+from check_ranked_cases import check_artist_title_baseline, check_ranked_cases
 from relational_cluster import EXPIRY, IMAGE, Local, output, run
 from relational_index_experiment import migrations
 
@@ -687,6 +687,7 @@ def exercise(relational, rel_status, root, kind):
         assert fingerprint(rel) == expected[f"subset/{DATES[0]}"]["fingerprint"]
         if not partitioned:
             check_ranked_cases(rel)
+            check_artist_title_baseline(rel)
         if not kind and not partitioned:
             check_preparation_resume(rel_status, rel)
         if partitioned:

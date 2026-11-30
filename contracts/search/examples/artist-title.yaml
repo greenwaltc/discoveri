@@ -1,0 +1,353 @@
+# V1 baseline pinned against 0f5b82d. V2 expectations use the approved artist/title policy.
+catalog:
+- &glass
+  type: artist
+  mbid: bc120000-1111-4111-8111-000000000200
+  display_name: Glass
+  subtype: Group
+  artist_credit: null
+- &echo
+  type: artist
+  mbid: bc120000-1111-4111-8111-000000000201
+  display_name: Echo Ensemble
+  subtype: Group
+  artist_credit: null
+- &radiohead
+  type: artist
+  mbid: bc120000-1111-4111-8111-000000000202
+  display_name: Radiohead
+  subtype: Group
+  artist_credit: null
+- &dusk
+  type: artist
+  mbid: bc120000-1111-4111-8111-000000000203
+  display_name: Dusk
+  subtype: Person
+  artist_credit: null
+- &collision
+  type: artist
+  mbid: bc120000-1111-4111-8111-000000000050
+  display_name: Radiohead Kid A
+  subtype: Group
+  artist_credit: null
+- &gather
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000080
+  display_name: Archive Radiohead Kid A Gleaming
+  subtype: Recording
+  artist_credit: Glass
+- &kid
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000090
+  display_name: Kid A
+  subtype: Recording
+  artist_credit: Radiohead
+- &ep
+  type: album
+  mbid: bc120000-1111-4111-8111-000000000091
+  display_name: Kid A
+  subtype: EP
+  artist_credit: Radiohead
+- &harbor
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000092
+  display_name: Harbor
+  subtype: Recording
+  artist_credit: GlassÉcho
+- &harbor_decoy
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000060
+  display_name: Old Echo Harbor
+  subtype: Recording
+  artist_credit: Glass
+- &repeat_decoy
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000070
+  display_name: Beyond Dusk
+  subtype: Recording
+  artist_credit: Glass
+- &one_dusk
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000069
+  display_name: Dusk
+  subtype: Recording
+  artist_credit: Glass
+- &repeat
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000093
+  display_name: Dusk
+  subtype: Recording
+  artist_credit: Dusk
+- &unfinished
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000071
+  display_name: Old Echo Sig
+  subtype: Recording
+  artist_credit: Glass
+- &signal
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000095
+  display_name: Signals
+  subtype: Recording
+  artist_credit: Écho
+- &decoy1
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000001
+  display_name: Archive Echo Signals 1
+  subtype: Recording
+  artist_credit: Glass
+- &decoy2
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000002
+  display_name: Archive Echo Signals 2
+  subtype: Recording
+  artist_credit: Glass
+- &decoy3
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000003
+  display_name: Archive Echo Signals 3
+  subtype: Recording
+  artist_credit: Glass
+- &decoy4
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000004
+  display_name: Archive Echo Signals 4
+  subtype: Recording
+  artist_credit: Glass
+- &decoy5
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000005
+  display_name: Archive Echo Signals 5
+  subtype: Recording
+  artist_credit: Glass
+- &decoy6
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000006
+  display_name: Archive Echo Signals 6
+  subtype: Recording
+  artist_credit: Glass
+- &decoy7
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000007
+  display_name: Archive Echo Signals 7
+  subtype: Recording
+  artist_credit: Glass
+- &decoy8
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000008
+  display_name: Archive Echo Signals 8
+  subtype: Recording
+  artist_credit: Glass
+- &decoy9
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000009
+  display_name: Archive Echo Signals 9
+  subtype: Recording
+  artist_credit: Glass
+- &decoy10
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000010
+  display_name: Archive Echo Signals 10
+  subtype: Recording
+  artist_credit: Glass
+- &decoy11
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000011
+  display_name: Archive Echo Signals 11
+  subtype: Recording
+  artist_credit: Glass
+- &decoy12
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000012
+  display_name: Archive Echo Signals 12
+  subtype: Recording
+  artist_credit: Glass
+- &decoy13
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000013
+  display_name: Archive Echo Signals 13
+  subtype: Recording
+  artist_credit: Glass
+- &decoy14
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000014
+  display_name: Archive Echo Signals 14
+  subtype: Recording
+  artist_credit: Glass
+- &decoy15
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000015
+  display_name: Archive Echo Signals 15
+  subtype: Recording
+  artist_credit: Glass
+- &decoy16
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000016
+  display_name: Archive Echo Signals 16
+  subtype: Recording
+  artist_credit: Glass
+- &decoy17
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000017
+  display_name: Archive Echo Signals 17
+  subtype: Recording
+  artist_credit: Glass
+- &decoy18
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000018
+  display_name: Archive Echo Signals 18
+  subtype: Recording
+  artist_credit: Glass
+- &decoy19
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000019
+  display_name: Archive Echo Signals 19
+  subtype: Recording
+  artist_credit: Glass
+- &decoy20
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000020
+  display_name: Archive Echo Signals 20
+  subtype: Recording
+  artist_credit: Glass
+- &decoy21
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000021
+  display_name: Archive Echo Signals 21
+  subtype: Recording
+  artist_credit: Glass
+- &decoy22
+  type: song
+  mbid: bc120000-1111-4111-8111-000000000022
+  display_name: Archive Echo Signals 22
+  subtype: Recording
+  artist_credit: Glass
+aliases_by_mbid:
+  bc120000-1111-4111-8111-000000000090: [Gleaming]
+credits_by_mbid:
+  bc120000-1111-4111-8111-000000000069:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000080:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000090:
+  - {artist: *radiohead, credited_name: Radiohead, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000091:
+  - {artist: *radiohead, credited_name: Radiohead, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000092:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  - {artist: *echo, credited_name: Écho, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000060:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000070:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000093:
+  - {artist: *dusk, credited_name: Dusk, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000071:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000095:
+  - {artist: *echo, credited_name: Écho, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000001:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000002:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000003:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000004:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000005:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000006:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000007:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000008:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000009:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000010:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000011:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000012:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000013:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000014:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000015:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000016:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000017:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000018:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000019:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000020:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000021:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+  bc120000-1111-4111-8111-000000000022:
+  - {artist: *glass, credited_name: Glass, join_phrase: ''}
+cases:
+- name: winner_outside_v1_limit_1
+  request: {query_text: "Écho Signals", result_limit: 1}
+  v1:
+    results: [*decoy1]
+  v2:
+    results: [*signal]
+- name: winner_outside_v1_limit_15
+  request: {query_text: "Écho Signals", result_limit: 15}
+  v1:
+    results: [*decoy1, *decoy2, *decoy3, *decoy4, *decoy5, *decoy6, *decoy7, *decoy8, *decoy9, *decoy10, *decoy11, *decoy12, *decoy13, *decoy14, *decoy15]
+  v2:
+    results: [*signal, *decoy1, *decoy2, *decoy3, *decoy4, *decoy5, *decoy6, *decoy7, *decoy8, *decoy9, *decoy10, *decoy11, *decoy12, *decoy13, *decoy14]
+- name: winner_outside_v1_limit_20
+  request: {query_text: "Écho Signals", result_limit: 20}
+  v1:
+    results: [*decoy1, *decoy2, *decoy3, *decoy4, *decoy5, *decoy6, *decoy7, *decoy8, *decoy9, *decoy10, *decoy11, *decoy12, *decoy13, *decoy14, *decoy15, *decoy16, *decoy17, *decoy18, *decoy19, *decoy20]
+  v2:
+    results: [*signal, *decoy1, *decoy2, *decoy3, *decoy4, *decoy5, *decoy6, *decoy7, *decoy8, *decoy9, *decoy10, *decoy11, *decoy12, *decoy13, *decoy14, *decoy15, *decoy16, *decoy17, *decoy18, *decoy19]
+- name: title_before_artist
+  request: {query_text: "Signals Echo", result_limit: 1}
+  v1:
+    results: [*decoy1]
+  v2:
+    results: [*signal]
+- name: exact_name_collision
+  request: {query_text: "Radiohead Kid A", result_limit: 15}
+  v1:
+    results: [*collision, *gather, *kid, *ep]
+  v2:
+    results: [*collision, *kid, *ep, *gather]
+- name: title_alias_and_artist
+  request: {query_text: "Radiohead Gleaming", result_limit: 15}
+  v1:
+    results: [*gather, *kid]
+  v2:
+    results: [*kid, *gather]
+- name: collaborator_joined_without_spaces
+  request: {query_text: "Echo Harbor", result_limit: 15}
+  v1:
+    results: [*harbor_decoy]
+  v2:
+    results: [*harbor, *harbor_decoy]
+- name: one_occurrence_cannot_supply_both_fields
+  request: {query_text: "Dusk", result_limit: 15}
+  v1:
+    results: [*one_dusk, *repeat, *dusk, *repeat_decoy]
+  v2:
+    results: [*one_dusk, *repeat, *dusk, *repeat_decoy]
+- name: two_occurrences_can_supply_both_fields
+  request: {query_text: "Dusk Dusk", result_limit: 15}
+  v1:
+    results: [*one_dusk, *repeat_decoy, *repeat, *dusk]
+  v2:
+    results: [*repeat, *one_dusk, *repeat_decoy, *dusk]
+- name: incomplete_title_term
+  request: {query_text: "Écho Sig", result_limit: 15}
+  v1:
+    results: [*unfinished]
+  v2:
+    results: [*unfinished]

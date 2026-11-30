@@ -9,6 +9,42 @@ from psycopg.types.json import Jsonb
 FIXTURE = Path(__file__).resolve().parents[2] / "contracts/search/examples/ranked.yaml"
 
 
+def load_artist_title_fixture(db: psycopg.Connection) -> list[dict]:
+    fixture = yaml.safe_load(FIXTURE.with_name("artist-title.yaml").read_text(encoding="utf-8"))
+    db.execute("INSERT INTO catalog.generations (id, source) VALUES (-2, 'artist-title fixture')")
+    for hit in fixture["catalog"]:
+        db.execute(
+            """INSERT INTO catalog.entities
+               (generation_id, group_name, mbid, display_name, subtype, artist_credit, aliases)
+               VALUES (-2, %s, %s, %s, %s, %s, %s)""",
+            (hit["type"] + "s", hit["mbid"], hit["display_name"], hit["subtype"],
+             hit["artist_credit"], fixture["aliases_by_mbid"].get(hit["mbid"], [])),
+        )
+    groups = {hit["mbid"]: hit["type"] + "s" for hit in fixture["catalog"]}
+    for mbid, credits in fixture["credits_by_mbid"].items():
+        for position, credit in enumerate(credits, start=1):
+            db.execute(
+                """INSERT INTO catalog.artist_credits
+                   (generation_id, group_name, entity_mbid, position, artist_mbid,
+                    credited_name, join_phrase)
+                   VALUES (-2, %s, %s, %s, %s, %s, %s)""",
+                (groups[mbid], mbid, position, credit["artist"]["mbid"],
+                 credit["credited_name"], credit["join_phrase"]),
+            )
+    db.execute("SELECT catalog.build_search_documents(-2)")
+    return fixture["cases"]
+
+
+def check_artist_title_baseline(db: psycopg.Connection) -> None:
+    with db.transaction(force_rollback=True):
+        cases = load_artist_title_fixture(db)
+        db.execute("UPDATE catalog.active_generation SET generation_id = -2")
+        db.execute("SET LOCAL ROLE anon")
+        for case in cases:
+            actual = search(db, case["request"])
+            assert actual == case["v1"], (case["name"], actual)
+
+
 def load_ranked_fixture(db: psycopg.Connection) -> list[dict]:
     fixture = yaml.safe_load(FIXTURE.read_text(encoding="utf-8"))
     db.execute(

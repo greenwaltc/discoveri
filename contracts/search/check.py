@@ -35,11 +35,10 @@ def require(condition: bool, message: str) -> None:
         raise SystemExit(message)
 
 
-def main() -> None:
-    request_validator = load_validator("request.schema.yaml")
-    response_validator = load_validator("response.schema.yaml")
-
-    fixture = read_yaml("examples/ranked.yaml")
+def check_ranked(
+    fixture: dict, request_validator: Draft202012Validator,
+    response_validator: Draft202012Validator, response_fields: tuple[str, ...],
+) -> int:
     catalog = {}
     for hit in fixture["catalog"]:
         response_validator.validate({"results": [hit]})
@@ -57,23 +56,35 @@ def main() -> None:
         name = case["name"]
         request = case["request"]
         request_validator.validate(request)
-        response = case["response"]
-        response_validator.validate(response)
-
         length = len(request["query_text"].strip(QUERY_WHITESPACE))
-        hits = response["results"]
         require(length <= 128, f"{name}: overlong query has a success payload.")
-        require(length >= 2 or not hits, f"{name}: short query returned hits.")
         limit = min(20, max(1, request.get("result_limit", 15)))
-        identities = {(hit["type"], hit["mbid"]) for hit in hits}
-        require(
-            len(identities) == len(hits) <= limit, f"{name}: invalid ranked results."
-        )
-        for hit in hits:
+        for field in response_fields:
+            response = case[field]
+            response_validator.validate(response)
+            hits = response["results"]
+            require(length >= 2 or not hits, f"{name}: short query returned hits.")
+            identities = {(hit["type"], hit["mbid"]) for hit in hits}
             require(
-                catalog.get((hit["type"], hit["mbid"])) == hit,
-                f"{name}: hit does not match the example catalog.",
+                len(identities) == len(hits) <= limit, f"{name}: invalid ranked results."
             )
+            for hit in hits:
+                require(
+                    catalog.get((hit["type"], hit["mbid"])) == hit,
+                    f"{name}: hit does not match the example catalog.",
+                )
+    return len(cases)
+
+
+def main() -> None:
+    request_validator = load_validator("request.schema.yaml")
+    response_validator = load_validator("response.schema.yaml")
+    ranked_count = check_ranked(
+        read_yaml("examples/ranked.yaml"), request_validator, response_validator, ("response",)
+    )
+    intent_count = check_ranked(
+        read_yaml("examples/artist-title.yaml"), request_validator, response_validator, ("v1", "v2")
+    )
 
     invalid_requests = read_yaml("examples/invalid-requests.yaml")
     for case in invalid_requests:
@@ -82,7 +93,8 @@ def main() -> None:
             f"{case['name']}: invalid arguments passed the request schema.",
         )
     print(
-        f"Validated search schemas, {len(cases)} ranked cases and {len(invalid_requests)} invalid requests."
+        f"Validated search schemas, {ranked_count} v1 cases, "
+        f"{intent_count} parallel ranking cases and {len(invalid_requests)} invalid requests."
     )
 
 
