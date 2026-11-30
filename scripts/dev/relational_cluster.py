@@ -11,8 +11,8 @@ import subprocess
 import sys
 import time
 import tomllib
-from urllib.request import Request, urlopen
 from pathlib import Path
+from urllib.request import Request, urlopen
 
 import psycopg
 import yaml
@@ -315,7 +315,7 @@ class Local:
                 "metadata": {"name": "relational-artist-allowlist"},
                 "data": {
                     "artists.yaml": (
-                        ROOT / "services/catalog-worker/artists.yaml"
+                        ROOT / "services/catalog-relational-worker/artists.yaml"
                     ).read_text()
                 },
             }

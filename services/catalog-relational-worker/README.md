@@ -1,6 +1,6 @@
 # MusicBrainz core relational importer
 
-Use this prototype to import MusicBrainz's weekly core relational export into a separate Discoveri catalog. It verifies the archive, streams selected tables into job-owned PostgreSQL, projects songs, albums/EPs, and artists in SQL, then publishes through the standard catalog ingestion functions. See the [source contract](SOURCE.md) and [implementation checkpoints](../../project_plan/relational-snapshot-import.md).
+Use this worker to import MusicBrainz's weekly core relational export into a separate Discoveri catalog. It verifies the archive, streams selected tables into job-owned PostgreSQL, projects songs, albums/EPs, and artists in SQL, then publishes through the standard catalog ingestion functions. See the [source contract](SOURCE.md) and [implementation checkpoints](../../project_plan/relational-snapshot-import.md).
 
 ## Run locally
 
@@ -60,4 +60,4 @@ task relational:integration -- --kind
 task relational:integration -- --partitioned
 ```
 
-The integration runs use disposable destinations and small paired snapshots. Pass `--partitioned` to test building GIN indexes on a private generation and `--heap-first` to test deferring all candidate indexes before attachment. The regular relational workflow uses the standard catalog migrations. See the [deployment runbook](../../docs/runbooks/relational-catalog-refresh.md) for staging.
+The integration runs use disposable destinations and two dated fixtures with checked-in expected results. Pass `--partitioned` to test building GIN indexes on a private generation and `--heap-first` to test deferring all candidate indexes before attachment. The regular relational workflow uses the standard catalog migrations. See the [deployment runbook](../../docs/runbooks/relational-catalog-refresh.md) for staging.

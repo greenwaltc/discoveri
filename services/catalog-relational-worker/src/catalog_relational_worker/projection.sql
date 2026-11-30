@@ -47,7 +47,7 @@ ORDER BY release, date_year, date_month NULLS LAST, date_day NULLS LAST;
 CREATE UNIQUE INDEX ON edition_dates (release);
 ANALYZE edition_dates;
 
--- Compare edition dates as the JSON worker compares their ISO strings. A known partial
+-- Compare edition dates using ISO partial-date ordering. A known partial
 -- date precedes longer dates with the same prefix. An entirely unknown date sorts last.
 CREATE TEMP TABLE artwork AS
 SELECT DISTINCT ON (t.recording) t.recording, r.gid

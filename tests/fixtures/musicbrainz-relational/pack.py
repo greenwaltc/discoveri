@@ -1,4 +1,4 @@
-"""Pack paired synthetic JSON facts in the MusicBrainz core archive format."""
+"""Pack dated synthetic source rows in the MusicBrainz core archive format."""
 
 import argparse
 import hashlib
@@ -24,42 +24,6 @@ def copy_value(value):
         str(value).replace("\\", r"\\").replace("\t", r"\t")
         .replace("\n", r"\n").replace("\r", r"\r")
     )
-
-
-def paired_json(source, target):
-    target.mkdir()
-    for path in source.glob("*.jsonl"):
-        with path.open(encoding="utf-8") as lines:
-            rows = [json.loads(line) for line in lines]
-        if path.stem == "release":
-            for row in rows:
-                row.update(status="Official", date="2020-01")
-            rows[0]["release-events"] = [
-                {"date": "2020-01", "country": "GB"},
-                {"date": "2020"},
-            ]
-            if source.name == "20260108-000000":
-                rows[1]["date"] = "2020"
-            regular = rows[0]["media"][0]
-            original = regular["tracks"][0]["recording"]
-            regular["pregap"] = {
-                "recording": {
-                    **original,
-                    "id": "10000000-0000-4000-8000-000000000055",
-                    "title": "Hidden Pregap",
-                }
-            }
-            regular["data-tracks"] = [
-                {
-                    "recording": {
-                        **original,
-                        "id": "10000000-0000-4000-8000-000000000056",
-                        "title": "Data Session",
-                    }
-                }
-            ]
-            rows[0]["media"].append({"track-count": 0})
-        (target / path.name).write_text("".join(json.dumps(row) + "\n" for row in rows))
 
 
 def table_rows(source, *, include_release_events):
@@ -238,9 +202,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", type=Path)
     root = parser.parse_args().target
-    for source in sorted((HERE.parent / "musicbrainz").glob("20*")):
-        paired = root / "json" / source.name
-        paired.parent.mkdir(parents=True, exist_ok=True)
-        paired_json(source, paired)
-        (root / "core").mkdir(exist_ok=True)
-        pack(paired, root / "core" / source.name)
+    target = root / "core"
+    target.mkdir(parents=True, exist_ok=True)
+    for source in sorted(HERE.glob("20*")):
+        pack(source, target / source.name)

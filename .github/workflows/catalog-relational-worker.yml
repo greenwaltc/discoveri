@@ -4,12 +4,11 @@ on:
     paths:
       - '.github/workflows/catalog-relational-worker.yml'
       - 'services/catalog-relational-worker/**'
-      - 'services/catalog-worker/**'
       - 'supabase/**'
       - 'deploy/kubernetes/**'
       - 'scripts/dev/relational_cluster.py'
       - 'infrastructure/local/kind-worker.yaml'
-      - 'tests/fixtures/musicbrainz*/**'
+      - 'tests/fixtures/musicbrainz-relational/**'
       - 'tests/performance/relational_index_experiment.py'
       - 'tests/integration/**'
       - 'Taskfile.yml'
@@ -19,12 +18,11 @@ on:
     paths:
       - '.github/workflows/catalog-relational-worker.yml'
       - 'services/catalog-relational-worker/**'
-      - 'services/catalog-worker/**'
       - 'supabase/**'
       - 'deploy/kubernetes/**'
       - 'scripts/dev/relational_cluster.py'
       - 'infrastructure/local/kind-worker.yaml'
-      - 'tests/fixtures/musicbrainz*/**'
+      - 'tests/fixtures/musicbrainz-relational/**'
       - 'tests/performance/relational_index_experiment.py'
       - 'tests/integration/**'
       - 'Taskfile.yml'
@@ -49,6 +47,7 @@ jobs:
       - run: mise exec -- task relational:check relational:integration
       - run: mise exec -- task relational:integration -- --kind
       - run: mise exec -- task relational:integration -- --partitioned
+      - run: mise exec -- task relational:integration -- --heap-first
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: docker save -o "$RUNNER_TEMP/worker.tar" discoveri-catalog-relational-worker:local
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

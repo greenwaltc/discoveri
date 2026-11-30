@@ -15,7 +15,7 @@ flowchart TD
     Mobile --> Testers["TestFlight and Android internal testing"]
 ```
 
-**Manifest ownership.** Keep a shared base under `deploy/kubernetes/base/` for the web Deployment and Service, import Job template and weekly CronJob, expired-generation cleanup, and release-scoped migration Job. Keep Argo application definitions and bootstrap configuration under `deploy/argocd/`. Overlays supply image references, environment endpoints, secrets, resource settings, and the explicit import mode. Production bootstrap and refresh use `full`. The production CronJob uses `0 3 * * 0` with `spec.timeZone: America/Denver`. CI uses a manual subset fixture Job. Local Jobs also support explicit full mode. [Catalog deployment and promotion](../docs/runbooks/catalog-refresh.md)
+**Manifest ownership.** Keep a shared base under `deploy/kubernetes/base/` for the web Deployment and Service, import Job template and weekly CronJob, expired-generation cleanup, and release-scoped migration Job. Keep Argo application definitions and bootstrap configuration under `deploy/argocd/`. Overlays supply image references, environment endpoints, secrets, resource settings, and the explicit import mode. Production bootstrap and refresh use `full`. The production CronJob uses `0 3 * * 0` with `spec.timeZone: America/Denver`. CI uses a manual subset fixture Job. Local Jobs also support explicit full mode. [Catalog deployment and promotion](../docs/runbooks/relational-catalog-refresh.md)
 
 **Release order.** A passing merge publishes images and advances staging automatically. Apply backward-compatible database migrations once per release before dependent workloads. A migration failure blocks rollout. Serve public Flutter web configuration at runtime so promotion can reuse the same image digest with the production Supabase project. Verify search through the deployed web page. Promote the tested digests to production after explicit approval. Routine app releases and weekly catalog updates have independent schedules.
 
@@ -23,4 +23,4 @@ flowchart TD
 
 **Mobile distribution.** The mobile workflow builds iOS on a macOS runner and Android on a compatible runner. Keep signing credentials in CI secrets. TestFlight and Android internal testing receive the first builds. Record the build version and target Supabase environment for each artifact.
 
-**Independent check.** Render every overlay, deploy the CI overlay to kind, and prove that a failing migration stops deployment and a passing fixture import makes results available over HTTPS in staging.
+**Independent check.** Render every overlay, deploy the fixture Job to kind, and prove that a failing migration stops deployment and a passing fixture import makes results available over HTTPS in staging.

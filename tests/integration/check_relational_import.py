@@ -1,4 +1,4 @@
-"""Run paired imports on separate disposable Supabase projects."""
+"""Verify relational catalog imports on disposable Supabase projects."""
 
 import argparse
 import bz2
@@ -14,25 +14,28 @@ import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
 from subprocess import run as process
-from urllib.request import Request, urlopen
 from unittest.mock import patch
+from urllib.request import Request, urlopen
 
 import psycopg
-from catalog_relational_worker import publication
-from catalog_relational_worker.publication import relay_batch
-from catalog_relational_worker.source import Snapshot
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 from psycopg.types.json import Jsonb
 
+from catalog_relational_worker import publication
+from catalog_relational_worker.publication import relay_batch
+from catalog_relational_worker.source import Snapshot
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev"))
 sys.path.insert(0, str(ROOT / "tests/performance"))
+from check_ranked_cases import check_ranked_cases
 from relational_cluster import EXPIRY, IMAGE, Local, output, run
 from relational_index_experiment import migrations
 
 DATES = ("20260101-000000", "20260108-000000")
-ALLOWLIST = ROOT / "tests/fixtures/musicbrainz/artists.yaml"
+FIXTURES = ROOT / "tests/fixtures/musicbrainz-relational"
+ALLOWLIST = FIXTURES / "artists.yaml"
 
 
 def hits(stack, query):
@@ -54,13 +57,6 @@ def fixtures(work):
         str(ROOT / "tests/fixtures/musicbrainz-relational/pack.py"),
         str(work),
     )
-    for date in DATES:
-        run(
-            sys.executable,
-            str(ROOT / "tests/fixtures/musicbrainz/pack.py"),
-            str(work / "json" / date),
-            str(work / "packed" / date),
-        )
 
 
 def active(db):
@@ -104,8 +100,6 @@ def check_capacity_guard():
 
 
 def check_preparation_resume(settings, db):
-    if db.execute("SELECT to_regclass('catalog_relational_build.trials')").fetchone()[0]:
-        return
     before = active(db)
     expected = fingerprint(db)
     manifest = '{"archive":{"sha256":"resume-test"}}'
@@ -197,11 +191,11 @@ def check_preparation_resume(settings, db):
         else:
             raise AssertionError("Preparation accepted a session without the lock")
         try:
-            first.execute("SELECT ingestion.load_batch(%s,'[]')", (candidate,))
+            first.execute("SELECT ingestion.merge_copy_batch(%s)", (candidate,))
         except psycopg.errors.RaiseException as error:
             assert "sealed" in str(error)
         else:
-            raise AssertionError("Sealed candidate accepted a legacy load")
+            raise AssertionError("Sealed candidate accepted another COPY batch")
     assert active(db) == before
     with psycopg.connect(settings["DB_URL"], autocommit=True) as resumed:
         assert resumed.execute(
@@ -225,18 +219,17 @@ def container(
     image,
     mode,
     directory,
-    relational=True,
     expected_error=None,
     *,
     capture=False,
     memory=None,
 ):
     dsn = make_conninfo(status["DB_URL"], host=f"supabase_db_{local.name}", port=5432)
-    variable = "RELATIONAL_DATABASE_URL" if relational else "CATALOG_DATABASE_URL"
+    variable = "RELATIONAL_DATABASE_URL"
     flags = [
         "--mode",
         mode,
-        "--fixture-dir" if relational else "--directory",
+        "--fixture-dir",
         f"/data/{directory.name}",
     ]
     args = [
@@ -577,14 +570,9 @@ assert not root.exists()
     )
 
 
-def compare(relational, json_local, rel_status, json_status, root, kind):
-    run(
-        "docker",
-        "build",
-        "-t",
-        "discoveri-catalog-json-parity:local",
-        str(ROOT / "services/catalog-worker"),
-    )
+def exercise(relational, rel_status, root, kind):
+    # Freeze the already verified catalog and ordered responses for these exact fixtures.
+    expected = json.loads((FIXTURES / "expected.json").read_text(encoding="utf-8"))
     if kind:
         relational.setup()
         shutil.copytree(root / "core", relational.cache / "fixtures")
@@ -613,10 +601,10 @@ def compare(relational, json_local, rel_status, json_status, root, kind):
         )
         run("docker", "run", "--rm", IMAGE, "--help")
         check_scratch(root)
-    with (
-        psycopg.connect(rel_status["DB_URL"], autocommit=True) as rel,
-        psycopg.connect(json_status["DB_URL"], autocommit=True) as legacy,
-    ):
+    with psycopg.connect(rel_status["DB_URL"], autocommit=True) as rel:
+        partitioned = rel.execute(
+            "SELECT to_regclass('catalog_relational_build.trials') IS NOT NULL"
+        ).fetchone()[0]
         assert hits(rel_status, "Copper Bell") == {"results": []}
         for mode, date in (
             ("subset", DATES[0]),
@@ -648,30 +636,10 @@ def compare(relational, json_local, rel_status, json_status, root, kind):
                     changed_archive(source, reordered, "reordered")
                     source = reordered
                 container(relational, rel_status, IMAGE, mode, source)
-            container(
-                json_local,
-                json_status,
-                "discoveri-catalog-json-parity:local",
-                mode,
-                root / "packed" / date,
-                relational=False,
-            )
-            assert fingerprint(rel) == fingerprint(legacy), (date, mode)
-            for query in (
-                "Copper Bell",
-                "Echo Chamber",
-                "Ni",
-                "月灯",
-                "Visitor Solo",
-                "Orchid",
-                "Hidden Pregap",
-                "Data Session",
-            ):
-                assert hits(rel_status, query) == hits(json_status, query), (
-                    date,
-                    mode,
-                    query,
-                )
+            case = expected[f"{mode}/{date}"]
+            assert fingerprint(rel) == case["fingerprint"], (date, mode)
+            for query, response in case["queries"].items():
+                assert hits(rel_status, query) == response, (date, mode, query)
             if mode == "subset" and date == DATES[0]:
                 first = active(rel)
                 if not kind:
@@ -695,27 +663,17 @@ def compare(relational, json_local, rel_status, json_status, root, kind):
         # A replay after rollback uses only metadata even when the source archive is gone.
         container(relational, rel_status, IMAGE, "full", root / "core" / DATES[1])
         assert active(rel) == first
-        # Same date and mode with another source format is a distinct logical input.
-        container(
-            relational,
-            rel_status,
-            "discoveri-catalog-json-parity:local",
-            "full",
-            root / "packed" / DATES[1],
-            relational=False,
-        )
-        assert active(rel) not in {first, second, full}
-        assert fingerprint(rel) == fingerprint(legacy)
-        if not kind:
+        assert fingerprint(rel) == expected[f"subset/{DATES[0]}"]["fingerprint"]
+        if not partitioned:
+            check_ranked_cases(rel)
+        if not kind and not partitioned:
             check_preparation_resume(rel_status, rel)
-        if rel.execute(
-            "SELECT to_regclass('catalog_relational_build.trials')"
-        ).fetchone()[0]:
+        if partitioned:
             assert (
                 rel.execute(
                     "SELECT count(*) FROM catalog_relational_build.trials"
                 ).fetchone()[0]
-                == 4
+                == 3
             )
             rel.execute(
                 "UPDATE catalog.generations SET displaced_at = now() - interval '49 hours' "
@@ -733,7 +691,7 @@ def compare(relational, json_local, rel_status, json_status, root, kind):
                 ).fetchone()[0]
                 is None
             )
-            assert fingerprint(rel) == fingerprint(legacy)
+            assert fingerprint(rel) == expected[f"subset/{DATES[0]}"]["fingerprint"]
             assert (
                 rel.execute("""
                 SELECT count(*) FROM pg_constraint
@@ -774,10 +732,41 @@ def compare(relational, json_local, rel_status, json_status, root, kind):
             assert active(rel) == current
             check_build_failures(rel)
         check_copy_recovery(rel_status, rel)
-        if not kind and not rel.execute(
-            "SELECT to_regclass('catalog_relational_build.trials')"
-        ).fetchone()[0]:
+        if not kind and not partitioned:
             check_load_receipts(rel_status, rel)
+
+
+def check_seeded_upgrade(root, port):
+    local = Local(root / "seed-db", root / "unused", root.name + "-seed", port)
+    source = ROOT / "supabase/migrations"
+    retirement = source / "20261129000600_retire_snapshot_json_loader.sql"
+    target = local.state / "supabase/migrations"
+    target.mkdir(parents=True)
+    migrations_before = sorted(path for path in source.glob("*.sql") if path < retirement)
+    migrations_after = sorted(path for path in source.glob("*.sql") if path >= retirement)
+    for migration in migrations_before:
+        shutil.copyfile(migration, target / migration.name)
+    shutil.copytree(ROOT / "supabase/tests", target.parent / "tests")
+    try:
+        status = local.database()
+        with psycopg.connect(status["DB_URL"], autocommit=True) as db:
+            db.execute((ROOT / "supabase/seed.sql").read_text(encoding="utf-8"))
+            before = fingerprint(db)
+            response = hits(status, "Kid A")
+            assert response["results"]
+            for migration in migrations_after:
+                shutil.copyfile(migration, target / migration.name)
+            run(*local.supabase, "migration", "up")
+            assert active(db) == 1 and fingerprint(db) == before
+            assert hits(status, "Kid A") == response
+        run(*local.supabase, "test", "db", "supabase/tests")
+        process(
+            [sys.executable, ROOT / "tests/integration/check_local_search.py"],
+            cwd=local.state,
+            check=True,
+        )
+    finally:
+        run(*local.supabase, "stop", "--no-backup")
 
 
 def main():
@@ -788,6 +777,8 @@ def main():
     parser.add_argument("--heap-first", action="store_true", help="defer all candidate indexes")
     parser.add_argument("--port-base", type=int, default=57320)
     args = parser.parse_args()
+    if not 1 <= args.port_base <= 65533:
+        parser.error("--port-base must allow three consecutive ports")
     with tempfile.TemporaryDirectory(
         prefix="relational-test-", dir=ROOT / ".local"
     ) as temp:
@@ -795,9 +786,6 @@ def main():
         fixtures(root)
         name = root.name.replace("_", "-")
         relational = Local(root / "rel-db", root / "cache", name, args.port_base)
-        legacy = Local(
-            root / "json-db", root / "unused", name + "-json", args.port_base + 10
-        )
         if args.partitioned or args.heap_first:
             migrations(
                 ROOT / "supabase/migrations", relational.state / "supabase/migrations",
@@ -805,9 +793,7 @@ def main():
             )
         try:
             rel_status = relational.database()
-            json_status = legacy.database()
-            assert rel_status["DB_URL"] != json_status["DB_URL"]
-            compare(relational, legacy, rel_status, json_status, root, args.kind)
+            exercise(relational, rel_status, root, args.kind)
             if args.kind:
                 before = hits(rel_status, "Tidal Pool")
                 relational.shutdown()
@@ -815,17 +801,17 @@ def main():
                 assert (
                     relational.cache / "fixtures" / DATES[0] / "SHA256SUMS"
                 ).exists()
-                assert hits(json_status, "Tidal Pool") == before
                 assert hits(relational.database(), "Tidal Pool") == before
                 relational.shutdown()
                 relational.shutdown()
         finally:
             if relational.has_cluster():
                 run("kind", "delete", "cluster", "--name", relational.name)
-            for local in (legacy, relational):
-                if (local.state / "supabase/config.toml").exists():
-                    run(*local.supabase, "stop", "--no-backup")
-    print("Paired relational and JSON import checks passed.")
+            if (relational.state / "supabase/config.toml").exists():
+                run(*relational.supabase, "stop", "--no-backup")
+        if not (args.kind or args.partitioned or args.heap_first):
+            check_seeded_upgrade(root, args.port_base)
+    print("Relational catalog import checks passed.")
 
 
 if __name__ == "__main__":

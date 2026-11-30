@@ -12,7 +12,7 @@ Use the shared SDK launcher for tasks that run Flutter or Dart. Validate the Flu
 |---|---|
 | `dev:cold-start` and `dev:warm-start` | Prepare dependencies on cold start. Start or reuse project-owned Supabase, apply migrations and launch Flutter. Seed on the first database initialization. |
 | `dev:shutdown` and `dev:cleanup` | Scope teardown to the local project and preserve data volumes and snapshot downloads. Cleanup also removes generated Flutter files. Put database reset behind a separate, explicitly named command. |
-| `dev:check` and `worker:integration:kind` | Run offline checks and a disposable fixture import with public search, respectively. Propagate failing steps to the exit status. |
+| `dev:check` and `relational:integration -- --kind` | Run offline checks and a disposable fixture import with public search, respectively. Propagate failing steps to the exit status. |
 
 Keep tasks short enough to show what they invoke. Describe public tasks and use dependencies for genuine prerequisites. Put multi-step control flow in a script with a declared interpreter, named inputs and useful error messages. Quote shell expansions, pass arguments as distinct words and propagate failures, including pipeline failures in shells that support them. Use run-specific temporary paths and cleanup traps that preserve the original exit status. Exercise scripts under their declared shell on macOS and Linux. [Shell style guide](https://google.github.io/styleguide/shellguide.html)
 
@@ -26,7 +26,7 @@ Review composed Taskfile workflows when any component changes its prerequisites,
 |---|---|
 | `dev:cold-start` | First-run setup changes, such as pinned tools, dependency installation, or initialization. |
 | `dev:warm-start` and `dev:backend` | Required services, migrations, readiness, launch options, or reuse of existing state changes. Put shared backend steps in `dev:backend` so both startup paths inherit them. |
-| `dev:import`, `dev:import:full`, and the `relational:refresh:*` tasks | Worker setup, import modes, arguments, or recovery behavior changes. Keep catalog imports explicit and scoped to their destination. |
+| `relational:refresh:*` | Worker setup, import modes, arguments, or recovery behavior changes. Keep catalog imports explicit and scoped to their destination. |
 | `dev:check` and other verification workflows | A component's checks, test prerequisites, or failure reporting changes. |
 
 Apply the same review to component-level and future compositions. Verify changed behavior through the affected composed entry points. Use a fresh setup for first-run changes, existing state for warm-start changes, and bounded fixtures for import changes where they exercise the affected path. Use a disposable environment for tests that could disrupt active local services or modify existing data. [Local development workflows](../../project_plan/local-development.md#local-development-workflows)

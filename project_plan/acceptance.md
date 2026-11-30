@@ -14,7 +14,7 @@ Keep a small, deterministic fixture for correctness and a larger representative 
 | Subset mode has a missing or empty allowlist | The worker rejects the configuration and the active catalog stays available. |
 | Anonymous and signed-in clients | Both can search through the RPC. Attempts to access staging, inactive generations or ingestion writes fail. |
 
-Store source snippets in `tests/fixtures/musicbrainz/`, public request/response examples in `contracts/search/` and cross-component tests in `tests/integration/`. Keep a versioned list of queries with expected MBIDs, group membership and ordering expectations. Include ambiguous titles, empty results, length boundaries, and the default and maximum result limits.
+Store source snippets in `tests/fixtures/musicbrainz-relational/`, public request/response examples in `contracts/search/` and cross-component tests in `tests/integration/`. Keep a versioned list of queries with expected MBIDs, group membership and ordering expectations. Include ambiguous titles, empty results, length boundaries, and the default and maximum result limits.
 
 ## Performance decision
 

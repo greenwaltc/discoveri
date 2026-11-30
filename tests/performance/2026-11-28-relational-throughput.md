@@ -2,11 +2,10 @@
 
 ## Reproduced control
 
-The baseline used revision `44b961b` (implementation from `1827031`), scratch PostgreSQL 15.20, and Supabase PostgreSQL 17.12.0.000. The Apple Silicon Colima VM had four CPUs and 7.7 GiB RAM. Worker containers had a 3 GiB memory limit. The warm sample used 3,500 releases and 16,000 standalone recordings from cached JSON date `20261128-001001`. Its repacked 3,800,945-byte core archive matched the previous sample digest, `572cc5969c3704e17b3d64289de17e7be037ad99fe18f74b76e821607cae72f8`. All 15 trials matched the five fingerprints across variants. [Original paired benchmark](2026-11-28-relational-import.md)
+The baseline used revision `44b961b` (implementation from `1827031`), scratch PostgreSQL 15.20, and Supabase PostgreSQL 17.12.0.000. The Apple Silicon Colima VM had four CPUs and 7.7 GiB RAM. Worker containers had a 3 GiB memory limit. The warm sample used 3,500 releases and 16,000 standalone recordings from cached JSON date `20261128-001001`. Its repacked 3,800,945-byte core archive matched the previous sample digest, `572cc5969c3704e17b3d64289de17e7be037ad99fe18f74b76e821607cae72f8`. The relational trials matched the five fingerprints across variants. [Core archive benchmark](2026-11-28-relational-import.md)
 
 | Variant | Import time, median (range) | Median WAL | Steady RPC p95 range | Import RPC p95 range |
 |---|---:|---:|---:|---:|
-| JSON | 27.65 s (14.08–30.37 s) | 243.9 MiB | 22.5–532.2 ms | 28.2–283.9 ms |
 | Standard core | 16.61 s (15.24–17.69 s) | 236.2 MiB | 20.8–237.8 ms | 27.2–59.0 ms |
 | Core with private GIN builds | 15.59 s (13.96–29.74 s) | 123.4 MiB | 12.0–504.3 ms | 19.3–381.5 ms |
 
@@ -16,7 +15,7 @@ The relational fixture suites passed against the standard and partitioned schema
 
 ## Parallel bzip2 decoder
 
-The larger sample used the first 9,000 releases and 96,000 standalone recordings from the cached JSON snapshot, repacked into a 12,563,398-byte core-format archive. It decoded to 39,116,800 bytes. All decoder runs matched SHA-256 `fb12615a148baa0db84326a8d35d80ee76f38a2ef28c8da0cad7355e9149e8c2`. All scratch runs matched counts in all 16 tables, including 193,569 recordings and 116,317 tracks.
+The sample builder takes a dated directory containing the public release and recording metadata archives as `MUSICBRAINZ_METADATA_DIR`. The larger sample used the first 9,000 releases and 96,000 standalone recordings from the cached JSON snapshot, repacked into a 12,563,398-byte core-format archive. It decoded to 39,116,800 bytes. All decoder runs matched SHA-256 `fb12615a148baa0db84326a8d35d80ee76f38a2ef28c8da0cad7355e9149e8c2`. All scratch runs matched counts in all 16 tables, including 193,569 recordings and 116,317 tracks.
 
 Each variant ran three times on the four-CPU Colima VM, alternating order in fresh, network-isolated containers with a 3 GiB limit. Load timing starts after scratch PostgreSQL initializes and includes tar decoding, table COPY, indexing and ANALYZE. The separate decode timing streams all decompressed bytes through SHA-256. Both timings exclude compressed archive verification. Peak memory is the maximum observed for the whole container across scratch load trials, including page cache.
 
@@ -34,7 +33,7 @@ Generate the sample in a fresh directory, build the worker and run the benchmark
 ```sh
 sample=.local/relational-throughput/decoder-sample-fresh
 mise exec -- python tests/performance/relational_import_sample.py \
-  .local/musicbrainz/20261128-001001 "$sample" --releases 9000 --recordings 96000
+  "$MUSICBRAINZ_METADATA_DIR" "$sample" --releases 9000 --recordings 96000
 docker build -t discoveri-relational-throughput-decoder:local services/catalog-relational-worker
 for stage in decode load
 do
@@ -63,7 +62,7 @@ The checkpoint 1 decoder image and the grouped-alias image read the same 9,000-r
 | Full | 0.934 s median | 0.806 s median |
 | Subset | 0.237 s median | 0.245 s median |
 
-Use the benchmark command from the decoder section with stage `projection`, `--threads 2`, and the corresponding control or candidate image. For subset, mount `services/catalog-worker/artists.yaml` and pass `--allowlist` with its container path. The files `.local/relational-throughput/run-alias.sh` and `.local/relational-throughput/alias.log` contain the local comparison and its plans.
+Use the benchmark command from the decoder section with stage `projection`, `--threads 2`, and the corresponding control or candidate image. For subset, mount `services/catalog-relational-worker/artists.yaml` and pass `--allowlist` with its container path. The files `.local/relational-throughput/run-alias.sh` and `.local/relational-throughput/alias.log` contain the local comparison and its plans.
 
 ## Narrow track COPY
 
@@ -117,7 +116,7 @@ Five local variants used the same 68,749-entity sample, with two warmups and thr
 
 No requests failed. Heap-first reused all prebuilt indexes after attachment. Combined analysis and attachment took 0.41–0.60 s in those three trials. Heap-first had the lowest observed WAL and the best latency range among the partition variants. Each experiment used the same input and query mix. The wide range in steady p95 warrants a focused worker comparison and repetition on staging before a schema rollout.
 
-The run directory is `.local/relational-throughput/control/run-559c3a32`. It contains per-trial logs, WAL, destination size and exact RPC sample counts. Run the [paired benchmark](relational_import_benchmark.py) with `--variants control core partitioned heap heap-credit --control-image IMAGE --expiry`, where `IMAGE` is the checkpoint 0 worker image. To verify the heap-first migration against paired fixtures, run `task relational:integration -- --heap-first`.
+The run directory is `.local/relational-throughput/control/run-559c3a32`. It contains per-trial logs, WAL, destination size and exact RPC sample counts. Run the [relational benchmark](relational_import_benchmark.py) with `--variants control core partitioned heap heap-credit --control-image IMAGE --expiry`, where `IMAGE` is the checkpoint 0 worker image. To verify the heap-first migration against paired fixtures, run `task relational:integration -- --heap-first`.
 
 ### Expiry and reverse credit lookup
 
@@ -144,4 +143,4 @@ The old and updated workers used identical unpartitioned destination schemas and
 
 The settled comparison showed **1.09× median end-to-end throughput** and a **21% shorter median destination-loading phase** (2.730 s to 2.149 s). The import-time ranges overlapped. Both workers crossed 300 ms in steady and import windows, with no failed requests. The local work verifies output parity and stage-level gains. Hosted full-size throughput, latency, peak disk, and running cost remain open.
 
-The focused and settled results are in `.local/relational-throughput/control/run-0e20bc8b` and `.local/relational-throughput/control/run-9a5673a0`. Reproduce with the paired benchmark, `--variants control core --control-image IMAGE --steady-seconds 8`, and add `--settle-seconds 10` for the settled run. For a deployment decision, the independent hosted destination still needs the staging rehearsal in the rollout guide. [Staging runbook](../../docs/runbooks/relational-catalog-refresh.md)
+The focused and settled results are in `.local/relational-throughput/control/run-0e20bc8b` and `.local/relational-throughput/control/run-9a5673a0`. Reproduce with the relational benchmark, `--variants control core --control-image IMAGE --steady-seconds 8`, and add `--settle-seconds 10` for the settled run. For a deployment decision, the independent hosted destination still needs the staging rehearsal in the rollout guide. [Staging runbook](../../docs/runbooks/relational-catalog-refresh.md)

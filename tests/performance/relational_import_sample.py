@@ -1,4 +1,4 @@
-"""Build equivalent small JSON and relational inputs from cached MusicBrainz releases."""
+"""Build a small relational benchmark archive from cached MusicBrainz metadata."""
 
 import argparse
 import json
@@ -6,7 +6,6 @@ import sys
 import tarfile
 from itertools import islice
 from pathlib import Path
-from subprocess import run
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests/fixtures/musicbrainz-relational"))
@@ -26,7 +25,7 @@ def rows(cache, kind, limit):
 
 
 def prepare(cache, work, date, n_releases, n_recordings):
-    source = work / "paired" / date
+    source = work / "source" / date
     source.mkdir(parents=True)
     artists = {}
     groups = {}
@@ -85,15 +84,6 @@ def prepare(cache, work, date, n_releases, n_recordings):
     (work / "core").mkdir()
     # The JSON toolkit already selected the release date. Use that same date in the paired core sample.
     pack(source, work / "core" / date, include_release_events=False)
-    run(
-        [
-            sys.executable,
-            ROOT / "tests/fixtures/musicbrainz/pack.py",
-            source,
-            work / "json" / date,
-        ],
-        check=True,
-    )
 
 
 if __name__ == "__main__":

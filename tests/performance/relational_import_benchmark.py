@@ -89,7 +89,7 @@ def benchmark(work, rounds, variants, control_image, measure_expiry, steady_seco
     inputs = work
     date = min((inputs / "core").iterdir()).name
     modes = {
-        "json": 57520, "core": 57530, "partitioned": 57540,
+        "core": 57530, "partitioned": 57540,
         "control": 57550, "heap": 57560, "heap-credit": 57570,
     }
     suffix = uuid4().hex[:8]
@@ -113,23 +113,18 @@ def benchmark(work, rounds, variants, control_image, measure_expiry, steady_seco
             credit_index=kind == "heap-credit",
         )
     log = work / "results.jsonl"
-    json_image = "discoveri-catalog-json-parity:local"
     run(
         "docker", "build", "-t", IMAGE, str(ROOT / "services/catalog-relational-worker")
     )
-    if "json" in projects:
-        run("docker", "build", "-t", json_image, str(ROOT / "services/catalog-worker"))
 
     def trial(kind, status, attempt):
         project = projects[kind]
-        relational = kind != "json"
-        category = "core" if relational else "json"
         # New logical snapshot IDs make reuse of the input bytes exercise an actual rebuild.
         directory = work / kind / f"202612{attempt + 1:02d}-000000"
         directory.mkdir(parents=True)
-        for file in (inputs / category / date).iterdir():
+        for file in (inputs / "core" / date).iterdir():
             (directory / file.name).hardlink_to(file)
-        image = control_image if kind == "control" else IMAGE if relational else json_image
+        image = control_image if kind == "control" else IMAGE
         with psycopg.connect(status["DB_URL"], autocommit=True) as db:
             (lsn,) = db.execute("SELECT pg_current_wal_insert_lsn()::text").fetchone()
             elapsed = None
@@ -143,7 +138,6 @@ def benchmark(work, rounds, variants, control_image, measure_expiry, steady_seco
                     image,
                     "full",
                     directory,
-                    relational,
                     capture=True,
                     memory="3g",
                 )
@@ -262,12 +256,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sample", type=Path)
     parser.add_argument("--rounds", type=int, default=3, choices=range(1, 20))
-    parser.add_argument("--variants", nargs="+", default=["json", "core", "partitioned"],
-                        choices=["json", "core", "partitioned", "control", "heap", "heap-credit"])
+    parser.add_argument("--variants", nargs="+", default=["core", "partitioned"],
+                        choices=["core", "partitioned", "control", "heap", "heap-credit"])
     parser.add_argument("--control-image")
     parser.add_argument("--expiry", action="store_true")
     parser.add_argument("--steady-seconds", type=int, default=3, choices=range(1, 61))
-    parser.add_argument("--settle-seconds", type=int, default=0, choices=range(0, 61))
+    parser.add_argument("--settle-seconds", type=int, default=0, choices=range(61))
     args = parser.parse_args()
     if "control" in args.variants and not args.control_image:
         parser.error("the control variant needs --control-image")

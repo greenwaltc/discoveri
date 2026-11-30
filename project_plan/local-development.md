@@ -30,12 +30,11 @@ Run from the repository root. `task --list --sort=none` lists the composed tasks
 |---|---|
 | `task dev:cold-start` | Install or reuse locked CLIs, resolve Flutter dependencies and run warm start. Useful on a fresh checkout or after lockfile changes. |
 | `task dev:warm-start` | Start or reuse local Supabase, apply pending migrations and launch Flutter with hot reload. The first Supabase start loads the seed. |
-| `task dev:shutdown` | Delete local import clusters and their Jobs, then stop both Supabase projects with their volumes preserved. |
+| `task dev:shutdown` | Delete the local import cluster and its Jobs, then stop both Supabase projects with their volumes preserved. |
 | `task dev:cleanup` | Run shutdown, then clear Flutter build output and generated package metadata. |
 | `task dev:backend` | Start and migrate Supabase for work without a Flutter session. |
-| `task dev:import` or `task dev:import:full` | Prepare the worker and run a single import with the development artist allowlist or the full catalog. |
 | `task relational:refresh:full` or `task relational:refresh:subset` | Prepare the isolated Supabase and kind resources and import the MusicBrainz core dump. [Relational importer](../services/catalog-relational-worker/README.md) |
-| `task dev:check` | Check the search contract, analyze and test Flutter, and run offline worker checks. Use `task worker:integration:kind` for a disposable fixture import and public search. |
+| `task dev:check` | Check the search contract, analyze and test Flutter, and run offline worker checks. Use `task relational:integration -- --kind` for a disposable fixture import and public search. |
 
 Starts use Chrome by default. For mobile, supply both values, for example `task dev:warm-start PLATFORM=android DEVICE=Pixel_7`. Press `q` in the Flutter terminal before shutdown or cleanup so Flutter releases its device connection and proxy. Run teardown on the same reachable Docker context used for startup. Both teardown tasks preserve database volumes, the snapshot cache and the shared Docker engine. Use `client:mobile:shutdown` to stop a selected emulator or simulator.
 
@@ -43,10 +42,10 @@ When a component changes, check the workflows that set it up, run it, verify it,
 
 Use `task supabase:clear` to erase local data and replay migrations for an empty catalog. Use `task supabase:reset` to erase local data and reload the seed. [Local Supabase setup](../supabase/README.md)
 
-Pass `-- --snapshot YYYYMMDD-HHMMSS` or `-- --offline YYYYMMDD-HHMMSS` to either import workflow. Use `task worker:stop` to cancel one refresh and rerun the same mode and date to resume from the host cache. [Import and recovery](../services/catalog-worker/README.md#run-a-full-musicbrainz-import-locally)
+Pass `-- --snapshot YYYYMMDD-HHMMSS` or `-- --offline YYYYMMDD-HHMMSS` to the relational refresh. Use `task relational:stop -- JOB_NAME` to cancel a refresh. Rerun the same mode and date to reuse the verified cache or resume preparation. [Import and recovery](../services/catalog-relational-worker/README.md)
 
 Put runtime and kind registry configuration in `infrastructure/local/`, orchestration in `scripts/`, and database configuration in `supabase/config.toml`. Pin compatible tools and commit application lockfiles. Make the supplied database and HTTPS endpoints reachable from the relevant pod, host browser, emulator or device. Loopback refers to the process's own network environment.
 
-Local and CI overlays suspend the schedule and supply disposable credentials. Run fixture imports in `subset` mode with a checked-in artist allowlist. Keep small deterministic fixtures in Git and put downloaded snapshots and database volumes outside it. On a clean checkout, the fixture import and search should work using the documented prerequisites, without cloud accounts. Use staging to validate GCP IAM, managed Supabase latency and production-scale imports.
+The local overlay used for development and CI suspends the schedule and supply disposable credentials. Run fixture imports in `subset` mode with a checked-in artist allowlist. Keep small deterministic fixtures in Git and put downloaded snapshots and database volumes outside it. On a clean checkout, the fixture import and search should work using the documented prerequisites, without cloud accounts. Use staging to validate GCP IAM, managed Supabase latency and production-scale imports.
 
 For a physical iPhone session against the isolated relational destination, pass `LOCAL_CATALOG=relational` to `dev:warm-start` along with the platform and device. Cold start forwards the same selection. Shutdown and cleanup use the relational destination's existing data-preserving teardown. [iPhone guide](../apps/client/guides/ios-device.md)

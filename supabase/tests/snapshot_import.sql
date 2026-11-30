@@ -61,10 +61,11 @@ SELECT c.run_id, a.group_name, a.entity_mbid, a.position, a.artist_mbid, a.credi
 FROM catalog.artist_credits AS a CROSS JOIN candidate AS c WHERE a.generation_id = 1;
 
 SELECT ingestion.prepare(run_id, '{"artists":{"emitted":56},"songs":{"emitted":436},"albums":{"emitted":34}}') FROM candidate;
-SELECT throws_ok(format('SELECT ingestion.load_batch(%s, %L)', run_id, '[]'), 'P0001', NULL,
-                 'A ready candidate is immutable') FROM candidate;
+SELECT ok(to_regprocedure('ingestion.load_batch(bigint,jsonb)') IS NULL
+      AND to_regprocedure('ingestion.load_untracked_batch(bigint,jsonb)') IS NULL,
+      'Catalog writes use the typed staging interface');
 SELECT throws_ok(format('SELECT ingestion.merge_copy_batch(%s)', run_id), 'P0001',
-                 'Candidate is closed for writes', 'COPY also rejects a ready candidate') FROM candidate;
+                 'Candidate is closed for writes', 'COPY rejects a ready candidate') FROM candidate;
 SELECT ingestion.publish(run_id) FROM candidate;
 
 CREATE TEMP TABLE next_run AS

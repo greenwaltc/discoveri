@@ -16,10 +16,9 @@ tasks:
       - task: '{{if or .PLATFORM .DEVICE}}client:run:mobile{{else}}client:run:web{{end}}'
 
   dev:shutdown:
-    desc: Remove local import clusters and stop Supabase projects, keeping database and snapshot data
+    desc: Remove the local import cluster and stop Supabase projects, keeping database and snapshot data
     cmds:
       - mise exec -- sh scripts/dev/local-docker.sh check
-      - task: worker:cluster:delete
       - task: relational:shutdown
       - task: supabase:stop
 
@@ -36,25 +35,12 @@ tasks:
       - task: supabase:start
       - task: supabase:migrate
 
-  dev:import:
-    desc: Prepare the local worker and import the latest snapshot with the development allowlist
-    cmds:
-      - task: worker:setup
-      - task: worker:refresh
-
-  dev:import:full:
-    desc: Prepare the local worker and import the full MusicBrainz catalog
-    cmds:
-      - task: worker:setup
-      - task: worker:refresh:full
-
   dev:check:
-    desc: Run the search contract, Flutter, and both offline worker suites
+    desc: Run the search contract, Flutter, and the offline importer suite
     cmds:
       - task: contracts:search:check
       - task: client:check
       - task: client:test
-      - task: worker:check
       - task: relational:check
 
   relational:refresh:full:
@@ -147,58 +133,6 @@ tasks:
     desc: Measure search RPC p95 with 20 clients (pass --condition after --)
     cmds:
       - mise exec -- python tests/performance/search_latency.py {{.CLI_ARGS}}
-
-  worker:setup:
-    desc: Prepare the local kind cluster, worker image, cache mount and Supabase logins
-    cmds:
-      - task: dev:backend
-      - mise exec -- uv run --locked --project services/catalog-worker python scripts/dev/worker_cluster.py setup
-
-  worker:cluster:delete:
-    internal: true
-    env:
-      KIND_EXPERIMENTAL_PROVIDER: docker
-    cmds:
-      - mise exec -- kind delete cluster --name discoveri-worker --kubeconfig .local/worker-kind/kubeconfig
-
-  worker:refresh:
-    desc: Import the latest snapshot with the development allowlist and print the live log command
-    cmds:
-      - mise exec -- uv run --locked --project services/catalog-worker python scripts/dev/worker_cluster.py subset {{.CLI_ARGS}}
-
-  worker:refresh:full:
-    desc: Import the FULL catalog into local Supabase (no allowlist) and print the live log command
-    cmds:
-      - mise exec -- uv run --locked --project services/catalog-worker python scripts/dev/worker_cluster.py full {{.CLI_ARGS}}
-
-  worker:stop:
-    desc: Stop the active local catalog refresh Job (pass a Job name after -- when several are active)
-    cmds:
-      - mise exec -- uv run --locked --project services/catalog-worker python scripts/dev/worker_cluster.py stop {{.CLI_ARGS}}
-
-  worker:import:
-    desc: Import a MusicBrainz snapshot (pass arguments after --)
-    cmds:
-      - mise exec -- uv run --locked --project services/catalog-worker catalog-worker {{.CLI_ARGS}}
-
-  worker:check:
-    desc: Check formatting, lint, types and offline importer tests
-    dir: services/catalog-worker
-    cmds:
-      - mise exec -- uv run --locked ruff format --check src tests
-      - mise exec -- uv run --locked ruff check src tests ../../tests/integration ../../scripts/dev/worker_cluster.py ../../scripts/dev/check_worker_cluster.py
-      - mise exec -- uv run --locked mypy src
-      - mise exec -- uv run --locked python -m unittest discover -s tests
-
-  worker:integration:kind:
-    desc: Verify worker Jobs against fixtures in disposable kind and Supabase
-    cmds:
-      - mise exec -- uv run --locked --project services/catalog-worker python tests/integration/check_snapshot_import.py --kind
-
-  worker:integration:
-    desc: Build the worker image and test snapshot imports and recovery against disposable Supabase
-    cmds:
-      - mise exec -- uv run --locked --project services/catalog-worker python tests/integration/check_snapshot_import.py
 
   client:setup:
     desc: Resolve Flutter client dependencies
@@ -323,12 +257,12 @@ tasks:
     desc: Run the relational worker's offline checks
     dir: services/catalog-relational-worker
     cmds:
-      - mise exec -- uv run --locked ruff check src tests
+      - mise exec -- uv run --locked ruff check src tests ../../tests/integration ../../scripts/dev/relational_cluster.py
       - mise exec -- uv run --locked mypy src
       - mise exec -- uv run --locked python -m unittest discover -s tests
 
   relational:integration:
-    desc: Compare relational and JSON imports on disposable Supabase projects
+    desc: Verify catalog publication and recovery on disposable Supabase
     cmds:
       - mise exec -- uv run --locked --project services/catalog-relational-worker python tests/integration/check_relational_import.py {{.CLI_ARGS}}
 
