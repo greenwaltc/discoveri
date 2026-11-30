@@ -120,7 +120,7 @@ tasks:
       - mise exec -- supabase stop
 
   search:benchmark:
-    desc: Measure search RPC p95 with 20 clients (pass --condition after --)
+    desc: Measure search RPC p95 with 20 clients (pass --condition and optional --rpc-version after --)
     cmds:
       - mise exec -- python tests/performance/search_latency.py {{.CLI_ARGS}}
 

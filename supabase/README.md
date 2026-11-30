@@ -23,6 +23,8 @@ Run `task relational:refresh:full` to import the full MusicBrainz catalog into t
 
 The tasks select the pinned Supabase CLI through mise. For a CLI command outside the Taskfile, use `mise exec -- supabase <args>` from the repository root.
 
+The parallel `search_catalog_v2` RPC uses the same request and response as v1 and adds artist/title ranking for prepared generations. Applying the migrations to a populated local stack leaves its catalog data in place and serves v1 order through v2 until a complete ranking revision is selected. Flutter uses v1. [Search contract](../contracts/search/README.md)
+
 `task relational:integration` runs publication, rollback, seed-specific SQL and anonymous HTTP smoke tests on disposable Supabase projects. The SQL tests expect seed generation 1 and create a synthetic second generation in a rolled-back transaction. The HTTP smoke test checks ranked search and that the catalog schema is private.
 
 ## Initial database baseline

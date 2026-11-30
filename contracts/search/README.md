@@ -2,7 +2,7 @@
 
 Flutter calls `search_catalog_v1(query_text, result_limit = 15)` through the Supabase Data API. Anonymous and signed-in callers use the same read-only interface. The checked-in schemas and fixtures use YAML. Requests and responses use JSON.
 
-The contract below describes deployed v1. The [approved v2 plan](../../project_plan/search.md#implementing-the-ranking-changes) retains its wire format and introduces separate ordering examples during implementation.
+The contract below describes v1. The parallel `search_catalog_v2` uses the same arguments, result fields and limits. For a prepared generation and eligible longer query, v2 favors hits that cover distinct query terms across one title or alias and one individual credited spelling within the same tier. It uses v1 ordering for short queries and generations without a selected ranking revision. [Parallel ranking examples](examples/artist-title.yaml) · [V2 plan](../../project_plan/search.md#implementing-the-ranking-changes)
 
 ## Request
 
@@ -31,4 +31,4 @@ An exact normalized title, name or alias leads, followed by an entity prefix, an
 
 ## Verification
 
-The synthetic catalog and ranked cases supply complete request and response examples for the SQL tests. Invalid request cases exercise the request schema. From the repository root, run `task contracts:search:check` with the pinned toolchain, then `task relational:integration` to exercise the ranked cases against a freshly migrated Supabase database. [Ranked cases](examples/ranked.yaml) · [Invalid requests](examples/invalid-requests.yaml) · [Search plan](../../project_plan/search.md) · [Search standards](../../standards/components/search.md)
+The synthetic catalog and ranked cases supply complete request and response examples for both endpoints. Invalid request cases exercise the request schema. From the repository root, run `task contracts:search:check` with the pinned toolchain, then `task relational:integration` to exercise the ranked cases against a freshly migrated Supabase database. [V1 ranked cases](examples/ranked.yaml) · [Parallel ranking cases](examples/artist-title.yaml) · [Invalid requests](examples/invalid-requests.yaml) · [Search plan](../../project_plan/search.md) · [Search standards](../../standards/components/search.md)

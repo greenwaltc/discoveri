@@ -21,6 +21,8 @@ QUERIES = (
     "Björk",
     "Violator (Deluxe)",
     "Right Place",
+    "Radiohead Kid A",
+    "Jeff Buckley Hallelujah",
     "Radiohed",
     "zzxqpk",
 )
@@ -33,6 +35,7 @@ def percentile95(values: list[float]) -> float | None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--condition", choices=("steady", "import"), required=True)
+    parser.add_argument("--rpc-version", choices=("v1", "v2"), default="v1")
     parser.add_argument("--rounds", type=int, default=10, help="Query cycles per user")
     args = parser.parse_args()
     if args.rounds < 1:
@@ -56,7 +59,7 @@ def main() -> int:
         connection = http.client.HTTPConnection
     else:
         parser.error("Use a loopback HTTP or HTTPS Supabase URL.")
-    path = f"{endpoint.path.rstrip('/')}/rest/v1/rpc/search_catalog_v1"
+    path = f"{endpoint.path.rstrip('/')}/rest/v1/rpc/search_catalog_{args.rpc_version}"
 
     def replay(user: int) -> tuple[list[tuple[str, float]], Counter[str]]:
         samples = []
@@ -104,6 +107,7 @@ def main() -> int:
         json.dumps(
             {
                 "condition": args.condition,
+                "rpc_version": args.rpc_version,
                 "started": started.isoformat(),
                 "users": 20,
                 "seconds": duration,

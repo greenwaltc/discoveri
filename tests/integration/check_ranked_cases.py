@@ -45,14 +45,26 @@ def load_artist_title_fixture(db: psycopg.Connection) -> list[dict]:
     return fixture["cases"]
 
 
-def check_artist_title_baseline(db: psycopg.Connection) -> None:
+def check_artist_title_rank(db: psycopg.Connection) -> None:
     with db.transaction(force_rollback=True):
         cases = load_artist_title_fixture(db)
         db.execute("UPDATE catalog.active_generation SET generation_id = -2")
+        for role in ("anon", "authenticated"):
+            db.execute(psycopg.sql.SQL("SET LOCAL ROLE {}").format(psycopg.sql.Identifier(role)))
+            assert db.execute("""SELECT
+                has_table_privilege(current_user, 'catalog.ranking_documents', 'SELECT'),
+                has_table_privilege(current_user, 'catalog.ranking_revisions', 'SELECT')
+            """).fetchone() == (False, False)
+            for case in cases:
+                for version in ("v1", "v2"):
+                    actual = search(db, case["request"], version)
+                    assert actual == case[version], (role, version, case["name"], actual)
+            db.execute("RESET ROLE")
+        # A retained generation or a partially built revision uses the full legacy ranking.
+        db.execute("UPDATE catalog.ranking_revisions SET selected = false WHERE generation_id = -2")
         db.execute("SET LOCAL ROLE anon")
         for case in cases:
-            actual = search(db, case["request"])
-            assert actual == case["v1"], (case["name"], actual)
+            assert search(db, case["request"], "v2") == case["v1"], case["name"]
 
 
 def load_ranked_fixture(db: psycopg.Connection) -> list[dict]:
@@ -132,15 +144,16 @@ def load_ranked_fixture(db: psycopg.Connection) -> list[dict]:
     return cases
 
 
-def search(db: psycopg.Connection, request: dict) -> dict:
+def search(db: psycopg.Connection, request: dict, version: str = "v1") -> dict:
     query = Jsonb(request["query_text"])
+    function = psycopg.sql.Identifier(f"search_catalog_{version}")
     if "result_limit" in request:
         result = db.execute(
-            "SELECT public.search_catalog_v1(%s, %s)",
+            psycopg.sql.SQL("SELECT public.{}(%s, %s)").format(function),
             (query, Jsonb(request["result_limit"])),
         ).fetchone()
     else:
-        result = db.execute("SELECT public.search_catalog_v1(%s)", (query,)).fetchone()
+        result = db.execute(psycopg.sql.SQL("SELECT public.{}(%s)").format(function), (query,)).fetchone()
     assert result
     return result[0]
 
@@ -185,6 +198,8 @@ def check_ranked_cases(db: psycopg.Connection) -> None:
         for case in cases:
             if "response" in case:
                 assert stored[case["name"]] == case["response"], case["name"]
+            if len(case["request"]["query_text"].strip()) < 4:
+                assert search(db, case["request"], "v2") == stored[case["name"]], case["name"]
         rai = stored["'rai' limit 20"]["results"]
         assert len(rai) == 20
         assert [hit["type"] for hit in rai[:3]] == ["artist", "album", "song"]
@@ -208,4 +223,6 @@ def check_ranked_cases(db: psycopg.Connection) -> None:
             db.execute("SET LOCAL ROLE anon")
             for case in cases:
                 assert search(db, case["request"]) == stored[case["name"]], case["name"]
+                if len(case["request"]["query_text"].strip()) < 4:
+                    assert search(db, case["request"], "v2") == stored[case["name"]], case["name"]
             db.execute("RESET ROLE")

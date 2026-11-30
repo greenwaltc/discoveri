@@ -29,7 +29,7 @@ from catalog_relational_worker.source import Snapshot
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev"))
 sys.path.insert(0, str(ROOT / "tests/performance"))
-from check_ranked_cases import check_artist_title_baseline, check_ranked_cases
+from check_ranked_cases import check_artist_title_rank, check_ranked_cases
 from relational_cluster import EXPIRY, IMAGE, Local, output, run
 from relational_index_experiment import migrations
 
@@ -38,17 +38,38 @@ FIXTURES = ROOT / "tests/fixtures/musicbrainz-relational"
 ALLOWLIST = FIXTURES / "artists.yaml"
 
 
-def hits(stack, query):
+def hits(stack, query, version="v1", token=None):
+    headers = {
+        "apikey": stack.get("PUBLISHABLE_KEY") or stack["ANON_KEY"],
+        "Content-Type": "application/json",
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     request = Request(
-        stack["API_URL"] + "/rest/v1/rpc/search_catalog_v1",
+        stack["API_URL"] + f"/rest/v1/rpc/search_catalog_{version}",
         data=json.dumps({"query_text": query}).encode(),
+        headers=headers,
+    )
+    with urlopen(request, timeout=10) as response:
+        return json.load(response)
+
+
+def check_http_roles(stack, query="Copper Bell"):
+    request = Request(
+        stack["API_URL"] + "/auth/v1/signup",
+        data=json.dumps({
+            "email": "ranking-check@example.net", "password": "Disposable-Test-Password-42",
+        }).encode(),
         headers={
-            "apikey": stack.get("PUBLISHABLE_KEY") or stack["ANON_KEY"],
+            "apikey": stack["PUBLISHABLE_KEY"],
             "Content-Type": "application/json",
         },
     )
     with urlopen(request, timeout=10) as response:
-        return json.load(response)
+        token = json.load(response)["access_token"]
+    for version in ("v1", "v2"):
+        public = hits(stack, query, version)
+        assert public["results"] and hits(stack, query, version, token) == public
 
 
 def fixtures(work):
@@ -704,6 +725,7 @@ def exercise(relational, rel_status, root, kind):
             (first,),
         ).fetchone() == (1,)
         assert hits(rel_status, "Copper Bell")["results"]
+        check_http_roles(rel_status)
         assert not hits(rel_status, "Tidal Pool")["results"]
         (root / "core" / DATES[1] / "mbdump.tar.bz2").unlink()
         # A replay after rollback uses only metadata even when the source archive is gone.
@@ -712,7 +734,7 @@ def exercise(relational, rel_status, root, kind):
         assert fingerprint(rel) == expected[f"subset/{DATES[0]}"]["fingerprint"]
         if not partitioned:
             check_ranked_cases(rel)
-            check_artist_title_baseline(rel)
+            check_artist_title_rank(rel)
         if not kind and not partitioned:
             check_preparation_resume(rel_status, rel)
         if partitioned:
@@ -808,6 +830,7 @@ def check_seeded_upgrade(root, port):
             run(*local.supabase, "migration", "up")
             assert active(db) == 1 and fingerprint(db) == before
             assert hits(status, "Kid A") == response
+            assert hits(status, "Kid A", "v2") == response
             db.execute(group_artwork)
         run(*local.supabase, "test", "db", "supabase/tests")
         process(
@@ -835,7 +858,7 @@ def main():
     ) as temp:
         root = Path(temp)
         fixtures(root)
-        name = root.name.replace("_", "-")
+        name = root.name.replace("_", "-").rstrip("-")
         relational = Local(root / "rel-db", root / "cache", name, args.port_base)
         if args.partitioned or args.heap_first:
             migrations(
