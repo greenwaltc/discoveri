@@ -10,7 +10,9 @@ Design from the phone viewport up. Put the labeled search field in the initial v
 2. After 200 ms without an edit, ask `SearchRepository` for results. Only the latest edit can update the screen. Ignore late errors as well as late successes.
 3. Show loading, results, empty and retryable error states. Show up to 15 results in one scrollable list, preserving the global order received from the search RPC. Put Song, Album, EP, or Artist in each row’s subtitle, alongside the artist credit or artist subtype when available.
 4. Tap the row to open an HTTPS MusicBrainz link built from the result type and validated MBID (MusicBrainz identifier). Use the paths `/recording/{mbid}`, `/release-group/{mbid}` and `/artist/{mbid}`. Both albums and EPs use the release-group path.
-5. Use the row’s plus or checkmark to add or remove it. The **Selected** count opens a sheet that lists the current selection in insertion order and allows removal. Keep selections across query changes and clears for the current session. Identify entries by type and MBID. [Selection decision](../project_context/decisions/0032-session-selection.md)
+5. Use the row’s plus or checkmark to add or remove it. The **Selected** count opens a sheet that lists the current selection in insertion order. Remove one item or use **Remove all** to empty the sheet. Keep selections across query changes and clears for the current session. Identify entries by type and MBID. [Selection decision](../project_context/decisions/0032-session-selection.md)
+
+In both views, render entity titles on at most two lines and show an ellipsis when they overflow. Keep the full title available to assistive technology.
 
 ## Development boundary
 

@@ -24,5 +24,11 @@ class SelectionController extends ChangeNotifier {
     if (_items.remove(_identity(hit)) != null) notifyListeners();
   }
 
+  void clear() {
+    if (_items.isEmpty) return;
+    _items.clear();
+    notifyListeners();
+  }
+
   (SearchKind, String) _identity(SearchHit hit) => (hit.kind, hit.mbid);
 }

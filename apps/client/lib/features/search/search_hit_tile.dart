@@ -63,23 +63,16 @@ class SearchHitTile extends StatelessWidget {
                     errorBuilder: (_, _, _) => placeholder,
                   ),
           ),
-          title: Text(hit.displayName),
+          title: Text(
+            hit.displayName,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
           subtitle: Text(
             subtitle,
             style: TextStyle(color: colors.onSurfaceVariant),
           ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (onOpen != null)
-                Icon(
-                  Icons.arrow_outward_rounded,
-                  size: 16,
-                  color: colors.onSurfaceVariant,
-                ),
-              action,
-            ],
-          ),
+          trailing: action,
           onTap: onOpen,
         ),
       ),

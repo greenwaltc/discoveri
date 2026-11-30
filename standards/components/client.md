@@ -16,7 +16,7 @@ The web, iOS and Android builds share one search interaction in `apps/client/`. 
 2. Apply a response or error only while its edit is current and the controller is alive. Dispose timers and subscriptions with the screen. Retry the current query and guard the retry completion the same way.
 3. Distinguish idle, loading, successful empty, populated and retryable error states. Render one list with the entity type in each row’s subtitle. Preserve accents, distinguish EPs and show the artist credit for songs, albums and EPs. Let long or non-Latin text wrap or expand accessibly.
 4. Construct a URI from the fixed HTTPS origin `musicbrainz.org`, a known group and a validated UUID-format MBID. Map songs to `/recording/{mbid}`, albums and EPs to `/release-group/{mbid}`, and artists to `/artist/{mbid}`. Handle launch failure visibly and keep the current results available.
-5. Give selection its own touch and keyboard control alongside the row link. Include the result name and type in add and remove labels. Show the selected state and count in both views. Use the app’s theme and shared result presentation for selection review.
+5. Give selection its own touch and keyboard control alongside the row link. Include the result name and type in add and remove labels. Show the selected state and count in both views. In the review sheet, offer **Remove all** while it has items. Reuse the result tile and keep full titles in accessibility labels when display text wraps or truncates.
 
 ## Interaction design and evidence
 

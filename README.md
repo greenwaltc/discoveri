@@ -1,6 +1,6 @@
 # Discoveri
 
-Search for music and build a selection across queries. Use the plus beside a result to add it, and open **Selected** to review or remove items.
+Search for music and build a selection across queries. Use the plus beside a result to add it, and open **Selected** to review items or remove some or all of them.
 
 Start with the [project plan overview](project_plan/README.md) for the architecture, component guides, and build order.
 

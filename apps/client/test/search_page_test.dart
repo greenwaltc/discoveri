@@ -179,6 +179,7 @@ void main() {
     );
     // Widget tests serve HTTP 400 for external images.
     expect(find.byIcon(Icons.album_outlined), findsNWidgets(2));
+    expect(find.byIcon(Icons.arrow_outward_rounded), findsNothing);
     expect(
       find.byTooltip('Add Night Signals (Song) to selection'),
       findsOneWidget,
@@ -272,6 +273,49 @@ void main() {
       expect(linksOpened, 0);
     },
   );
+
+  testWidgets('remove all clears the sheet and updates every result', (
+    tester,
+  ) async {
+    final search = _PendingSearch();
+    const title =
+        'A very long recording title that wraps across many lines '
+        'when the listener opens search on a phone';
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(DiscoveriApp(searchRepository: search));
+    await tester.enterText(find.byType(TextField), 'Night');
+    await tester.pump(const Duration(milliseconds: 200));
+    search.responses.single.complete([_song(1, title), _song(2, 'Night')]);
+    await tester.pumpAndSettle();
+
+    final titleText = tester.widget<Text>(find.text(title));
+    expect(titleText.maxLines, 2);
+    expect(titleText.overflow, TextOverflow.ellipsis);
+
+    final addLong = find.byTooltip('Add $title (Song) to selection');
+    final addNight = find.byTooltip('Add Night (Song) to selection');
+    await tester.tap(addLong);
+    await tester.pump();
+    await tester.tap(addNight);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Selected (2)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove all'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selected (0)').hitTestable(), findsOneWidget);
+    expect(find.text('Remove all'), findsNothing);
+    expect(find.text(title).hitTestable(), findsNothing);
+    await tester.tap(find.byTooltip('Close selection'));
+    await tester.pumpAndSettle();
+    expect(addLong, findsOneWidget);
+    expect(addNight, findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      'Night',
+    );
+  });
 
   for (final method in ['clear button', 'keyboard deletion']) {
     testWidgets('$method animates back to the intro', (tester) async {

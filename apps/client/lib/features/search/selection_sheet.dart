@@ -75,6 +75,14 @@ class SelectionSheet extends StatelessWidget {
                     },
                   ),
                 ),
+                if (items.isNotEmpty)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      onPressed: selection.clear,
+                      child: const Text('Remove all'),
+                    ),
+                  ),
               ],
             );
           },
