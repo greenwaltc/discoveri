@@ -27,6 +27,7 @@ flowchart LR
 |---|---|---|
 | [Flutter client](flutter-client.md) | `apps/client/` | Dart search repository, result list, selection, entity links |
 | [Search and RPC](search.md) | `supabase/migrations/`, `contracts/search/` | Versioned public search function and candidate index builder |
+| [Ranking implementation guides](search.md#implementing-the-ranking-changes) | Search RPC, relational worker and Flutter repository | Three planned v2 signals and a separate ListenBrainz feasibility outline |
 | [Catalog database](catalog.md) | `supabase/migrations/`, `supabase/tests/` | Generation-scoped writes, validation, publication and rollback |
 | [Snapshot importer](../services/catalog-relational-worker/README.md) | `services/catalog-relational-worker/` | Weekly core snapshot importer and catalog publication |
 | [Relational import benchmarks](../tests/performance/2026-11-28-relational-throughput.md) | `services/catalog-relational-worker/`, `tests/performance/` | Five measured improvements from archive decoding through search preparation and expiry |

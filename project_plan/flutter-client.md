@@ -16,6 +16,8 @@ In both views, render entity titles on at most two lines and show an ellipsis wh
 
 ## Development boundary
 
+The planned v2 release preserves a canonical recording title's visible live/remix qualifier when the title needs clipping. The results list and selection sheet share this behavior. Switch the Supabase adapter after its target serves validated v2 results. [Release context and client cutover](ranking/03-release-context.md)
+
 The UI calls a Dart interface equivalent to `Future<List<SearchHit>> search(String query)`. Its Supabase implementation calls the [search RPC](search.md) using the publishable key and ordinary HTTPS. Serve the public Supabase URL and publishable key in `config.json` beside the hosted web app. Flutter validates them at startup. Mobile builds accept the pair as Dart defines. Keep the repository injectable so widget tests can supply responses in any order.
 
 Visible rows fetch covers separately from search. Use the chosen edition’s release group for songs and the result’s own group for albums and EPs. An older song result may supply only an edition. Artwork failures leave the entity icon and link usable. [Artwork decision](../project_context/decisions/0033-release-group-artwork.md)

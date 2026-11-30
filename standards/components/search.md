@@ -22,3 +22,5 @@ Use the contract's null handling, Unicode whitespace set and scalar count in SQL
 The RPC validates inputs as the caller and uses a private read-only function for indexed retrieval. Verify the function owner and grants, constrain every lookup to the resolved generation, and test that client roles cannot see candidate rows. [Global search decision](../../project_context/decisions/0016-globally-ranked-search.md)
 
 Once clients are deployed, keep their search contract callable and semantically compatible. A future breaking change needs a separately named function, parallel schema and examples. For a ranking change, show before/after expected MBIDs and the query cases affected. [Search plan](../../project_plan/search.md) · [Testing and benchmarks](../quality/testing.md)
+
+For v2, apply ranking signals before truncating a tier and test with an intended winner outside v1's first 20. Compare cached and live short-query ordering with v1. Publish prepared ranking fields as a complete, versioned set and verify that older retained generations remain searchable. [Ranking decision](../../project_context/decisions/0035-search-ranking-signals.md)

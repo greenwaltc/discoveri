@@ -2,6 +2,8 @@
 
 Flutter calls `search_catalog_v1(query_text, result_limit = 15)` through the Supabase Data API. Anonymous and signed-in callers use the same read-only interface. The checked-in schemas and fixtures use YAML. Requests and responses use JSON.
 
+The contract below describes deployed v1. The [approved v2 plan](../../project_plan/search.md#implementing-the-ranking-changes) retains its wire format and introduces separate ordering examples during implementation.
+
 ## Request
 
 | Argument | Rule |
