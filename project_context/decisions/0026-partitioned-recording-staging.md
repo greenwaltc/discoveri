@@ -6,4 +6,4 @@ Partition recording occurrences by MBID prefix on Job scratch. Reduce in memory,
 
 Sequential writes replaced per-occurrence SQLite index updates. Budget for duplicates and concurrent raw/reduced files. Delete raw partitions after finalization. Replay and publication guards carried forward.
 
-[ADR 0019](0019-snapshot-cache-and-jobs.md) · [Worker guide](../../services/catalog-relational-worker/README.md) · [ADR 0031](0031-core-catalog-import.md)
+[ADR 0019](0019-snapshot-cache-and-jobs.md) · Worker guide (`services/catalog-relational-worker/README.md` at `23cbd88`) · [ADR 0031](0031-core-catalog-import.md)

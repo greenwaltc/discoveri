@@ -43,7 +43,6 @@ class SearchResultsSliver extends StatelessWidget {
       SearchPhase.failed => 'Couldn’t load results.',
       SearchPhase.tooLong =>
         'Use ${CatalogSearchController.maxQueryLength} characters or fewer.',
-      SearchPhase.unavailable => 'Search is unavailable.',
     };
     return SliverToBoxAdapter(
       child: message == null

@@ -15,7 +15,7 @@ class SearchPage extends StatefulWidget {
   });
 
   final Future<bool> Function(Uri) openLink;
-  final SearchRepository? repository;
+  final SearchRepository repository;
 
   @override
   State<SearchPage> createState() => _SearchPageState();

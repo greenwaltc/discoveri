@@ -1,6 +1,6 @@
 # Run Discoveri on an Android phone
 
-You can run and hot-reload Discoveri over USB or Wi-Fi. The launcher uses your authorized Android Debug Bridge (ADB) connection to reach local Supabase. Android needs no Caddy installation or certificate.
+You can run and hot-reload Discoveri over USB or Wi-Fi. The app uses bundled search results.
 
 ## Set up once
 
@@ -18,12 +18,12 @@ From the repository root, find the Android device ID.
 task client:mobile:list PLATFORM=android
 ```
 
-Copy the ID under **Connected physical devices**. Replace `YOUR_ANDROID_ID` below. Leave `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` unset for local development.
+Copy the ID under **Connected physical devices**. Replace `YOUR_ANDROID_ID` below.
 
 ```sh
 task dev:warm-start PLATFORM=android DEVICE='YOUR_ANDROID_ID'
 ```
 
-The task starts or reuses local Supabase. Search for **Kid A**. With the default seed, you should see Radiohead results. Press `r` in the terminal to hot reload or `q` to quit. The launcher removes its temporary device port on exit. [Local Docker setup](../../../project_plan/local-development.md#install-host-tools-for-the-work-you-do)
+Search for **Kid A** and look for Radiohead’s album. Press `r` to hot reload or `q` to quit.
 
-**Phone missing or disconnected?** Unlock it and check the USB authorization or the Wireless debugging screen. Rerun the list command after switching between USB and Wi-Fi, since the device ID can change. Restart the run task to create a fresh tunnel. To use a hosted database, see [hosted Supabase settings](../README.md#use-a-hosted-supabase-project-on-a-phone).
+**Phone missing or disconnected?** Unlock it and check USB authorization or Wireless debugging. Rerun the device list after switching between USB and Wi-Fi, since the device ID can change.

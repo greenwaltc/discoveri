@@ -28,7 +28,7 @@ Wire service dependencies at the entry point and make resource ownership explici
 | Flyweight | Many instances repeat the same immutable data and sharing it would measurably reduce memory use. Keep each instance's changing context with its owner. |
 | Private Class Data | Related fields need restricted access to preserve invariants across operations. Group them in a private data object and expose only the reads and updates that preserve those invariants. |
 
-The Supabase adapter translates RPC responses at the Flutter data boundary. The search screen consumes the repository interface. [Supabase adapter](../../apps/client/lib/data/supabase_search_repository.dart) · [Repository interface](../../apps/client/lib/data/search_repository.dart)
+The search screen consumes the repository interface. The app injects the bundled mock at startup. A future Adapter can translate an external service response into the same typed results. [Repository interface](../../apps/client/lib/data/search_repository.dart) · [Bundled mock](../../apps/client/lib/data/mock_search_repository.dart)
 
 ## Behavior and coordination
 
@@ -47,7 +47,7 @@ The Supabase adapter translates RPC responses at the Flutter data boundary. The 
 | Visitor | A stable set of types supports several operations that evolve independently. Give each operation a visitor that dispatches on the visited type and handles every supported variant. |
 | Template Method | An inherited workflow has a fixed sequence and a few well-defined steps that vary by subtype. Keep sequencing and shared invariants in the base implementation and define each hook's contract. |
 
-The Flutter selection controller uses Observer through `ChangeNotifier`. The import worker uses a Python generator to project track rows as they are read. [Selection controller](../../apps/client/lib/features/search/selection_controller.dart) · [Track projection](../../services/catalog-relational-worker/src/catalog_relational_worker/scratch.py)
+The Flutter selection controller uses Observer through `ChangeNotifier`. [Selection controller](../../apps/client/lib/features/search/selection_controller.dart)
 
 ## Related patterns
 

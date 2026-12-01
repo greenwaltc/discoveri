@@ -24,9 +24,6 @@ Prefer a design pattern when it addresses the specific point of variation or coo
 
 | Example | Owner |
 |---|---|
-| Supabase URL and publishable key | Public Flutter settings. Release tasks apply environment variable overrides to a build profile, then validate the pair before building. The hosted web bundle reads an adjacent public configuration file and mobile embeds the values. The debug launcher can discover the pair from local Supabase. |
-| Worker database connection and scratch volume | Job environment. Supply the database URL through secret injection and select the scratch volume through the temporary-directory setting. |
-| Import scope, snapshot and batch size | Worker CLI. Parse once into immutable settings before network or database work. |
 | RPC name, accepted query length and response fields | Versioned search contract. Each implementation enforces its boundary and uses the shared examples to verify compatibility. |
 | Catalog publication and rollback rules | Catalog SQL and migrations. Change deployed behavior through a new migration. |
 | Expected MBIDs, search titles and outcomes | Test fixtures. For disposable integration services, allow the runner to select host ports. |
@@ -35,5 +32,5 @@ Prefer a design pattern when it addresses the specific point of variation or coo
 
 1. Document each setting in the component README with its source, units, defaults or required status, valid values, precedence and when a change takes effect. Keep configuration scoped to its consuming component.
 2. Read external strings at startup. Parse once, validate ranges and related settings together, then pass typed values to consumers. Reject invalid or partial operator settings with an actionable diagnostic before side effects. Document intentional degraded modes, such as the Flutter shell with search unavailable.
-3. Keep public client settings separate from secrets. Mobile and web builds expose embedded values to users. Inject database credentials only into the worker process. Omit secrets from source, command arguments, object representations, logs and error messages.
+3. Keep public client settings separate from secrets. Mobile and web builds expose embedded values to users. Keep database credentials with the processes authorized to access the data. Omit secrets from source, command arguments, object representations, logs and error messages.
 4. Verify the normal entry point with defaults and an override. Exercise missing or invalid input and confirm failure leaves previously published data intact. Use injected collaborators or a local fixture for unit tests and run a separate integration check against the real adapter.

@@ -8,7 +8,8 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from client_config import CLIENT_DIR, ROOT, build_settings, search_defines
+ROOT = Path(__file__).resolve().parents[2]
+CLIENT_DIR = ROOT / "apps" / "client"
 
 BUILD_TARGETS = ("web", "apk", "appbundle", "ios", "ipa")
 WEB_OUTPUT = Path("build/web")
@@ -68,32 +69,20 @@ def run_sdk_command(bin_dir: Path, tool: str, arguments: Sequence[str]) -> int:
 
 
 def build_client(arguments: Sequence[str]) -> int:
-    """Build a release artifact with the selected Supabase profile."""
+    """Build a Flutter release artifact."""
     target = os.environ.get("FLUTTER_TARGET", "web")
-    profile = os.environ.get("APP_ENV", "dev")
     if target not in BUILD_TARGETS:
         raise ValueError(f"Set FLUTTER_TARGET to one of: {', '.join(BUILD_TARGETS)}.")
     options = {argument.split("=", 1)[0] for argument in arguments}
     if options & {"--help", "-h"}:
         return run_sdk_command(flutter_bin(), "flutter", ["build", target, "--help"])
-    if options & {"--dart-define", "--dart-define-from-file"}:
-        raise ValueError("Set client configuration through the profile or environment variables.")
     if target == "web" and options & {"--output", "--output-dir", "-o"}:
         raise ValueError("The web build writes to apps/client/build/web.")
 
-    settings = build_settings(profile, target)
-    if target == "web":
-        config_args = [f"--output={WEB_OUTPUT}"]
-    else:
-        config_args = [f"--dart-define={name}={value}" for name, value in settings.items()]
-    status = run_sdk_command(
-        flutter_bin(), "flutter", ["build", target, "--release", *arguments, *config_args]
+    output = [f"--output={WEB_OUTPUT}"] if target == "web" else []
+    return run_sdk_command(
+        flutter_bin(), "flutter", ["build", target, "--release", *arguments, *output]
     )
-    if status == 0 and target == "web":
-        (CLIENT_DIR / WEB_OUTPUT / "config.json").write_text(
-            json.dumps(settings, indent=2) + "\n", encoding="utf-8"
-        )
-    return status
 
 
 def main() -> int:
@@ -105,8 +94,6 @@ def main() -> int:
         if tool == "build":
             return build_client(arguments)
         sdk = flutter_bin()
-        if tool == "flutter" and arguments[:1] == ["run"]:
-            arguments += search_defines("web")
         return run_sdk_command(sdk, tool, arguments)
     except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
         print(f"Flutter SDK: {error}", file=sys.stderr)

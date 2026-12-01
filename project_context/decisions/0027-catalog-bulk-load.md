@@ -6,4 +6,4 @@ The earlier JSON loader used 2,000 rows by default, with 1–10,000 supported. O
 
 Typed COPY uses an owner-initialized, session-local stage with INSERT-only worker access. Verify ownership and merge entities and credits with a guarded function in one transaction. Both loaders used the lock-owning session. JSON remained during rolling upgrades.
 
-[ADR 0004](0004-catalog-generations.md) · [Catalog plan](../../project_plan/catalog.md) · [Worker guide](../../services/catalog-relational-worker/README.md) · [ADR 0031](0031-core-catalog-import.md)
+[ADR 0004](0004-catalog-generations.md) · [Catalog plan](../../project_plan/catalog.md) · Worker guide (`services/catalog-relational-worker/README.md` at `23cbd88`) · [ADR 0031](0031-core-catalog-import.md)

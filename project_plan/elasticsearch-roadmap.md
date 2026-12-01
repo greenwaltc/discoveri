@@ -2,7 +2,7 @@
 
 The first release should let a listener type into Discoveri’s Flutter search box and quickly recognize the artist, album, EP, or recording they meant. Spotify and Apple Music are references for the results a listener would expect. The starting inputs are a MusicBrainz snapshot, Elasticsearch, and the Flutter UI. The catalog pipeline, search interface, and ranking policy are open design choices.
 
-Develop and test on a **representative subset of MusicBrainz** through milestone 5. Use a repeatable subset from a dated snapshot that includes popular and obscure artists, ambiguous names and titles, and the aliases, credits, editions, and recordings needed to judge those cases. Include plausible competing results so the subset can expose ranking mistakes. Start full-dataset testing only after the catalog build, retrieval, ranking, and Flutter search pass their subset checks. Then rerun the same checks against the entire snapshot and test performance at full scale.
+Develop and test on a **representative subset of MusicBrainz** through milestone 5. Use the preserved Supabase catalog as the MusicBrainz source for a repeatable subset from a dated snapshot. Include popular and obscure artists, ambiguous names and titles, and the aliases, credits, editions, and recordings needed to judge those cases. Include plausible competing results so the subset can expose ranking mistakes. Start full-dataset testing only after the catalog build, retrieval, ranking, and Flutter search pass their subset checks. Then rerun the same checks against the entire snapshot and test performance at full scale. [Catalog source](catalog.md)
 
 ## 1. Define what a good result looks like
 

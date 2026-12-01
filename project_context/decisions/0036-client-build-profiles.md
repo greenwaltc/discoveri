@@ -1,5 +1,7 @@
 # 0036. Use Flutter build profiles with environment overrides
 
+[Superseded by the Elasticsearch development baseline](0040-elasticsearch-development-baseline.md).
+
 **Accepted · 2026-11-30**
 
 Use the same Taskfile release entry point locally and in CI. Keep dev, staging, and production defaults in client-owned JSON profiles. Resolve each public Supabase setting from its environment variable when present, then validate the pair before building.

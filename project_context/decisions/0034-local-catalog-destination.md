@@ -1,5 +1,7 @@
 # 0034. Publish local imports to the development database
 
+[Superseded by the Elasticsearch development baseline](0040-elasticsearch-development-baseline.md).
+
 **Accepted · 2026-11-30**
 
 Use the root `discoveri` Supabase project for both local Flutter search and worker publication. Keep the import Job and its temporary PostgreSQL instance in kind. Load and prepare each generation privately in Supabase, then use the existing validated pointer switch so searches continue during a refresh.

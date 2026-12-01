@@ -6,6 +6,6 @@ Flutter fetches 250-pixel Cover Art Archive front covers as rows enter view. Alb
 
 Choose artwork from all releases containing the exact recording, including singles. Rank official first, then earliest known date with unknown last, then MBID. Store only the reference. Public display rights remain open.
 
-[Cover Art Archive](https://coverartarchive.org/) · [API](https://musicbrainz.org/doc/Cover_Art_Archive/API) · [Search contract](../../contracts/search/README.md)
+[Cover Art Archive](https://coverartarchive.org/) · [API](https://musicbrainz.org/doc/Cover_Art_Archive/API) · Search contract (`contracts/search/README.md` at `23cbd88`)
 
 [0033](0033-release-group-artwork.md) updates the song cover preference and retains this edition ranking.

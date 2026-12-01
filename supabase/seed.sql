@@ -1597,7 +1597,6 @@ FROM (SELECT DISTINCT ON (generation_id, recording_mbid)
       FROM catalog.release_tracks ORDER BY generation_id, recording_mbid, release_mbid) AS t
 WHERE e.generation_id = t.generation_id AND e.group_name = 'songs' AND e.mbid = t.recording_mbid;
 
-SELECT catalog.build_search_documents(1);
 INSERT INTO catalog.active_generation (generation_id) VALUES (1);
 
 -- Release-group artwork for the chosen edition.

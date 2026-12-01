@@ -10,77 +10,21 @@ tasks:
       - task: dev:warm-start
 
   dev:warm-start:
-    desc: Start local Supabase and run Flutter (Chrome by default, or set PLATFORM and DEVICE)
+    desc: Run Flutter with mock search (Chrome by default, or set PLATFORM and DEVICE)
     cmds:
-      - task: dev:backend
       - task: '{{if or .PLATFORM .DEVICE}}client:run:mobile{{else}}client:run:web{{end}}'
 
-  dev:shutdown:
-    desc: Remove the local import cluster and stop Supabase, keeping database and snapshot data
-    cmds:
-      - mise exec -- sh scripts/dev/local-docker.sh check
-      - task: relational:shutdown
-      - task: supabase:stop
-
   dev:cleanup:
-    desc: Shut down local services and remove generated Flutter build files
+    desc: Remove generated Flutter build files
     cmds:
-      - task: dev:shutdown
       - task: client:clean
 
-  dev:backend:
-    desc: Start or reuse local Supabase and apply pending migrations without resetting data
-    cmds:
-      - mise exec -- sh scripts/dev/local-docker.sh start
-      - task: supabase:start
-      - task: supabase:migrate
-
   dev:check:
-    desc: Run the search contract, Flutter, and the offline importer suite
+    desc: Run Flutter and launcher checks
     cmds:
-      - task: contracts:search:check
       - task: client:check
       - task: client:test
-      - task: relational:check
 
-  relational:refresh:full:
-    desc: Import a full core snapshot into the local development database
-    cmds:
-      - task: relational:local
-        vars: { ACTION: full }
-
-  relational:refresh:subset:
-    desc: Import the development artist subset into the local development database
-    cmds:
-      - task: relational:local
-        vars: { ACTION: subset }
-
-  relational:recover:
-    desc: Reconcile or resume the specified full relational generation
-    cmds:
-      - task: relational:local
-        vars: { ACTION: recover }
-
-  relational:adopt:
-    desc: Adopt a fully loaded legacy generation using independently established entity counts
-    cmds:
-      - task: relational:local
-        vars: { ACTION: adopt }
-
-  relational:backfill-release-context:
-    aliases: [relational:stage-release-context]
-    desc: Prepare and select release-context ranking for a pinned active local generation
-    cmds:
-      - task: relational:local
-        vars: { ACTION: backfill-release-context }
-
-  relational:inspect:
-    desc: Check eligibility of the specified full relational generation
-    cmds:
-      - task: relational:local
-        vars: { ACTION: inspect }
-
-  # Component tasks for targeted development and recovery.
   tools:install:
     desc: Install the project CLI toolchain from the lockfile
     cmds:
@@ -91,14 +35,10 @@ tasks:
     cmds:
       - sh scripts/dev/check-tools.sh
 
-  contracts:search:check:
-    desc: Validate the YAML search RPC schemas and shared examples
-    cmds:
-      - mise exec -- uv run --locked --script contracts/search/check.py
-
   supabase:start:
     desc: Start local Supabase and load migrations and seed on first initialization
     cmds:
+      - mise exec -- sh scripts/dev/local-docker.sh start
       - mise exec -- supabase start
 
   supabase:status:
@@ -111,25 +51,10 @@ tasks:
     cmds:
       - mise exec -- supabase migration up
 
-  supabase:reset:
-    desc: Erase the local database, replay migrations and reload the MusicBrainz seed
-    cmds:
-      - mise exec -- supabase db reset
-
-  supabase:clear:
-    desc: Erase the local database and replay migrations without loading the seed
-    cmds:
-      - mise exec -- supabase db reset --no-seed
-
   supabase:stop:
     desc: Stop local Supabase and keep its data volumes
     cmds:
       - mise exec -- supabase stop
-
-  search:benchmark:
-    desc: Measure search RPC p95 with 20 clients (pass --condition and optional --rpc-version after --)
-    cmds:
-      - mise exec -- python tests/performance/search_latency.py {{.CLI_ARGS}}
 
   client:setup:
     desc: Resolve Flutter client dependencies
@@ -142,7 +67,7 @@ tasks:
       - mise exec -- python scripts/dev/flutter_sdk.py flutter clean
 
   client:run:web:
-    desc: Run Flutter in Chrome with hot reload and the search RPC
+    desc: Run Flutter in Chrome with hot reload and mock search
     cmds:
       - mise exec -- python scripts/dev/flutter_sdk.py flutter run -d chrome
 
@@ -164,7 +89,7 @@ tasks:
         vars: { ACTION: boot }
 
   client:run:mobile:
-    desc: Run Discoveri with hot reload and local Supabase (Android ADB or iPhone HTTPS on phones)
+    desc: Run Discoveri with hot reload and mock search
     cmds:
       - task: client:mobile:device
         vars: { ACTION: run }
@@ -193,8 +118,6 @@ tasks:
       PLATFORM: '{{.PLATFORM | default ""}}'
       DEVICE: '{{.DEVICE | default ""}}'
       APP_ID: '{{.APP_ID | default ""}}'
-      SUPABASE_URL: '{{.SUPABASE_URL | default ""}}'
-      SUPABASE_PUBLISHABLE_KEY: '{{.SUPABASE_PUBLISHABLE_KEY | default ""}}'
     cmds:
       - mise exec -- python scripts/dev/mobile_devices.py {{.ACTION}}
 
@@ -216,61 +139,13 @@ tasks:
       - mise exec -- python scripts/dev/flutter_sdk.py flutter test
 
   client:build:
-    desc: Build a release for APP_ENV (dev, staging, prod) and FLUTTER_TARGET (web, apk, appbundle, ios, ipa)
+    desc: Build a release for FLUTTER_TARGET (web, apk, appbundle, ios, ipa)
     env:
-      APP_ENV: '{{.APP_ENV | default "dev"}}'
       FLUTTER_TARGET: '{{.FLUTTER_TARGET | default "web"}}'
     cmds:
       - mise exec -- python scripts/dev/flutter_sdk.py build {{.CLI_ARGS}}
 
   client:build:web:
-    desc: Build the Flutter web client for APP_ENV (dev, staging, prod)
-    env:
-      APP_ENV: '{{.APP_ENV | default "dev"}}'
+    desc: Build the Flutter web client
     cmds:
       - FLUTTER_TARGET=web mise exec -- python scripts/dev/flutter_sdk.py build {{.CLI_ARGS}}
-
-  relational:local:
-    internal: true
-    cmds:
-      - task: dev:backend
-      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py {{.ACTION}} {{.CLI_ARGS}}
-
-  relational:status:
-    desc: Show local relational Jobs, preparation progress and active generation
-    cmds:
-      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py status
-
-  relational:stop:
-    desc: Cancel a specified local relational import Job and keep downloaded bytes
-    cmds:
-      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py stop {{.CLI_ARGS}}
-
-  relational:shutdown:
-    desc: Remove the local import kind cluster and its Jobs, preserving database and cache
-    cmds:
-      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py shutdown
-
-  relational:check:
-    desc: Run the relational worker's offline checks
-    dir: services/catalog-relational-worker
-    cmds:
-      - mise exec -- uv run --locked ruff check src tests ../../tests/integration ../../scripts/dev/relational_cluster.py
-      - mise exec -- uv run --locked mypy src
-      - mise exec -- uv run --locked python -m unittest discover -s tests
-
-  relational:integration:
-    desc: Verify catalog publication and recovery on disposable Supabase
-    cmds:
-      - mise exec -- uv run --locked --project services/catalog-relational-worker python tests/integration/check_relational_import.py {{.CLI_ARGS}}
-
-  relational:logs:
-    desc: Stream logs for a local relational import Job
-    cmds:
-      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py logs {{.CLI_ARGS}}
-
-  relational:expire:
-    desc: Run scoped maintenance on the local development catalog
-    cmds:
-      - task: relational:local
-        vars: { ACTION: expire }

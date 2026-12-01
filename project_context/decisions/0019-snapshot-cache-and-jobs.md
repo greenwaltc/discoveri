@@ -8,4 +8,4 @@ Mount a Git-ignored host cache into local kind through Colima. Replace atomicall
 
 Support explicit local full imports alongside fixtures and subset development. GKE runs full mode. Measure peak storage, runtime and concurrent search latency before schedule promotion.
 
-[0003](0003-musicbrainz-snapshot-imports.md) · [0009](0009-catalog-import-scope.md) · [Worker guide](../../services/catalog-relational-worker/README.md) · [GKE runbook](../../docs/runbooks/relational-catalog-refresh.md) · [ADR 0020](0020-resume-snapshot-downloads.md) · [ADR 0026](0026-partitioned-recording-staging.md) · [ADR 0031](0031-core-catalog-import.md)
+[0003](0003-musicbrainz-snapshot-imports.md) · [0009](0009-catalog-import-scope.md) · Worker guide (`services/catalog-relational-worker/README.md` at `23cbd88`) · GKE runbook (`docs/runbooks/relational-catalog-refresh.md` at `23cbd88`) · [ADR 0020](0020-resume-snapshot-downloads.md) · [ADR 0026](0026-partitioned-recording-staging.md) · [ADR 0031](0031-core-catalog-import.md)

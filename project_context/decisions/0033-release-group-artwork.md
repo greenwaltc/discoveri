@@ -8,4 +8,4 @@ Flutter uses the release-group thumbnail URL for both the recording and its albu
 
 The independent mapping can be added to a running candidate from its verified snapshot without replaying recording COPY or rebuilding search documents.
 
-[Original edition selection](0015-release-artwork.md) · [Client plan](../../project_plan/flutter-client.md) · [Search contract](../../contracts/search/README.md)
+[Original edition selection](0015-release-artwork.md) · [Client plan](../../project_plan/flutter-client.md) · Search contract (`contracts/search/README.md` at `23cbd88`)

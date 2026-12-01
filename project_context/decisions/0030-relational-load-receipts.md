@@ -6,4 +6,4 @@ Before COPY, persist source ranges, input counts, range width and projection ver
 
 Explicit legacy adoption verifies independently established counts, signed manifest and stored ordered credits. Audit method, digest, database login and time. Strict source-to-row reconciliation remains available. Both routes require search validation and atomic publication.
 
-[Resumable preparation](0029-resumable-relational-preparation.md) · [Recovery commands](../../services/catalog-relational-worker/README.md#verify-and-operate)
+[Resumable preparation](0029-resumable-relational-preparation.md) · Recovery commands (`services/catalog-relational-worker/README.md` at `23cbd88`)

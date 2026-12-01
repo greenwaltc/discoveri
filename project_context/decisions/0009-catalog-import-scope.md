@@ -9,4 +9,4 @@ Use one importer with two modes.
 
 Include mode and subset allowlist revision in the manifest and replay identity. Both modes share validation and atomic publication. Subset saves catalog and index space even when it scans the full source. Measure full-run time, peak storage and search latency before rollout.
 
-[Snapshot refresh decision](0003-musicbrainz-snapshot-imports.md) · [Publication decision](0004-catalog-generations.md) · [Worker guide](../../services/catalog-relational-worker/README.md) · [ADR 0019](0019-snapshot-cache-and-jobs.md)
+[Snapshot refresh decision](0003-musicbrainz-snapshot-imports.md) · [Publication decision](0004-catalog-generations.md) · Worker guide (`services/catalog-relational-worker/README.md` at `23cbd88`) · [ADR 0019](0019-snapshot-cache-and-jobs.md)

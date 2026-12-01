@@ -29,6 +29,25 @@ SearchHit _song(int id, String name) => SearchHit(
 );
 
 void main() {
+  testWidgets(
+    'the default app searches bundled results and handles no matches',
+    (tester) async {
+      await tester.pumpWidget(const DiscoveriApp());
+      final field = find.byType(TextField);
+
+      await tester.enterText(field, 'Violator Dep');
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
+      expect(find.text('Violator'), findsOneWidget);
+
+      await tester.enterText(field, 'zzxqpk');
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
+      expect(find.text('No matches. Try another search.'), findsOneWidget);
+      expect(find.text('Violator'), findsNothing);
+    },
+  );
+
   testWidgets('keeps a clipped recording qualifier visible in both views', (
     tester,
   ) async {

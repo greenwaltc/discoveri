@@ -6,4 +6,4 @@ The explicit local backfill Job prepares and selects release context for the sam
 
 Preparation ranges commit independently. A retry after a finished build proceeds to selection, and repeating selection is safe while the pinned generation and publication revision remain current. Regular imports select their ranking data in the existing generation publication transaction. The normal startup and scheduled workflows have no one-off backfill step.
 
-[Ranking decision](0035-search-ranking-signals.md) · [Backfill runbook](../../docs/runbooks/relational-catalog-refresh.md#backfill-release-context-for-the-active-local-catalog) · [Activation migration](../../supabase/migrations/20261130000600_activate_release_context_backfill.sql)
+[Ranking decision](0035-search-ranking-signals.md) · Backfill runbook (`docs/runbooks/relational-catalog-refresh.md` at `23cbd88`) · Activation migration (`supabase/migrations/20261130000600_activate_release_context_backfill.sql` at `23cbd88`)
