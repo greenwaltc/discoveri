@@ -2,7 +2,7 @@
 
 Open the ADRs for the affected component. An accepted decision can precede implementation.
 
-**Client.** [0001 Flutter and scope](0001-flutter-and-search-scope.md) · [0011 Mobile layout](0011-mobile-up-client.md) · [0012 SDK pin](0012-flutter-sdk-selection.md) · [0013 Clear and labels](0013-search-clear-and-row-labels.md) · [0015 Artwork](0015-release-artwork.md) · [0032 Session selection](0032-session-selection.md) · [0033 Shared cover art](0033-release-group-artwork.md)
+**Client.** [0001 Flutter and scope](0001-flutter-and-search-scope.md) · [0011 Mobile layout](0011-mobile-up-client.md) · [0012 SDK pin](0012-flutter-sdk-selection.md) · [0013 Clear and labels](0013-search-clear-and-row-labels.md) · [0015 Artwork](0015-release-artwork.md) · [0032 Session selection](0032-session-selection.md) · [0033 Shared cover art](0033-release-group-artwork.md) · [0036 Build profiles](0036-client-build-profiles.md)
 
 **Search.** [0002 Supabase RPC](0002-supabase-search.md) · [0008 YAML contract](0008-yaml-search-contract.md) · [0016 Global rank and latency](0016-globally-ranked-search.md) · [0017 Candidate tiers](0017-search-candidate-work.md) · [0018 Database baseline](0018-initial-database-baseline.md) · [0035 V2 relevance signals](0035-search-ranking-signals.md)
 

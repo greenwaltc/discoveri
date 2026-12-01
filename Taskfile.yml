@@ -203,7 +203,7 @@ tasks:
       - mise exec -- python scripts/dev/flutter_sdk.py dart format lib test integration_test
 
   client:check:
-    desc: Check the device launcher, Dart formatting and Flutter static analysis
+    desc: Check the client build and device launchers, Dart formatting and Flutter static analysis
     cmds:
       - mise exec -- python -B -m unittest discover -s scripts/dev
       - mise exec -- python scripts/dev/flutter_sdk.py dart format --output=none --set-exit-if-changed lib test integration_test
@@ -214,10 +214,20 @@ tasks:
     cmds:
       - mise exec -- python scripts/dev/flutter_sdk.py flutter test
 
-  client:build:web:
-    desc: Build the Flutter web client for release
+  client:build:
+    desc: Build a release for APP_ENV (dev, staging, prod) and FLUTTER_TARGET (web, apk, appbundle, ios, ipa)
+    env:
+      APP_ENV: '{{.APP_ENV | default "dev"}}'
+      FLUTTER_TARGET: '{{.FLUTTER_TARGET | default "web"}}'
     cmds:
-      - mise exec -- python scripts/dev/flutter_sdk.py flutter build web --release
+      - mise exec -- python scripts/dev/flutter_sdk.py build {{.CLI_ARGS}}
+
+  client:build:web:
+    desc: Build the Flutter web client for APP_ENV (dev, staging, prod)
+    env:
+      APP_ENV: '{{.APP_ENV | default "dev"}}'
+    cmds:
+      - FLUTTER_TARGET=web mise exec -- python scripts/dev/flutter_sdk.py build {{.CLI_ARGS}}
 
   relational:local:
     internal: true

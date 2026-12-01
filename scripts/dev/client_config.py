@@ -1,13 +1,16 @@
-"""Pass the public Supabase settings to Flutter development runs."""
+"""Resolve the public Supabase settings for Flutter runs and release builds."""
 
 import json
 import os
 import subprocess
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
+CLIENT_DIR = ROOT / "apps" / "client"
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+BUILD_PROFILES = ("dev", "staging", "prod")
+SETTING_NAMES = ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY")
 
 
 def local_settings() -> tuple[str, str]:
@@ -48,6 +51,33 @@ def supplied_settings() -> tuple[str, str]:
     )
 
 
+def build_settings(profile: str, target: str) -> dict[str, str]:
+    """Merge release defaults with environment variables and validate the pair."""
+    if profile not in BUILD_PROFILES:
+        raise ValueError(f"Set APP_ENV to one of: {', '.join(BUILD_PROFILES)}.")
+    path = CLIENT_DIR / "config" / f"{profile}.json"
+    try:
+        defaults = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise ValueError(f"Read valid JSON from apps/client/config/{path.name}.") from error
+    if not isinstance(defaults, dict) or defaults.keys() != set(SETTING_NAMES) or any(
+        not isinstance(value, str) for value in defaults.values()
+    ):
+        raise ValueError(
+            f"{path.name} must contain SUPABASE_URL and "
+            "SUPABASE_PUBLISHABLE_KEY as strings."
+        )
+
+    settings = {name: os.environ.get(name, defaults[name]) for name in SETTING_NAMES}
+    url, key = (settings[name] for name in SETTING_NAMES)
+    if target == "web" and not url and not key:
+        return {}
+    if not url or not key:
+        raise ValueError("Set both SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.")
+    validate_settings(url, key, allow_local_http=False)
+    return settings
+
+
 def search_defines(
     platform: str, *, physical: bool = False, settings: tuple[str, str] | None = None
 ) -> list[str]:
@@ -73,27 +103,37 @@ def search_defines(
     )
 
 
-def flutter_defines(url: str, key: str, *, android_emulator: bool = False) -> list[str]:
-    """Validate the resolved debug endpoint and encode the two public Flutter settings."""
-    endpoint = urlsplit(url)
+def validate_settings(url: str, key: str, *, allow_local_http: bool) -> SplitResult:
+    """Validate settings at the launcher boundary and return the parsed URL."""
+    try:
+        endpoint = urlsplit(url)
+        endpoint.port  # Force validation of any explicit port.
+    except ValueError:
+        raise ValueError("Use a valid Supabase project URL.") from None
     if endpoint.path.rstrip("/").endswith("/rest/v1"):
         raise ValueError("Use the Supabase project base URL without /rest/v1.")
-    if endpoint.username is not None or not (
-        endpoint.hostname
-        and (
-            endpoint.scheme == "https"
-            or (
-                endpoint.scheme == "http"
-                and endpoint.hostname in LOOPBACK_HOSTS | {"10.0.2.2"}
-            )
-        )
+    is_local_http = (
+        endpoint.scheme == "http" and endpoint.hostname in LOOPBACK_HOSTS | {"10.0.2.2"}
+    )
+    if (
+        not endpoint.hostname
+        or endpoint.username is not None
+        or not (endpoint.scheme == "https" or (allow_local_http and is_local_http))
+        or (not allow_local_http and (endpoint.query or endpoint.fragment))
     ):
-        raise ValueError("Use an HTTPS Supabase URL or a local development endpoint.")
+        suffix = " or a local development endpoint" if allow_local_http else ""
+        raise ValueError(f"Use an HTTPS Supabase project URL{suffix}.")
     if not key.startswith("sb_publishable_"):
         raise ValueError(
             "Set SUPABASE_PUBLISHABLE_KEY to the project's publishable key."
         )
 
+    return endpoint
+
+
+def flutter_defines(url: str, key: str, *, android_emulator: bool = False) -> list[str]:
+    """Validate the resolved debug endpoint and encode the two public Flutter settings."""
+    endpoint = validate_settings(url, key, allow_local_http=True)
     if android_emulator and endpoint.hostname in LOOPBACK_HOSTS:
         port = f":{endpoint.port}" if endpoint.port is not None else ""
         url = endpoint._replace(netloc=f"10.0.2.2{port}").geturl()

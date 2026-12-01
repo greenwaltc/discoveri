@@ -33,6 +33,7 @@ Run from the repository root. `task --list --sort=none` lists the composed tasks
 | `task dev:shutdown` | Delete the local import cluster and its Jobs, then stop local Supabase with its volumes preserved. |
 | `task dev:cleanup` | Run shutdown, then clear Flutter build output and generated package metadata. |
 | `task dev:backend` | Start and migrate Supabase for work without a Flutter session. |
+| `task client:build` | Build a Flutter release for a selected environment and platform. [Build options](../apps/client/README.md#build-by-environment) |
 | `task relational:refresh:full` or `task relational:refresh:subset` | Import MusicBrainz in kind and publish a full or artist-scoped catalog to local `discoveri` Supabase. [Relational importer](../services/catalog-relational-worker/README.md) |
 | `task dev:check` | Check the search contract, analyze and test Flutter, and run offline worker checks. Use `task relational:integration -- --kind` for a disposable fixture import and public search. |
 

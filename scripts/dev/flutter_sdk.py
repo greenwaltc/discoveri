@@ -8,10 +8,10 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from client_config import search_defines
+from client_config import CLIENT_DIR, ROOT, build_settings, search_defines
 
-ROOT = Path(__file__).resolve().parents[2]
-CLIENT_DIR = ROOT / "apps" / "client"
+BUILD_TARGETS = ("web", "apk", "appbundle", "ios", "ipa")
+WEB_OUTPUT = Path("build/web")
 
 
 def flutter_bin() -> Path:
@@ -67,13 +67,44 @@ def run_sdk_command(bin_dir: Path, tool: str, arguments: Sequence[str]) -> int:
     return subprocess.run([bin_dir / tool, *arguments], cwd=CLIENT_DIR, env=env).returncode
 
 
+def build_client(arguments: Sequence[str]) -> int:
+    """Build a release artifact with the selected Supabase profile."""
+    target = os.environ.get("FLUTTER_TARGET", "web")
+    profile = os.environ.get("APP_ENV", "dev")
+    if target not in BUILD_TARGETS:
+        raise ValueError(f"Set FLUTTER_TARGET to one of: {', '.join(BUILD_TARGETS)}.")
+    options = {argument.split("=", 1)[0] for argument in arguments}
+    if options & {"--help", "-h"}:
+        return run_sdk_command(flutter_bin(), "flutter", ["build", target, "--help"])
+    if options & {"--dart-define", "--dart-define-from-file"}:
+        raise ValueError("Set client configuration through the profile or environment variables.")
+    if target == "web" and options & {"--output", "--output-dir", "-o"}:
+        raise ValueError("The web build writes to apps/client/build/web.")
+
+    settings = build_settings(profile, target)
+    if target == "web":
+        config_args = [f"--output={WEB_OUTPUT}"]
+    else:
+        config_args = [f"--dart-define={name}={value}" for name, value in settings.items()]
+    status = run_sdk_command(
+        flutter_bin(), "flutter", ["build", target, "--release", *arguments, *config_args]
+    )
+    if status == 0 and target == "web":
+        (CLIENT_DIR / WEB_OUTPUT / "config.json").write_text(
+            json.dumps(settings, indent=2) + "\n", encoding="utf-8"
+        )
+    return status
+
+
 def main() -> int:
-    if len(sys.argv) < 2 or sys.argv[1] not in ("flutter", "dart"):
-        print("Usage: flutter_sdk.py {flutter|dart} [arguments]", file=sys.stderr)
+    if len(sys.argv) < 2 or sys.argv[1] not in ("flutter", "dart", "build"):
+        print("Usage: flutter_sdk.py {flutter|dart|build} [arguments]", file=sys.stderr)
         return 2
     try:
-        sdk = flutter_bin()
         tool, *arguments = sys.argv[1:]
+        if tool == "build":
+            return build_client(arguments)
+        sdk = flutter_bin()
         if tool == "flutter" and arguments[:1] == ["run"]:
             arguments += search_defines("web")
         return run_sdk_command(sdk, tool, arguments)

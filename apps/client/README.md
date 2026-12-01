@@ -15,17 +15,37 @@ task client:doctor
 task dev:cold-start
 ```
 
-Run these from the repository root. Use `task dev:warm-start` for later sessions with the same dependencies. Use `task dev:check` for verification, `task client:format` to apply formatting, or `task client:build:web` to generate `apps/client/build/web/`. [Local development workflows](../../project_plan/local-development.md#local-development-workflows)
+Run these from the repository root. Use `task dev:warm-start` for later sessions with the same dependencies. Use `task dev:check` for verification and `task client:format` to apply formatting. [Local development workflows](../../project_plan/local-development.md#local-development-workflows)
 
 The web and virtual mobile run tasks read the API URL and publishable key from local `discoveri` Supabase. They use the host loopback address on Chrome and iOS Simulator and `10.0.2.2` on Android emulators. Try `Kid A` against the seed or the active MusicBrainz import. [Local Supabase setup](../../supabase/README.md)
 
 To run against another Supabase project, export both `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in your shell before running Task. Direct Flutter launches can pass those same names with `--dart-define`. Use a publishable key and an HTTPS project URL for nonlocal projects.
 
-For a hosted web build, serve a public `config.json` beside `index.html` with the two settings shown below. `task client:build:web` includes an empty object as a placeholder. Supply the file at deployment, set its cache policy to revalidate, and reload the page to pick up changes. Explicit Dart defines take precedence as a pair. Missing or invalid configuration leaves the screen available with search disabled.
+## Build by environment
 
-```json
-{"SUPABASE_URL": "https://project.example", "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_example"}
+Run the release tasks from the repository root. Export the public Supabase settings for your target environment or fill them in under `config/`. The checked-in profiles have empty defaults so each checkout or CI environment can supply its own project.
+
+For example, build an Android app bundle against staging.
+
+```sh
+export SUPABASE_URL='https://your-staging-project.supabase.co'
+export SUPABASE_PUBLISHABLE_KEY='sb_publishable_REPLACE_ME'
+APP_ENV=staging FLUTTER_TARGET=appbundle task client:build
 ```
+
+For a production iOS archive, supply the production project's URL and key, then run `APP_ENV=prod FLUTTER_TARGET=ipa task client:build`. In CI, set the same variables on the build job for the target environment.
+
+| Variable | Accepted values and default |
+|---|---|
+| `APP_ENV` | `dev` (default), `staging` or `prod`. Selects `config/<environment>.json`. |
+| `FLUTTER_TARGET` | `web` (default), `apk`, `appbundle`, `ios` or `ipa`. The `client:build:web` task always builds web. |
+| `SUPABASE_URL` | HTTPS project base URL without `/rest/v1`. Defaults to the selected profile's value. |
+| `SUPABASE_PUBLISHABLE_KEY` | The same project's public `sb_publishable_…` key. Defaults to the selected profile's value. |
+
+Exported Supabase variables override the profile independently, including explicit empty values. The resolved pair must be complete when supplied. Use only public client settings. Forward target-specific Flutter options after `--`, such as `--base-href=/discoveri/` for web or `--no-codesign` for an unsigned `ios` build. The task manages Dart defines and the web output path.
+
+- **Web** writes `apps/client/build/web/` and puts the resolved pair in `config.json` beside `index.html`. With both values empty, the file is `{}` and the bundle can be promoted to any environment. Supply the target pair in that file at deployment, use a cache policy that revalidates, and reload the page to pick up changes. Missing or invalid runtime settings leave search unavailable.
+- **Android and iOS** require the pair during the build. Flutter embeds it as Dart defines, so switching projects requires a rebuild. Android needs the Android SDK and iOS needs Xcode on macOS. The platform projects control app identifiers and signing. Android currently uses debug signing. Set up release signing before distribution.
 
 ## Choose a mobile device
 

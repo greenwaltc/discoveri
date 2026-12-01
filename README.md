@@ -16,8 +16,11 @@ Set up the host tools and run these tasks from the repository root. If Task is a
 | `task dev:warm-start` | Daily use. Start or reuse Supabase, apply pending migrations and launch Flutter. |
 | `task dev:shutdown` | After quitting Flutter, remove the local import cluster and its Jobs, then stop Supabase. |
 | `task dev:cleanup` | Shut down local services and clear generated Flutter build files. |
+| `APP_ENV=staging task client:build:web` | Build a release web bundle using the staging client profile and shell overrides. |
 
 Both starts open Chrome by default. Pass `PLATFORM` and `DEVICE` to run on a mobile target. Shutdown and cleanup preserve the database and MusicBrainz download cache. [Lifecycle and additional workflows](project_plan/local-development.md#local-development-workflows) · [Android](apps/client/guides/android-device.md) · [iPhone](apps/client/guides/ios-device.md)
+
+Use the same client build workflow locally and in CI for web, Android, and iOS. [Environment profiles and build commands](apps/client/README.md#build-by-environment)
 
 ## Import the full catalog locally
 

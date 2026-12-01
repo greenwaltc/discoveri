@@ -22,7 +22,7 @@ Review substitutions with the same observable examples. A repository fake must p
 
 | Example | Owner |
 |---|---|
-| Supabase URL and publishable key | Public Flutter settings, validated together at startup. The hosted web bundle reads an adjacent public configuration file. The development launcher can discover the pair from local Supabase. |
+| Supabase URL and publishable key | Public Flutter settings. Release tasks apply environment variable overrides to a build profile, then validate the pair before building. The hosted web bundle reads an adjacent public configuration file and mobile embeds the values. The debug launcher can discover the pair from local Supabase. |
 | Worker database connection and scratch volume | Job environment. Supply the database URL through secret injection and select the scratch volume through the temporary-directory setting. |
 | Import scope, snapshot and batch size | Worker CLI. Parse once into immutable settings before network or database work. |
 | RPC name, accepted query length and response fields | Versioned search contract. Each implementation enforces its boundary and uses the shared examples to verify compatibility. |

@@ -21,6 +21,6 @@ flowchart TD
 
 **Recovery.** Revert a workload by restoring its previous digest in Git. Keep migrations compatible with the prior app and installed mobile clients, and defer destructive schema changes until safe. Catalog rollback uses the database generation pointer. Test these recovery paths separately.
 
-**Mobile distribution.** The mobile workflow builds iOS on a macOS runner and Android on a compatible runner. Keep signing credentials in CI secrets. TestFlight and Android internal testing receive the first builds. Record the build version and target Supabase environment for each artifact.
+**Client builds.** Use `task client:build:web` with both public settings empty for the portable web bundle. Supply the target environment's `config.json` at deployment. For mobile, select `APP_ENV` and `FLUTTER_TARGET` for `task client:build` and export the target project's public settings from the CI environment. Build iOS on a macOS runner and Android on a compatible runner. Keep signing credentials in CI secrets. TestFlight and Android internal testing receive the first builds. Record the build version and target Supabase environment for each artifact. [Environment profiles and build commands](../apps/client/README.md#build-by-environment)
 
 **Independent check.** Render every overlay, deploy the fixture Job to kind, and prove that a failing migration stops deployment and a passing fixture import makes results available over HTTPS in staging.
