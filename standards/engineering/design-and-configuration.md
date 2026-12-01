@@ -16,6 +16,8 @@ Apply the **single responsibility principle** to decisions. A unit should have o
 
 Review substitutions with the same observable examples. A repository fake must preserve the distinction between an empty response and a failed request. A factory that reads ambient state inside business logic makes the dependency harder to replace. [Flutter architecture recommendations](https://docs.flutter.dev/app-architecture/recommendations) · [Effective Dart design](https://dart.dev/effective-dart/design) · [Dart constructors](https://dart.dev/language/constructors)
 
+Prefer a design pattern when it addresses the specific point of variation or coordination you identified. Keep the implementation proportional to that need. [Design patterns](design-patterns.md)
+
 ## Decide where a value belongs
 
 **Do not hard-code deployment values in application logic.** Hosts, credentials, deployment paths and settings an operator needs to tune enter through the component’s documented configuration boundary. Give shared product rules and implementation defaults a single owner and a descriptive name with units. Keep protocol identifiers, migration history, framework conventions, individual layout literals and deterministic fixture expectations beside the code or data that defines their meaning. A test can assert a literal contract limit independently so changing the implementation cannot silently change the expectation.
