@@ -31,6 +31,16 @@ The canonical search migration indexes the existing name keys, edition mappings 
 
 `task relational:integration` runs publication, rollback, seed-specific SQL and anonymous HTTP smoke tests on disposable Supabase projects. The SQL tests expect seed generation 1 and create a synthetic second generation in a rolled-back transaction. The HTTP smoke test checks ranked search and that the catalog schema is private.
 
+## Preview selection inference
+
+1. Start the local stack with `task dev:backend`.
+2. Copy `supabase/functions/.env.example` to the ignored `supabase/functions/.env.local`. Supply your server-only `OPENAI_API_KEY` and an `OPENAI_INFERENCE_MODEL` that your OpenAI project can call through the Responses API. Missing settings leave inference unavailable.
+3. Run `task supabase:serve:inference` in a dedicated terminal. In another terminal, run `task client:run:web`, add at least one search result to the bucket, and tap **Analyze selection**. Quit the serve task with Ctrl+C when finished.
+
+The function accepts anonymous calls. Any caller that can reach a configured endpoint can trigger a billed OpenAI request.
+
+Use Node.js with native TypeScript support to exercise the handler with fixture responses via `node --test supabase/functions/selection-inference-v1/handler.test.ts`. [Inference contract](../contracts/selection-inference/README.md)
+
 ## Initial database baseline
 
 The [initial migration](migrations/20261127000400_initial_catalog.sql) is for an empty Supabase database. It defines the catalog, prepared search data, ingestion procedures and grants. The seed and snapshot worker build prefix winners with the search documents.

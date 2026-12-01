@@ -26,6 +26,7 @@ flowchart LR
 | Component plan | Planned code location | Interface other components use |
 |---|---|---|
 | [Flutter client](flutter-client.md) | `apps/client/` | Dart search repository, result list, selection, entity links |
+| [Selection inference preview](flutter-client.md#selection-inference-preview) | `apps/client/`, `supabase/functions/` | Anonymous inference request and text summary |
 | [Search and RPC](search.md) | `supabase/migrations/`, `contracts/search/` | Versioned public search function and candidate index builder |
 | [Ranking implementation guides](search.md#implementing-the-ranking-changes) | Search RPC, relational worker and Flutter repository | Three planned v2 signals and a separate ListenBrainz feasibility outline |
 | [Catalog database](catalog.md) | `supabase/migrations/`, `supabase/tests/` | Generation-scoped writes, validation, publication and rollback |
@@ -37,7 +38,7 @@ flowchart LR
 | [Build and delivery](delivery.md) | `.github/workflows/`, `deploy/kubernetes/`, `deploy/argocd/` | Docker images, migrations, manifests and mobile releases |
 | [Acceptance and benchmarks](acceptance.md) | `tests/fixtures/`, `tests/integration/`, `tests/performance/` | Repeatable fixtures, expected matches, and measured release evidence |
 
-The application uses a web client image and a relational importer image. The importer publishes in the Supabase project serving search for that environment. GKE hosts the web build and runs import Jobs. Mobile builds go to internal distribution. Managed Supabase serves search and stores the catalog outside the cluster. Supabase Auth is reserved for future account features.
+The application uses a web client image and a relational importer image. The importer publishes in the Supabase project serving search for that environment. GKE hosts the web build and runs import Jobs. Mobile builds go to internal distribution. Managed Supabase serves search and stores the catalog outside the cluster. A Supabase Edge Function hosts the anonymous inference preview.
 
 ## Suggested build order
 
