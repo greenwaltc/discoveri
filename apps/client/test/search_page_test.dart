@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:discoveri/data/search_repository.dart';
+import 'package:discoveri/data/supabase_selection_inference_repository.dart';
 import 'package:discoveri/main.dart';
 import 'package:discoveri/models/search_results.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _PendingSearch implements SearchRepository {
@@ -29,6 +33,57 @@ SearchHit _song(int id, String name) => SearchHit(
 );
 
 void main() {
+  testWidgets('submits the current bucket without a user session', (
+    tester,
+  ) async {
+    final search = _PendingSearch();
+    http.Request? captured;
+    final client = MockClient((request) async {
+      captured = request;
+      return http.Response('{"summary":"Both use layered vocals."}', 200);
+    });
+    addTearDown(client.close);
+    await tester.pumpWidget(
+      DiscoveriApp(
+        searchRepository: search,
+        inferenceRepository: SupabaseSelectionInferenceRepository(
+          client: client,
+          baseUrl: Uri.https('discoveri.example', ''),
+          publishableKey: 'sb_publishable_fixture',
+        ),
+      ),
+    );
+    final selected = _song(1, 'Lanterns');
+    await tester.enterText(find.byType(TextField), 'Lanterns');
+    await tester.pump(const Duration(milliseconds: 200));
+    search.responses.single.complete([selected, _song(2, 'Other result')]);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Add Lanterns (Song) to selection'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Selected (1)'));
+    await tester.pumpAndSettle();
+    expect(captured, isNull);
+    await tester.tap(find.text('Analyze selection'));
+    await tester.pumpAndSettle();
+
+    final request = captured!;
+    expect(request.url.path, '/functions/v1/selection-inference-v1');
+    expect(request.headers['Authorization'], isNull);
+    expect(request.headers['apikey'], 'sb_publishable_fixture');
+    expect(jsonDecode(request.body), {
+      'selection': [
+        {
+          'type': 'song',
+          'mbid': selected.mbid,
+          'display_name': 'Lanterns',
+          'subtype': 'Recording',
+          'artist_credit': 'Écho 夜',
+        },
+      ],
+    });
+    expect(find.text('Both use layered vocals.'), findsOneWidget);
+  });
+
   testWidgets('keeps a clipped recording qualifier visible in both views', (
     tester,
   ) async {

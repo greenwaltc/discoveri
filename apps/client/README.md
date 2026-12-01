@@ -6,6 +6,8 @@ The results list and selection sheet use the same two-line title renderer. If a 
 
 Tap a row to open its MusicBrainz page. Use the plus to add an item and the checkmark to remove it. **Selected** opens the list in the order you added items. Use the remove control on a row or **Remove all** at the bottom of the sheet. The selection survives new searches and clearing the query. It resets on a fresh app launch.
 
+Configured debug builds offer **Analyze selection** in the selection sheet. It sends a snapshot of up to 20 items through Supabase and displays a short model-generated summary of possible musical connections. The preview works without signing in. [Local inference setup](../../supabase/README.md#preview-selection-inference)
+
 Use **Flutter 3.50.0** with its bundled **Dart 3.14.0**. Extract the SDK to `.local/flutter/` at the repository root, or run `fvm use 3.50.0` in `apps/client/` to create FVM's local SDK link. For a manual installation elsewhere, set `FLUTTER_SDK` to the SDK directory that contains `bin/`. [Flutter SDK archive](https://docs.flutter.dev/install/archive) · [FVM project SDK setup](https://fvm.app/documentation/guides/android-studio)
 
 Client tasks check the version in [`.fvmrc`](.fvmrc) before running Flutter or Dart. They look for `FLUTTER_SDK`, the project's FVM link, the repository's `.local/flutter/` installation, then Flutter on PATH, in that order. Each uses Dart from the same SDK. Install the pinned Task CLI as part of the [project toolchain setup](../../project_plan/local-development.md#install-the-project-clis).

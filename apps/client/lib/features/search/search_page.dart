@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/search_repository.dart';
+import '../../data/selection_inference_repository.dart';
 import '../../models/search_results.dart';
 import 'search_controller.dart';
 import 'search_results_sliver.dart';
@@ -11,11 +12,13 @@ class SearchPage extends StatefulWidget {
   const SearchPage({
     required this.repository,
     required this.openLink,
+    this.inferenceRepository,
     super.key,
   });
 
   final Future<bool> Function(Uri) openLink;
   final SearchRepository? repository;
+  final SelectionInferenceRepository? inferenceRepository;
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -79,7 +82,10 @@ class _SearchPageState extends State<SearchPage> {
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
-      builder: (context) => SelectionSheet(selection: _selection),
+      builder: (context) => SelectionSheet(
+        selection: _selection,
+        inferenceRepository: widget.inferenceRepository,
+      ),
     );
   }
 

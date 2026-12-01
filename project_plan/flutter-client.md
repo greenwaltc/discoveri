@@ -26,6 +26,10 @@ Visible rows fetch covers separately from search. Use the chosen edition’s rel
 
 For physical debug runs, the launcher discovers local Supabase and supplies a reachable URL for the Flutter session. Android uses a device loopback port forwarded over ADB. iPhone uses Caddy over Wi-Fi and the standard iOS certificate trust settings. [Android workflow](../apps/client/guides/android-device.md) · [iPhone workflow](../apps/client/guides/ios-device.md)
 
+## Selection inference preview
+
+The debug selection sheet submits an ordered snapshot through an injected repository without a user session. A Supabase Edge Function sends bounded catalog metadata to OpenAI and returns a short summary. The versioned contract keeps provider credentials and model selection on the server. Authorization and abuse controls are deferred. Weighted matching and catalog-backed results can build on this request path. [Inference contract](../contracts/selection-inference/README.md) · [Hosting decision](../project_context/decisions/0037-selection-inference-proxy.md)
+
 **Ready when** a keyboard or touch user can enter a query, distinguish an EP from an album and open the correct entity. Simulate a slow first response followed by a fast second one, clearing the field in flight, an empty response and a failed request. Add results from two searches, clear the field, then remove an entry from the review sheet and confirm its result row is deselected on the next search. Run the same interaction on a browser and in iOS and Android builds.
 
 Reference: [Supabase Flutter RPC](https://supabase.com/docs/reference/dart/rpc).

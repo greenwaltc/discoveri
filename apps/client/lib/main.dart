@@ -7,7 +7,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'config/supabase_config.dart';
 import 'config/web_config.dart';
 import 'data/search_repository.dart';
+import 'data/selection_inference_repository.dart';
 import 'data/supabase_search_repository.dart';
+import 'data/supabase_selection_inference_repository.dart';
 import 'features/search/search_page.dart';
 
 Future<void> main() async {
@@ -28,6 +30,13 @@ Future<void> main() async {
               publishableKey: config.publishableKey,
             )
           : null,
+      inferenceRepository: kDebugMode && config != null
+          ? SupabaseSelectionInferenceRepository(
+              client: client,
+              baseUrl: config.url,
+              publishableKey: config.publishableKey,
+            )
+          : null,
     ),
   );
 }
@@ -35,12 +44,14 @@ Future<void> main() async {
 class DiscoveriApp extends StatelessWidget {
   const DiscoveriApp({
     this.searchRepository,
+    this.inferenceRepository,
     this.openLink = launchUrl,
     super.key,
   });
 
   final Future<bool> Function(Uri) openLink;
   final SearchRepository? searchRepository;
+  final SelectionInferenceRepository? inferenceRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +71,11 @@ class DiscoveriApp extends StatelessWidget {
       ),
       home: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
-        child: SearchPage(repository: searchRepository, openLink: openLink),
+        child: SearchPage(
+          repository: searchRepository,
+          inferenceRepository: inferenceRepository,
+          openLink: openLink,
+        ),
       ),
     );
   }

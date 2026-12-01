@@ -1,13 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/selection_inference_repository.dart';
 import 'search_hit_tile.dart';
 import 'selection_controller.dart';
+import 'selection_inference_dialog.dart';
 
 /// Reviews the same selection that the search results edit.
 class SelectionSheet extends StatelessWidget {
-  const SelectionSheet({required this.selection, super.key});
+  const SelectionSheet({
+    required this.selection,
+    this.inferenceRepository,
+    super.key,
+  });
 
   final SelectionController selection;
+  final SelectionInferenceRepository? inferenceRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +88,26 @@ class SelectionSheet extends StatelessWidget {
                     child: TextButton(
                       onPressed: selection.clear,
                       child: const Text('Remove all'),
+                    ),
+                  ),
+                if (inferenceRepository
+                    case final SelectionInferenceRepository repository
+                    when items.isNotEmpty)
+                  FilledButton(
+                    onPressed: items.length > inferenceSelectionLimit
+                        ? null
+                        : () => showDialog<void>(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (_) => SelectionInferenceDialog(
+                              repository: repository,
+                              items: items,
+                            ),
+                          ),
+                    child: Text(
+                      items.length > inferenceSelectionLimit
+                          ? 'Select up to $inferenceSelectionLimit items to analyze'
+                          : 'Analyze selection',
                     ),
                   ),
               ],

@@ -125,6 +125,11 @@ tasks:
     cmds:
       - mise exec -- supabase stop
 
+  supabase:serve:inference:
+    desc: Serve local Edge Functions with inference preview settings
+    cmds:
+      - mise exec -- supabase functions serve --env-file supabase/functions/.env.local
+
   search:benchmark:
     desc: Measure search RPC p95 with 20 clients (pass --condition and optional --rpc-version after --)
     cmds:
