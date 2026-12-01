@@ -39,7 +39,7 @@ Run from the repository root. `task --list --sort=none` lists the composed tasks
 
 Starts use Chrome by default. For mobile, supply both values, for example `task dev:warm-start PLATFORM=android DEVICE=Pixel_7`. Press `q` in the Flutter terminal before shutdown or cleanup so Flutter releases its device connection and proxy. Run teardown on the same reachable Docker context used for startup. Both teardown tasks preserve database volumes, the snapshot cache and the shared Docker engine. Use `client:mobile:shutdown` to stop a selected emulator or simulator.
 
-When a component changes, check the workflows that set it up, run it, verify it, or tear it down. Update the affected tasks and guides in the same change. Put first-run setup in cold start and shared service startup in the relevant child task so both cold and warm starts use it. [Composed workflow standard](../standards/platform/local-and-images.md#maintain-composed-workflows)
+When a change affects setup, runtime dependencies, verification steps, or teardown, trace the affected workflow from its entry point to its shared tasks. Update the affected tasks and guides in the same change. Put first-run setup in cold start and shared service startup in the relevant child task so both cold and warm starts use it. [Composed workflow standard](../standards/platform/local-and-images.md#maintain-composed-workflows)
 
 Use `task supabase:clear` to erase local data and replay migrations for an empty catalog. Use `task supabase:reset` to erase local data and reload the seed. [Local Supabase setup](../supabase/README.md)
 

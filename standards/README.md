@@ -1,6 +1,6 @@
 # Discoveri development standards
 
-Start with the [project plan](../project_plan/README.md) for what Discoveri promises a listener. Use these standards when designing a change, writing it and deciding whether it is ready to ship. Code locations and checks refer to the planned monorepo.
+Use the table to find the standard for the boundary you are changing. Consult the linked plan when you need to establish intended behavior. Code locations and checks refer to the planned monorepo.
 
 | If you are changing… | Read | Plan |
 |---|---|---|
@@ -21,4 +21,4 @@ Start with the [project plan](../project_plan/README.md) for what Discoveri prom
 
 Apply the shared engineering guidance and the guides for each boundary the change crosses. For example, an alias-ranking change needs the search guide and relevance cases. An added source field also needs a worker fixture if the field comes from the dump. Each guide gives review evidence and links to primary references where they inform a rule.
 
-If a change revises agreed behavior, update the plan, contract examples, tests and affected standard in the same change. For a local implementation exception, explain the constraint, scope, evidence and condition for revisiting it in the pull request. Versions, resource sizes, ranking weights and batch sizes belong with the implementation and its measurements.
+When a change revises agreed behavior, update the plans, contract examples, tests or standards that would otherwise describe the old behavior. For a local implementation exception, explain the constraint, scope, evidence and condition for revisiting it in the pull request. Versions, resource sizes, ranking weights and batch sizes belong with the implementation and its measurements.

@@ -1,6 +1,6 @@
 # Decision records
 
-Open the ADRs for the affected component. An accepted decision can precede implementation.
+Use this index when a change depends on an earlier decision or revises it. Open the record that owns that decision. An accepted decision can precede implementation.
 
 **Client.** [0001 Flutter and scope](0001-flutter-and-search-scope.md) · [0011 Mobile layout](0011-mobile-up-client.md) · [0012 SDK pin](0012-flutter-sdk-selection.md) · [0013 Clear and labels](0013-search-clear-and-row-labels.md) · [0015 Artwork](0015-release-artwork.md) · [0032 Session selection](0032-session-selection.md) · [0033 Shared cover art](0033-release-group-artwork.md) · [0036 Build profiles](0036-client-build-profiles.md)
 

@@ -26,3 +26,9 @@ Declare supported Python versions, direct dependencies and formatter, lint and t
 2. State which callers and stored data the change must support, including installed mobile versions. Describe retry, concurrency and partial failure behavior for writes. For a fix, capture the failing case at the lowest layer that reproduces it.
 3. Run formatting, static analysis and the relevant component tests. Exercise changed boundaries through the public entry point. Include a rendered overlay, query plan, UI evidence or benchmark when that is what demonstrates correctness.
 4. A reviewer checks ownership, compatibility, least privilege, error paths and whether the change can be operated and recovered. Resolve differences that affect a public contract in its examples and tests before merge. Update the owning development guide if a contributor's commands or prerequisites change.
+
+## Evaluating changes to agent instructions
+
+When evaluating a routing change, run the same representative task in two fresh sessions against the same starting revision, with the same model, reasoning effort, tools, and acceptance criteria. Give one session the previous instructions and the other the proposed instructions. For a broader trial, include a small documentation edit and a change that crosses a component boundary.
+
+Compare total input tokens across all calls, cached input tokens and actual credits where reported, elapsed time, and corrections needed to meet the same acceptance criteria. A long file read can contribute input on subsequent calls while its text remains in context. File counts alone miss that effect, and time spent compiling or waiting can dominate elapsed time. Report unavailable usage figures as unknown. Use this comparison when evaluating the instructions themselves.
