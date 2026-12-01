@@ -4,7 +4,7 @@
 
 ## Public contract
 
-Flutter calls `search_catalog_v1(query_text, result_limit = 15)` through Supabase RPC. The function returns one JSON object with one globally ordered results array. Use the checked-in schemas and cases for field definitions, input bounds and expected results. Test the same boundaries by calling the RPC directly. Apply the initial catalog migration before distributing the client. [Search contract](../contracts/search/README.md)
+Flutter calls `search_catalog_v2(query_text, result_limit = 15)` through Supabase RPC. The function returns one JSON object with one globally ordered results array. Use the checked-in schemas and cases for field definitions, input bounds and expected results. Apply the search migrations and verify anonymous v2 results and the ranking data in the target environment before distributing the updated client. Keep v1 available for earlier clients. [Search contract](../contracts/search/README.md)
 
 ## Preparing and ranking matches
 
@@ -12,20 +12,20 @@ Build documents for a specified [catalog generation](catalog.md) before it becom
 
 | Input or match | Retrieval and ranking behavior |
 |---|---|
-| Exact normalized title, name or alias | Use an indexed lookup and give exact entity matches first priority across all types. |
+| Exact normalized title, name or alias | Use an indexed lookup. V2 uses artist-name and official album evidence to resolve an exact collision. |
 | Short input, such as `ra` | Read stored winners for selected two- and three-scalar prefixes. Use live exact and prefix matching on a miss. |
-| Longer input, such as an artist plus part of a title | Combine prefix candidates with indexed PostgreSQL full-text search across prepared fields. |
+| Longer input, such as a title plus part of an artist name | Use indexed full-text candidates. V2 checks a final-word prefix after complete word matches. |
 | Misspelled token of at least four characters | Include indexed `pg_trgm` similarity candidates. Exact matches outrank partial and fuzzy matches. |
 
 Choose the best tier per entity and apply one global limit. V1 orders within each tier by MBID and type. V2 first scores eligible matches using artist/title evidence, phrase and proximity in the full-text tier, and word similarity in the typo tier. The contract defines entity-prefix, credit, full-text and fuzzy precedence. Resolve the active generation once per request. Configure an exposed, read-only RPC with explicit execution grants for anonymous and signed-in callers. The invoker RPC delegates retrieval to a fixed query owned by a read-only role. Each lookup is restricted to the active generation. Keep staging, candidate generations, worker procedures and private user data inaccessible to client roles, including through direct Data API requests.
 
-Run tiers separately so weaker tiers can be skipped once the limit fills. Deduplicate identities within each tier and exclude previously selected identities before limiting. Store the top 20 for each short prefix with more than 20 matching normalized key rows. Only use stored results when both the trimmed and normalized text have two or three scalars. [Candidate decision](../project_context/decisions/0017-search-candidate-work.md)
+Run tiers separately so weaker tiers can be skipped once the limit fills. Deduplicate identities within each tier and exclude previously selected identities before limiting. For prepared v2 longer queries, also group repeated media by canonical title, subtype, credited artist IDs and recording version flags. Store the top 20 for each short prefix with more than 20 matching normalized key rows. Only use stored results when both the trimmed and normalized text have two or three scalars. [Candidate decision](../project_context/decisions/0017-search-candidate-work.md) · [Canonical results decision](../project_context/decisions/0039-search-canonical-results.md)
 
 **Ready when** the contract examples pass as a public caller, the short-input path avoids fuzzy scans, and representative queries meet the [acceptance targets](acceptance.md). Review actual query plans and tune field weights, index types and thresholds against the same benchmark corpus.
 
 ## Implementing the ranking changes
 
-Flutter currently uses v1. The approved v2 work has four handoffs for GPT-6.2 Sol at Extra High reasoning. Land guides 1–3 in sequence so each new branch starts from a `dev` containing its prerequisites. Each branch demonstrates its own effect on fixtures and a representative subset. Guide 3 owns the single combined full-catalog preparation and client cutover. [Ranking decision](../project_context/decisions/0035-search-ranking-signals.md)
+The approved v2 work has four handoffs for GPT-6.2 Sol at Extra High reasoning. Land guides 1–3 in sequence so each new branch starts from a `dev` containing its prerequisites. Each branch demonstrates its own effect on fixtures and a representative subset. Guide 3 owns the combined full-catalog preparation and client cutover. [Ranking decision](../project_context/decisions/0035-search-ranking-signals.md)
 
 | Guide | Deliverable | Data work |
 |---|---|---|

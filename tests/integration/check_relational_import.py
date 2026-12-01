@@ -31,6 +31,7 @@ sys.path.insert(0, str(ROOT / "scripts/dev"))
 sys.path.insert(0, str(ROOT / "tests/performance"))
 from check_ranked_cases import (
     check_artist_title_rank,
+    check_discovery_rank,
     check_filled_tier_skips_scoring,
     check_ranked_cases,
     check_release_rank,
@@ -284,7 +285,7 @@ def container(
     *,
     capture=False,
     memory=None,
-    stage_release_context=None,
+    backfill_release_context=None,
 ):
     dsn = make_conninfo(status["DB_URL"], host=f"supabase_db_{local.name}", port=5432)
     variable = "RELATIONAL_DATABASE_URL"
@@ -310,8 +311,8 @@ def container(
     if mode == "subset":
         flags += ["--allowlist", "/fixture-artists.yaml"]
         args += ["-v", f"{ALLOWLIST}:/fixture-artists.yaml:ro"]
-    if stage_release_context is not None:
-        flags += ["--stage-release-context", str(stage_release_context)]
+    if backfill_release_context is not None:
+        flags += ["--backfill-release-context", str(backfill_release_context)]
     result = process(
         [*args, image, *flags],
         env={**os.environ, variable: dsn},
@@ -590,7 +591,7 @@ def check_build_failures(db):
         ).fetchone() == (None,)
 
 
-def check_release_backfill(local, settings, db, source):
+def check_release_backfill(local, settings, db, source, kind):
     target = active(db)
     expected = db.execute(
         """SELECT group_name, mbid FROM catalog.official_release_entities
@@ -602,6 +603,7 @@ def check_release_backfill(local, settings, db, source):
     ).fetchall()
     assert expected and versions
     db.execute("DELETE FROM catalog.release_contexts WHERE generation_id = %s", (target,))
+    db.execute("UPDATE catalog.ranking_revisions SET selected = false WHERE generation_id = %s", (target,))
     snapshot = resolve(None, source, fixture=True)
     (scope,) = db.execute("SELECT scope FROM ingestion.runs WHERE id = %s", (target,)).fetchone()
     groups = Jsonb([
@@ -614,6 +616,12 @@ def check_release_backfill(local, settings, db, source):
     with psycopg.connect(settings["DB_URL"], autocommit=True) as worker:
         worker.execute("SET ROLE catalog_worker")
         assert release_context.open_build(worker, target, snapshot, "subset", scope, backfill=True) == "official"
+        try:
+            worker.execute("SELECT ingestion.activate_release_context_backfill(%s)", (target,))
+        except psycopg.errors.RaiseException as error:
+            assert "completed release-context backfill" in str(error)
+        else:
+            raise AssertionError("Release-context activation accepted an incomplete build")
         worker.execute(plan, (target, groups))
         try:
             with worker.transaction():
@@ -634,12 +642,22 @@ def check_release_backfill(local, settings, db, source):
         assert restarted.execute(plan, (target, groups)).fetchone()[0]["albums"]["next_id"] == 20001
     db.execute("DELETE FROM catalog.release_contexts WHERE generation_id = %s", (target,))
     for _ in range(2):
-        result = container(local, settings, IMAGE, "subset", source, capture=True, stage_release_context=target)
-        assert '"status": "release_context_staged"' in result.stdout
-        assert active(db) == target
-        assert db.execute(
-            "SELECT phase, selected FROM catalog.release_contexts WHERE generation_id = %s", (target,)
-        ).fetchone() == ("ready", False)
+        if kind:
+            ref = local.create_job([
+                "--mode", "subset", "--allowlist", "/cache/artists.yaml",
+                "--fixture-dir", f"/cache/fixtures/{snapshot.date}",
+                "--backfill-release-context", str(target),
+            ])
+            local.wait(ref)
+            logs = output(*local.kube, "logs", ref)
+        else:
+            logs = container(
+                local, settings, IMAGE, "subset", source, capture=True, backfill_release_context=target,
+            ).stdout
+        terminal = json.loads(logs.splitlines()[-1])
+        assert terminal["status"] == "release_context_activated" and terminal["ranking_revision"] == 1
+        local.verify_release_context(settings, target, snapshot.date)
+        assert hits(settings, "Ni", "v1") == hits(settings, "Ni", "v2")
     assert db.execute(
         """SELECT group_name, mbid FROM catalog.official_release_entities
            WHERE generation_id = %s ORDER BY group_name, mbid""", (target,),
@@ -660,6 +678,10 @@ def check_release_backfill(local, settings, db, source):
         db.execute(selection, (target, revision, selected))
         assert db.execute(
             "SELECT selected FROM catalog.release_contexts WHERE generation_id = %s", (target,)
+        ).fetchone() == (selected,)
+        assert db.execute(
+            "SELECT selected FROM catalog.ranking_revisions WHERE generation_id = %s AND revision = 1",
+            (target,),
         ).fetchone() == (selected,)
         assert hits(settings, "Night Signals", "v2")["results"]
 
@@ -845,9 +867,11 @@ def exercise(relational, rel_status, root, kind):
             check_text_quality(rel)
             check_filled_tier_skips_scoring(rel)
             check_release_rank(rel)
-        if not kind and not partitioned:
-            check_release_backfill(relational, rel_status, rel, root / "core" / DATES[0])
-            check_preparation_resume(rel_status, rel)
+            check_discovery_rank(rel)
+        if not partitioned:
+            check_release_backfill(relational, rel_status, rel, root / "core" / DATES[0], kind)
+            if not kind:
+                check_preparation_resume(rel_status, rel)
         if partitioned:
             assert (
                 rel.execute(

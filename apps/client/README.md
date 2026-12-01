@@ -1,6 +1,6 @@
 # Discoveri client
 
-Discoveri searches songs, albums, EPs and artists through Supabase. Focusing the field fades the intro and pins the field to the top. Clearing the query restores the intro. The list shows up to 15 globally ranked matches from `search_catalog_v1`, with the entity type in each row’s subtitle. Song and album rows share the same cover when their artwork refers to the same release group. Older song results can use an edition cover. Artist rows and missing covers show an icon.
+Discoveri searches songs, albums, EPs and artists through Supabase. Focusing the field fades the intro and pins the field to the top. Clearing the query restores the intro. The list shows up to 15 globally ranked matches from `search_catalog_v2`, with the entity type in each row’s subtitle. Song and album rows share the same cover when their artwork refers to the same release group. Older song results can use an edition cover. Artist rows and missing covers show an icon.
 
 The results list and selection sheet use the same two-line title renderer. If a recording title overflows, the renderer keeps its source “Live” or “Remix” words visible and exposes the full title to assistive technology.
 
@@ -23,7 +23,7 @@ To run against another Supabase project, export both `SUPABASE_URL` and `SUPABAS
 
 ## Build by environment
 
-Run the release tasks from the repository root. Export the public Supabase settings for your target environment or fill them in under `config/`. The checked-in profiles have empty defaults so each checkout or CI environment can supply its own project.
+Run the release tasks from the repository root. Export the public Supabase settings for your target environment or fill them in under `config/`. The checked-in profiles have empty defaults so each checkout or CI environment can supply its own project. Before distributing the updated client, apply the search migrations and verify anonymous `search_catalog_v2` results against the target catalog. [Search rollout](../../project_plan/search.md#public-contract)
 
 For example, build an Android app bundle against staging.
 

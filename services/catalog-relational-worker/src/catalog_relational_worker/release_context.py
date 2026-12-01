@@ -126,7 +126,7 @@ def prepare(db: psycopg.Connection, target: int, minimum_available_memory_mib: i
                 raise RuntimeError("Memory reserve reached. Resume release context from its committed range.")
 
 
-def stage_active(
+def backfill_active(
     db: psycopg.Connection, target: int, snapshot: Snapshot, mode: str, artists: list[str], scope: str,
     scratch_dir: Path, cache: Path | None, minimum_available_memory_mib: int,
 ) -> None:
@@ -135,3 +135,9 @@ def stage_active(
         load_from_snapshot(db, target, snapshot, artists, scratch_dir, cache)
     prepare(db, target, minimum_available_memory_mib)
     event("release_context_staged", generation=target, snapshot=snapshot.date)
+    row = db.execute("SELECT ingestion.activate_release_context_backfill(%s)", (target,)).fetchone()
+    assert row is not None
+    event(
+        "release_context_activated", generation=target, snapshot=snapshot.date,
+        publication_revision=row[0], ranking_revision=1,
+    )

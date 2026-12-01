@@ -14,7 +14,7 @@ class CatalogSearchController extends ChangeNotifier {
   static const maxQueryLength = 128;
   static const debounce = Duration(milliseconds: 200);
 
-  // Use the same Unicode White_Space set as search_catalog_v1.
+  // Use the Unicode White_Space set defined by the search RPC contract.
   static final _outerWhitespace = RegExp(
     r'^[\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A'
     r'\u2028\u2029\u202F\u205F\u3000]+|'

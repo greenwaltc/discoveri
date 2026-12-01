@@ -8,7 +8,7 @@ The diagram follows a search from the Flutter app to the catalog and shows how n
 
 ```mermaid
 flowchart LR
-    Input["Flutter search box"] -->|HTTPS| RPC["Supabase Data API<br/>search_catalog_v1"]
+    Input["Flutter search box"] -->|HTTPS| RPC["Supabase Data API<br/>search_catalog_v2"]
     RPC -->|reads| Active["Active catalog generation<br/>and indexed search documents"]
     Source["MusicBrainz core snapshot"] --> Worker["Weekly Python import job"]
     Worker -->|bulk load| Next["Private candidate generation"]

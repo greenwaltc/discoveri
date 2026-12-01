@@ -7,3 +7,7 @@ V1 promises MBID ordering within each match tier. Changing which candidates surv
 Use disjoint title and credited-artist terms, then phrase, proximity and typo quality within eligible tiers. Give recordings on official editions and Album/EP groups containing an official edition one small boost each. Explicit live/remix intent takes precedence over that boost. Preserve qualifier words from canonical recording titles in both Flutter views. A future ListenBrainz signal could break close ties using capped, type-normalized unique-listener counts. Its ETL awaits a source and feasibility decision.
 
 Prepare the text features from existing PostgreSQL catalog rows. Backfill official status for the current local catalog from its exact verified MusicBrainz archive during guide 3 and include the same derivation in subsequent weekly imports. Keep partially built data private, activate validated ranking data atomically, and preserve searchable rollback generations. Evaluate signals independently before a combined full-catalog build. [Implementation guides and acceptance](../../project_plan/search.md#implementing-the-ranking-changes) · [Catalog publication](0004-catalog-generations.md)
+
+[Automatic activation for explicit backfills](0038-activate-release-context-backfills.md) defines when the backfill selects the completed ranking data.
+
+[Canonical search results](0039-search-canonical-results.md) updates longer v2 queries with exact artist intent, dominant album matches, media grouping and final-word completion.

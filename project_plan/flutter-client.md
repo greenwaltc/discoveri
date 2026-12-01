@@ -16,9 +16,9 @@ In both views, render entity titles on at most two lines and show an ellipsis wh
 
 ## Development boundary
 
-The planned v2 release preserves a canonical recording title's visible live/remix qualifier when the title needs clipping. The results list and selection sheet share this behavior. Switch the Supabase adapter after its target serves validated v2 results. [Release context and client cutover](ranking/03-release-context.md)
+The results list and selection sheet preserve a canonical recording title's visible live/remix qualifier when it needs clipping. Verify v2 results in the target environment before distributing the updated client. [Release context and client cutover](ranking/03-release-context.md)
 
-The UI calls a Dart interface equivalent to `Future<List<SearchHit>> search(String query)`. Its Supabase implementation calls the search RPC using the publishable key and ordinary HTTPS. Keep the repository injectable so widget tests can supply responses in any order. [Search RPC](search.md)
+The UI calls a Dart interface equivalent to `Future<List<SearchHit>> search(String query)`. Its Supabase implementation calls `search_catalog_v2` using the publishable key and ordinary HTTPS. Keep the repository injectable so widget tests can supply responses in any order. [Search RPC](search.md)
 
 Build tasks select a dev, staging or production JSON profile and apply environment variable overrides per setting. Serve the resolved public Supabase pair in `config.json` beside the hosted web app. Native builds embed the pair as Dart defines. Flutter validates the settings at startup. [Environment profiles and build commands](../apps/client/README.md#build-by-environment)
 

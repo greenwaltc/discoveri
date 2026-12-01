@@ -139,6 +139,8 @@ class Local:
             row = db.execute("""
                 SELECT a.generation_id AS active_generation, r.id AS candidate, r.snapshot,
                     r.status, r.report, to_jsonb(p) AS preparation,
+                    (SELECT v.revision FROM catalog.ranking_revisions AS v
+                     WHERE v.generation_id = a.generation_id AND v.selected) AS active_ranking_revision,
                     (SELECT to_jsonb(v) FROM catalog.ranking_revisions AS v
                      WHERE v.generation_id = r.id ORDER BY v.revision DESC LIMIT 1) AS ranking_progress,
                     (SELECT to_jsonb(c) || jsonb_build_object(
@@ -187,6 +189,30 @@ class Local:
             )
         )
         return settings
+
+    def verify_release_context(self, settings, target, snapshot):
+        with psycopg.connect(
+            settings["DB_URL"],
+            options="-c default_transaction_read_only=on",
+            connect_timeout=5,
+        ) as db:
+            active = db.execute(
+                """
+                SELECT a.generation_id
+                FROM catalog.active_generation AS a
+                JOIN ingestion.runs AS r ON r.id = a.generation_id
+                JOIN catalog.release_contexts AS c USING (generation_id)
+                JOIN catalog.ranking_revisions AS v USING (generation_id)
+                WHERE a.generation_id = %s AND r.snapshot = %s AND r.status = 'published'
+                  AND c.selected AND v.revision = 1 AND v.selected
+                """,
+                (target, snapshot),
+            ).fetchone()
+        if active is None:
+            raise ValueError(
+                f"Ranking revision 1 is not active for generation {target}, snapshot {snapshot}"
+            )
+        print(f"Verified ranking revision 1 for active generation {target}, snapshot {snapshot}")
 
     def verify_publication(self, ref, settings):
         # The terminal worker event identifies this Job, independently of other ledger entries.
@@ -243,6 +269,8 @@ class Local:
                 """,
                 (active,),
             ).fetchall()
+        if result["status"] == "published":
+            self.verify_release_context(settings, active, result["snapshot"])
         remaining = {"artist", "album", "song"}
         for kind, name, mbid in candidates:
             if kind not in remaining:
@@ -528,7 +556,7 @@ def main():
             "recover",
             "adopt",
             "inspect",
-            "stage-release-context",
+            "backfill-release-context",
         ],
     )
     parser.add_argument("job", nargs="?")
@@ -540,7 +568,7 @@ def main():
         "--counts", type=int, nargs=3, metavar=("ARTISTS", "ALBUMS", "SONGS")
     )
     args = parser.parse_args()
-    stage_context = args.action == "stage-release-context"
+    backfill_context = args.action == "backfill-release-context"
     recovery = args.action in ("inspect", "recover", "adopt")
     if args.action == "adopt":
         if not args.counts or any(count < 1 for count in args.counts):
@@ -549,17 +577,17 @@ def main():
             )
     elif args.counts is not None:
         parser.error("--counts applies only to adopt")
-    if (recovery or stage_context) and (not args.generation or args.generation < 1 or not args.offline):
+    if (recovery or backfill_context) and (not args.generation or args.generation < 1 or not args.offline):
         parser.error(f"{args.action} requires --generation and --offline")
-    if not (recovery or stage_context) and args.generation is not None:
-        parser.error("--generation applies to recovery or release-context staging")
+    if not (recovery or backfill_context) and args.generation is not None:
+        parser.error("--generation applies to recovery or release-context backfill")
     if args.action in ("stop", "logs") and not args.job:
         parser.error("pass a relational refresh Job name")
     if args.action not in ("stop", "logs") and args.job:
         parser.error("a Job name applies only to stop and logs")
     date = args.snapshot or args.offline
     if date and (
-        args.action not in ("full", "subset", "inspect", "recover", "adopt", "stage-release-context")
+        args.action not in ("full", "subset", "inspect", "recover", "adopt", "backfill-release-context")
         or not re.fullmatch(r"[0-9]{8}-[0-9]{6}", date)
     ):
         parser.error("use a YYYYMMDD-HHMMSS snapshot with full or subset")
@@ -589,20 +617,20 @@ def main():
         local.wait(local.create_job(cron=EXPIRY))
     else:
         local.setup(
-            check_capacity=stage_context or args.action in ("full", "recover", "adopt"),
+            check_capacity=backfill_context or args.action in ("full", "recover", "adopt"),
             recovery=recovery,
             adoption=args.action == "adopt",
         )
         worker = [
             "--mode",
-            "full" if recovery or stage_context else args.action,
+            "full" if recovery or backfill_context else args.action,
             "--cache-dir",
             "/cache",
         ]
-        if stage_context or args.action in ("full", "recover", "adopt"):
+        if backfill_context or args.action in ("full", "recover", "adopt"):
             worker += ["--minimum-available-memory-mib", "768"]
-        if stage_context:
-            worker += ["--stage-release-context", str(args.generation)]
+        if backfill_context:
+            worker += ["--backfill-release-context", str(args.generation)]
         if recovery:
             worker += ["--generation", str(args.generation)]
             if args.action == "inspect":
@@ -615,13 +643,16 @@ def main():
             worker += ["--offline" if args.offline else "--snapshot", date]
         ref = local.create_job(worker)
         local.wait(ref)
-        if args.action != "inspect" and not stage_context:
+        if args.action != "inspect":
             settings = local.status()
             if settings is None:
                 raise ValueError(
                     "Could not verify publication because the database is unavailable"
                 )
-            local.verify_publication(ref, settings)
+            if backfill_context:
+                local.verify_release_context(settings, args.generation, args.offline)
+            else:
+                local.verify_publication(ref, settings)
 
 
 if __name__ == "__main__":

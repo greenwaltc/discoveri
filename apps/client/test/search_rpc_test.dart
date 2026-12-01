@@ -47,11 +47,11 @@ void main() {
     );
   }
 
-  test('calls the ranked RPC and decodes ordered MusicBrainz hits', () async {
+  test('calls v2 and decodes ordered MusicBrainz hits', () async {
     final search = repository(
       MockClient((request) async {
         expect(request.method, 'POST');
-        expect(request.url.path, '/rest/v1/rpc/search_catalog_v1');
+        expect(request.url.path, '/rest/v1/rpc/search_catalog_v2');
         expect(request.headers['apikey'], 'sb_publishable_test');
         expect(request.headers['authorization'], isNull);
         expect(jsonDecode(request.body), {

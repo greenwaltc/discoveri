@@ -14,14 +14,14 @@ For local diagnosis, check `task relational:status`. It reports publication in t
 
 For a legacy full run with independent count evidence, use the explicit adoption command. Follow `adoption_progress` for entities whose credits passed and final entity count validation. An older running worker exposes elapsed time and database waits through `task relational:status`. Publish through the normal search validation and pointer switch. For a receipted run, retry the same pinned snapshot with the same projection version and scope. Deploy the forward migrations before rolling out a worker that records receipts. [Recovery commands](../../services/catalog-relational-worker/README.md#verify-and-operate)
 
-## Stage release context for the active local catalog
+## Backfill release context for the active local catalog
 
 Read the active generation, snapshot, archive digest, scope and publication revision from the local database. Confirm the signed cache entry and available space on the host and in Colima. The explicit task targets the full local catalog and uses the cached snapshot.
 
 ```sh
-task relational:stage-release-context -- --generation GENERATION_ID --offline SNAPSHOT_ID
+task relational:backfill-release-context -- --generation GENERATION_ID --offline SNAPSHOT_ID
 ```
 
-Follow the Job with `task relational:logs` and inspect `active_release_context` through `task relational:status`. A retry with the same generation and snapshot skips committed source ranges. Once the official ranges are sealed, it resumes database preparation from the stored recording and ranking cursors. Record the `release_context_staged` event and the completed counts.
+Follow the Job with `task relational:logs`. A retry with the same generation and snapshot skips committed source ranges. Once the official ranges are sealed, it resumes preparation from the stored recording and ranking cursors. A build already at `ready` goes directly to the guarded switch. The Job logs `release_context_activated` after committing the switch. The task verifies the selected revision and active generation in the database. Inspect `active_ranking_revision` and `active_release_context` with `task relational:status`. The earlier `relational:stage-release-context` task name is an alias for the complete workflow.
 
-Verify source and destination official counts and digests, ranking field counts, and the recorded publication revision. From a local operator PostgreSQL session, call `ingestion.select_active_release_context(GENERATION_ID, PUBLICATION_REVISION, true)` to select the completed context and fields atomically. Check both anonymous RPCs and compare short-query ordering. Call the same function with `false` to restore the prior ranking selection for that generation. The guard rejects a changed catalog pointer or publication revision.
+For a build staged by an earlier worker, verify its source and destination receipts and read its `publication_revision` from `active_release_context`. From a local operator PostgreSQL session, call `ingestion.select_active_release_context(GENERATION_ID, PUBLICATION_REVISION, true)` to select the completed context and fields atomically. Use the backfill's publication revision as the second argument. Check both anonymous RPCs and compare short-query ordering. Call the same function with `false` to restore the prior ranking selection for that generation. Both paths reject a changed catalog pointer or publication revision.

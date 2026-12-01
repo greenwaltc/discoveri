@@ -338,7 +338,7 @@ cases:
   v1:
     results: [*one_dusk, *repeat, *dusk, *repeat_decoy]
   v2:
-    results: [*one_dusk, *repeat, *dusk, *repeat_decoy]
+    results: [*dusk, *one_dusk, *repeat, *repeat_decoy]
 - name: two_occurrences_can_supply_both_fields
   request: {query_text: "Dusk Dusk", result_limit: 15}
   v1:
@@ -346,8 +346,8 @@ cases:
   v2:
     results: [*repeat, *one_dusk, *repeat_decoy, *dusk]
 - name: incomplete_title_term
-  request: {query_text: "Écho Sig", result_limit: 15}
+  request: {query_text: "Écho Sig", result_limit: 2}
   v1:
     results: [*unfinished]
   v2:
-    results: [*unfinished]
+    results: [*unfinished, *signal]

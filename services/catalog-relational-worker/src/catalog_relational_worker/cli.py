@@ -14,7 +14,7 @@ import psycopg
 import yaml
 
 from .publication import publish
-from .release_context import stage_active
+from .release_context import backfill_active
 from .reporting import event, message
 from .source import DATE_PATTERN, resolve
 from .transfer import transient_http_error
@@ -48,8 +48,8 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("--cache-dir", type=Path)
     parser.add_argument("--scratch-dir", type=Path, default=Path(os.environ.get("TMPDIR", "/tmp")))
     parser.add_argument("--generation", type=int, help="recover a specific candidate")
-    parser.add_argument("--stage-release-context", type=int, metavar="GENERATION",
-                        help="stage the pinned active catalog without publishing it")
+    parser.add_argument("--backfill-release-context", "--stage-release-context", type=int,
+                        metavar="GENERATION", help="prepare and select ranking for the pinned active catalog")
     parser.add_argument("--adopt-counts", type=int, nargs=3, metavar=("ARTISTS", "ALBUMS", "SONGS"))
     parser.add_argument("--inspect", action="store_true", help="check recovery eligibility")
     parser.add_argument("--minimum-available-memory-mib", type=int, default=0)
@@ -63,11 +63,11 @@ def arguments() -> argparse.Namespace:
         parser.error("--adopt-counts requires full mode, a generation and positive expected totals")
     if args.minimum_available_memory_mib < 0:
         parser.error("--minimum-available-memory-mib must be nonnegative")
-    if args.stage_release_context is not None and (
-        args.stage_release_context < 1 or not (args.offline or args.fixture_dir)
+    if args.backfill_release_context is not None and (
+        args.backfill_release_context < 1 or not (args.offline or args.fixture_dir)
         or args.generation is not None or args.inspect or args.adopt_counts
     ):
-        parser.error("staging release context requires a positive active generation and pinned source")
+        parser.error("backfilling release context requires a positive active generation and pinned source")
     if (args.inspect and args.generation is None) or (
         args.generation is not None and (args.generation < 1 or not args.offline)
     ):
@@ -106,9 +106,9 @@ def main() -> int:
                     connect_timeout=10,
                     application_name="catalog-relational-worker",
                 ) as db:
-                    if args.stage_release_context is not None:
-                        stage_active(
-                            db, args.stage_release_context, snapshot, args.mode, listed, revision,
+                    if args.backfill_release_context is not None:
+                        backfill_active(
+                            db, args.backfill_release_context, snapshot, args.mode, listed, revision,
                             args.scratch_dir, args.cache_dir, args.minimum_available_memory_mib,
                         )
                     else:

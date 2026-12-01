@@ -152,6 +152,73 @@ def check_release_rank(db: psycopg.Connection) -> None:
             assert search(db, case["request"], "v2") == case["guide_2_v2"], case["name"]
 
 
+def check_discovery_rank(db: psycopg.Connection) -> None:
+    with db.transaction(force_rollback=True):
+        db.execute("INSERT INTO catalog.generations (id, source) VALUES (-5, 'discovery fixture')")
+        db.execute("""
+            INSERT INTO catalog.entities (generation_id, group_name, mbid, display_name, subtype, artist_credit)
+            SELECT -5, group_name, lpad(to_hex(id), 32, '0')::uuid, title, subtype, credit
+            FROM (VALUES
+                (1, 'artists', 'The Rolling Stones', 'Group', NULL),
+                (2, 'artists', 'The Rolling Stones', 'Group', NULL),
+                (3, 'artists', 'Depeche Mode', 'Group', NULL),
+                (4, 'artists', 'Other Band', 'Group', NULL),
+                (5, 'artists', 'Violator', 'Group', NULL),
+                (10, 'albums', 'Violator', 'Album', 'Depeche Mode'),
+                (11, 'albums', 'Violator', 'Album', 'Other Band'),
+                (12, 'albums', 'Rolling Stones', 'Album', 'The Rolling Stones'),
+                (13, 'albums', 'Violator', 'Album', 'Depeche Mode'),
+                (0, 'songs', 'Depeche Mode', 'Recording', 'Other Band'),
+                (21, 'songs', 'Rolling Stones', 'Recording', 'Other Band'),
+                (22, 'songs', 'Rolling Stones', 'Recording', 'Other Band'),
+                (23, 'songs', 'Rolling Stones (Live)', 'Recording', 'Other Band'),
+                (24, 'songs', 'Rolling Stones', 'Recording', 'Depeche Mode')
+            ) AS fixture(id, group_name, title, subtype, credit)
+        """)
+        db.execute("""
+            INSERT INTO catalog.artist_credits
+                (generation_id, group_name, entity_mbid, position, artist_mbid, credited_name, join_phrase)
+            SELECT -5, e.group_name, e.mbid, 1, lpad(to_hex(f.artist), 32, '0')::uuid, e.artist_credit, ''
+            FROM (VALUES (10, 3), (11, 4), (12, 2), (13, 3), (0, 4), (21, 4), (22, 4), (23, 4), (24, 3))
+                AS f(entity, artist)
+            JOIN catalog.entities AS e
+              ON e.generation_id = -5 AND e.mbid = lpad(to_hex(f.entity), 32, '0')::uuid
+        """)
+        db.execute("""
+            INSERT INTO catalog.release_artwork_groups (generation_id, release_mbid, release_group_mbid)
+            SELECT -5, lpad(to_hex(100 + i), 32, '0')::uuid, lpad(to_hex(10), 32, '0')::uuid
+            FROM generate_series(1, 24) AS fixture(i)
+        """)
+        db.execute("""
+            INSERT INTO catalog.release_contexts
+                (generation_id, derivation, archive_digest, publication_revision, backfill, phase, selected)
+            VALUES (-5, 1, 'fixture', 0, false, 'ready', true)
+        """)
+        db.execute("""
+            INSERT INTO catalog.official_release_entities
+            SELECT generation_id, group_name, mbid
+            FROM catalog.entities WHERE generation_id = -5 AND mbid IN (
+                lpad(to_hex(10), 32, '0')::uuid, lpad(to_hex(11), 32, '0')::uuid, lpad(to_hex(22), 32, '0')::uuid
+            )
+        """)
+        db.execute("SELECT catalog.build_search_documents(-5)")
+        db.execute("UPDATE catalog.active_generation SET generation_id = -5")
+        db.execute("SET LOCAL ROLE anon")
+
+        def ids(query, version="v2"):
+            return [int(hit["mbid"].replace("-", ""), 16) for hit in search(db, {"query_text": query}, version)["results"]]
+
+        rolling = ids("Rolling Stones")
+        assert rolling[0] == 2 and {12, 22, 23, 24}.issubset(rolling) and 21 not in rolling, rolling
+        assert ids("The Rolling Stones")[0] == 2
+        assert ids("Depeche Mode")[0] == 3 and ids("Depeche Mode", "v1")[0] == 0
+        assert ids("Violator") == [10]
+        assert ids("Violator Dep") == [10]
+        assert ids("Violator Other") == [11]
+        assert ids("Violator Dep", "v1") == []
+        assert ids("Vi") == ids("Vi", "v1")
+
+
 def load_ranked_fixture(db: psycopg.Connection) -> list[dict]:
     fixture = yaml.safe_load(FIXTURE.read_text(encoding="utf-8"))
     db.execute(

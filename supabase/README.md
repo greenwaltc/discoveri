@@ -23,9 +23,11 @@ Run `task relational:refresh:full` to import the full MusicBrainz catalog into t
 
 The tasks select the pinned Supabase CLI through mise. For a CLI command outside the Taskfile, use `mise exec -- supabase <args>` from the repository root.
 
-The parallel `search_catalog_v2` RPC adds artist/title, phrase, proximity, and typo ranking for prepared generations through the same request and response shape. The text-quality migration reuses ranking revision 1 and its indexes. On a populated stack with no selected ranking revision, v2 serves the v1 order. Flutter uses v1. [Search contract](../contracts/search/README.md)
+Flutter uses `search_catalog_v2`, which adds artist/title, phrase, proximity, and typo ranking for prepared generations through the same request and response shape. The text-quality migration reuses ranking revision 1 and its indexes. On a populated stack with no selected ranking revision, v2 serves the v1 order. `search_catalog_v1` remains available to earlier clients. [Search contract](../contracts/search/README.md)
 
-The weekly worker publishes release facts with new generations. For the existing active catalog, stage release facts and ranking fields before selecting them through the guarded operator function. [Local backfill runbook](../docs/runbooks/relational-catalog-refresh.md#stage-release-context-for-the-active-local-catalog)
+The weekly worker publishes release facts with new generations. For the existing active catalog, `task relational:backfill-release-context` prepares and automatically selects the completed ranking data. Use the guarded maintenance selector for manual recovery or rollback. [Local backfill runbook](../docs/runbooks/relational-catalog-refresh.md#backfill-release-context-for-the-active-local-catalog)
+
+The canonical search migration indexes the existing name keys, edition mappings and album credits. Apply it with `task supabase:migrate` when the relational worker is idle, then check v2 search against the active generation. The existing ranking documents and selected release context supply the data for the new ordering. [Canonical results decision](../project_context/decisions/0039-search-canonical-results.md)
 
 `task relational:integration` runs publication, rollback, seed-specific SQL and anonymous HTTP smoke tests on disposable Supabase projects. The SQL tests expect seed generation 1 and create a synthetic second generation in a rolled-back transaction. The HTTP smoke test checks ranked search and that the catalog schema is private.
 
