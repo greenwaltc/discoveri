@@ -1,0 +1,43 @@
+name: Toolchain
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/toolchain.yml'
+      - 'mise.toml'
+      - 'mise.lock'
+      - 'Taskfile.yml'
+      - 'scripts/dev/check-tools.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          version: '2026.11.10'
+          install_args: '--locked'
+          cache: false
+      - name: Check installed CLIs
+        run: |
+          mise exec -- task tools:check
+          mise exec -- supabase --version
+          mise exec -- pulumi version
+          mise exec -- kustomize version
+          mise exec -- kubectl version --client
+          mise exec -- kind version
+          mise exec -- argocd version --client --short
+          mise exec -- uv --version
+          mise exec -- python --version

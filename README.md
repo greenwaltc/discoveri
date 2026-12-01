@@ -1,99 +1,49 @@
-# discoveri
+# Discoveri
 
-A music discovery project. The end goal is an API that takes artists as input and returns *undiscovered* artists — similar artists you likely haven't heard of — with a mobile UI on top of it eventually.
+Search for music and build a selection across queries. Use the plus beside a result to add it, and open **Selected** to review items or remove some or all of them.
 
-The project builds on [ListenBrainz](https://listenbrainz.org/) and [MusicBrainz](https://musicbrainz.org/) open data. The core of the repo today is a crawler that constructs a local artist similarity graph from the ListenBrainz labs API and stores it in PostgreSQL. The recommendation API endpoint and mobile frontend are future work (see `objectives.md`).
+Start with the [project plan overview](project_plan/README.md) for the architecture, component guides, and build order.
 
-## Repository layout
+Use the [project context](project_context/README.md) to see current progress and why significant architecture and implementation choices were made. [Agent instructions](AGENTS.md) give Codex chats the same starting point.
 
-| Path | Description |
-|------|-------------|
-| `listenbrainz_graph/` | **The main application.** A restart-safe Python worker that crawls the ListenBrainz artist similarity API and maintains a graph of artists and similarity edges in PostgreSQL. Has its own [README](listenbrainz_graph/README.md) with full setup, configuration, and usage docs. |
-| `musicbrainz-docker/` | Git submodule of the official [MusicBrainz Docker](https://github.com/metabrainz/musicbrainz-docker) stack, configured here as a database-only mirror. |
-| `discoveri/` | Supporting infrastructure: a standalone Postgres container for MusicBrainz dumps (`docker-compose.yml`), an `mbslave` config, and a Jupyter notebook (`guide.ipynb`) for processing ListenBrainz listen dumps with PySpark and Google Cloud Storage. |
-| `listenbrainz/` | Task/Makefile helpers for cloning and running the upstream [listenbrainz-server](https://github.com/metabrainz/listenbrainz-server) and its Spark stack locally. |
-| `objectives.md` | High-level project goals. |
-| `requirements.txt` | Python dependencies for the notebook / Spark experiments (PySpark, mbdata, GCS, Jupyter). |
+## Local development
 
-## Quick start: the graph crawler
+Set up the host tools and run these tasks from the repository root. If Task is available only through mise, use `mise exec -- task <name>`. Run `task --list --sort=none` to see the lifecycle workflows first. [Toolchain setup](project_plan/local-development.md#install-the-project-clis) · [Flutter setup](apps/client/README.md)
 
-The crawler is the piece you most likely want to run. It requires Python 3 and a PostgreSQL database, and uses [Task](https://taskfile.dev/) as its command runner.
+| Task | When to use it |
+|---|---|
+| `task dev:cold-start` | First run or after dependency changes. Install locked tools, resolve Flutter packages and launch the app against local Supabase. |
+| `task dev:warm-start` | Daily use. Start or reuse Supabase, apply pending migrations and launch Flutter. |
+| `task dev:shutdown` | After quitting Flutter, remove the local import cluster and its Jobs, then stop Supabase. |
+| `task dev:cleanup` | Shut down local services and clear generated Flutter build files. |
+| `APP_ENV=staging task client:build:web` | Build a release web bundle using the staging client profile and shell overrides. |
 
-```bash
-cd listenbrainz_graph
+Both starts open Chrome by default. Pass `PLATFORM` and `DEVICE` to run on a mobile target. Shutdown and cleanup preserve the database and MusicBrainz download cache. [Lifecycle and additional workflows](project_plan/local-development.md#local-development-workflows) · [Android](apps/client/guides/android-device.md) · [iPhone](apps/client/guides/ios-device.md)
 
-# Install dependencies into a local virtualenv
-python3 -m venv .venv
-task install
+Use the same client build workflow locally and in CI for web, Android, and iOS. [Environment profiles and build commands](apps/client/README.md#build-by-environment)
 
-# Configure (database credentials, ListenBrainz API settings, etc.)
-cp .env.example .env
-# edit .env
+## Import the full catalog locally
 
-# Create the database schema
-psql -d discoveri_listenbrainz_graph -f sql/001_init.sql
-psql -d discoveri_listenbrainz_graph -f sql/002_artist_metadata.sql
+Run the core MusicBrainz import in kind. The worker builds a private generation in the local `discoveri` Supabase project and publishes it for the development app on port 54321. The verified archive cache survives restarts.
 
-# Run the worker
-task run-worker        # continuous crawl loop
-task run-worker-once   # process a single job, then exit
+```sh
+task relational:refresh:full
 ```
 
-Useful helpers:
+The task prints a command for following Job logs. Use `task relational:status` to check publication and `task dev:warm-start` to search the active catalog. `task relational:refresh:subset` publishes a catalog limited to the development artist allowlist. Use `task relational:integration -- --kind` for a disposable fixture import. [Worker guide](services/catalog-relational-worker/README.md) · [Kubernetes runbook](docs/runbooks/relational-catalog-refresh.md)
 
-```bash
-task search-artist -- radiohead   # look up an artist MBID by name
-task fetch-once -- <mbid>         # fetch similar artists for one MBID
-./.venv/bin/python scripts/inspect_metrics.py   # crawl/graph metrics
-```
+| Directory | What belongs there |
+|---|---|
+| `apps/client/` | Flutter UI, Supabase adapter, platform runners, and client tests |
+| `services/catalog-relational-worker/` | Core archive verification, scratch PostgreSQL projection, and catalog publication. [Worker guide](services/catalog-relational-worker/README.md) |
+| [`supabase/`](supabase/README.md) | Local database setup, MusicBrainz seed, search RPC, and database tests |
+| [`contracts/search/`](contracts/search/README.md) | YAML schemas and examples for the public search RPC, plus the validation command |
+| `infrastructure/` | Local tooling configuration and Pulumi infrastructure on GCP |
+| `deploy/` | Shared Kubernetes manifests, environment overlays, and Argo CD configuration |
+| `.github/workflows/` | CI, image publication, environment promotion, and mobile releases |
+| `scripts/` | Developer, CI, and import commands |
+| `tests/` | Shared MusicBrainz fixtures, integration tests, and benchmarks |
+| `project_context/` | Current status and decision history |
+| `docs/runbooks/` | Operational runbooks |
 
-Tests run offline (in-memory SQLite, no Postgres needed):
-
-```bash
-task test      # full unittest suite
-task verify    # compile check + tests
-task coverage  # coverage report
-```
-
-See [`listenbrainz_graph/README.md`](listenbrainz_graph/README.md) for the full list of configuration variables and tasks.
-
-## Supporting infrastructure
-
-These pieces are optional and support data experiments; the crawler above talks directly to the public ListenBrainz labs API and does not depend on them.
-
-**MusicBrainz mirror** (submodule):
-
-```bash
-git submodule update --init musicbrainz-docker
-cd musicbrainz-docker
-docker compose build
-docker compose run --rm musicbrainz createdb.sh -fetch
-docker compose up -d
-```
-
-**Local ListenBrainz server + Spark** (clones the upstream repo):
-
-```bash
-cd listenbrainz
-task clone-listenbrainz-server
-task copy-server-configs
-task copy-spark-configs
-task cold-start
-```
-
-**Notebook environment** (PySpark / GCS dump processing, from the repo root):
-
-```bash
-python3 -m venv .venv
-./.venv/bin/pip install -r requirements.txt
-```
-
-Then open `discoveri/guide.ipynb`.
-
-## Roadmap
-
-1. ~~Build a local artist similarity graph from ListenBrainz data~~ (the `listenbrainz_graph` crawler)
-2. An API endpoint: artists in, undiscovered artists out
-3. A mobile UI that consumes that API
-
-Design notes and progress live in `listenbrainz_graph/Roadmap.md` and related docs.
+The scaffold uses `.gitkeep` files so empty directories can be tracked in Git. See the [development standards](standards/README.md) as you start adding code.

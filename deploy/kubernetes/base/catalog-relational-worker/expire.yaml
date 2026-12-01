@@ -1,0 +1,53 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: catalog-relational-expire
+spec:
+  schedule: "15 * * * *"
+  timeZone: America/Denver
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      ttlSecondsAfterFinished: 600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: catalog-relational-expire
+        spec:
+          restartPolicy: Never
+          serviceAccountName: catalog-relational-maintenance
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: worker
+              image: discoveri-catalog-relational-worker:local
+              command: ["/worker/.venv/bin/catalog-relational-expire"]
+              env:
+                - name: RELATIONAL_DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: catalog-relational-maintenance-db
+                      key: url
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: "250m"
+                  memory: 512Mi
+                limits:
+                  memory: 512Mi

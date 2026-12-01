@@ -1,0 +1,276 @@
+{
+  "subset/20260101-000000": {
+    "fingerprint": {
+      "entities": "b295959fc0f8057e88381ead8701e62fc794e7291d4b2e97877dbaf083bd6945",
+      "artist_credits": "5a7541d56e91650d52109d05f70a1a9b50b255303509e24b3ff61935c57eb152",
+      "search_documents": "63e89022f7dc8a923e5956c03a80c97e73ec73eed705cc4d123c9f2ed4e4964f",
+      "search_keys": "9a82f716b57d49a7a683ca0ac1f2c17404237ecd51f8298b5f3559b0da1339d8",
+      "short_prefix_winners": "16c96dad02921eac23f28004c50e18741facb0c6fcb19e512c1597487e5f1070"
+    },
+    "queries": {
+      "Copper Bell": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-00000000000a",
+            "type": "song",
+            "subtype": "Recording",
+            "display_name": "Copper Bell",
+            "artist_credit": "Écho 夜"
+          }
+        ]
+      },
+      "Echo Chamber": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-000000000014",
+            "type": "album",
+            "subtype": "EP",
+            "display_name": "Echo Chamber",
+            "artist_credit": "Écho 夜 feat. Guest & Visitor"
+          }
+        ]
+      },
+      "Ni": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-00000000000c",
+            "type": "song",
+            "subtype": "Recording",
+            "display_name": "Night Signals",
+            "artist_credit": "Écho 夜 feat. Guest & Visitor",
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000014"
+          }
+        ]
+      },
+      "月灯": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-000000000001",
+            "type": "artist",
+            "subtype": "Unknown",
+            "display_name": "Écho 夜",
+            "artist_credit": null
+          }
+        ]
+      },
+      "Visitor Solo": {
+        "results": []
+      },
+      "Orchid": {
+        "results": []
+      },
+      "Hidden Pregap": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-000000000055",
+            "type": "song",
+            "subtype": "Recording",
+            "display_name": "Hidden Pregap",
+            "artist_credit": "Écho 夜 feat. Guest & Visitor",
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000014"
+          }
+        ]
+      },
+      "Data Session": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-000000000056",
+            "type": "song",
+            "subtype": "Recording",
+            "display_name": "Data Session",
+            "artist_credit": "Écho 夜 feat. Guest & Visitor",
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000014"
+          }
+        ]
+      }
+    }
+  },
+  "subset/20260108-000000": {
+    "fingerprint": {
+      "entities": "24af212a65e8b740496e4908717c5d7778c221f3309cddc66c21f54eeb3f76ec",
+      "artist_credits": "2590d5cc18dddbccd8b3f81da9bae528c20d8f2beee9e1e9f67398e647359b97",
+      "search_documents": "50fe6056bc0b7488233c586c8b0c3b08f5a3ddfb240654abec3d30cf7d72c388",
+      "search_keys": "556820b1815dfed2642b5cdee6594614611440ddc3823c87f2f31222e433a5c9",
+      "short_prefix_winners": "16c96dad02921eac23f28004c50e18741facb0c6fcb19e512c1597487e5f1070"
+    },
+    "queries": {
+      "Copper Bell": {
+        "results": []
+      },
+      "Echo Chamber": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-000000000014",
+            "type": "album",
+            "subtype": "EP",
+            "display_name": "Echo Chamber",
+            "artist_credit": "Lunar Echo feat. Guest & Visitor"
+          }
+        ]
+      },
+      "Ni": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-00000000000c",
+            "type": "song",
+            "subtype": "Recording",
+            "display_name": "Night Signals",
+            "artist_credit": "Lunar Echo feat. Guest & Visitor",
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001f",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000015"
+          }
+        ]
+      },
+      "月灯": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-000000000001",
+            "type": "artist",
+            "subtype": "Unknown",
+            "display_name": "Lunar Echo",
+            "artist_credit": null
+          }
+        ]
+      },
+      "Visitor Solo": {
+        "results": []
+      },
+      "Orchid": {
+        "results": []
+      },
+      "Hidden Pregap": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-000000000055",
+            "type": "song",
+            "subtype": "Recording",
+            "display_name": "Hidden Pregap",
+            "artist_credit": "Lunar Echo feat. Guest & Visitor",
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000014"
+          }
+        ]
+      },
+      "Data Session": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-000000000056",
+            "type": "song",
+            "subtype": "Recording",
+            "display_name": "Data Session",
+            "artist_credit": "Lunar Echo feat. Guest & Visitor",
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000014"
+          }
+        ]
+      }
+    }
+  },
+  "full/20260108-000000": {
+    "fingerprint": {
+      "entities": "f997b804e0fcd9d3d4352decb83ac9fcfbd5c0551b551d4e3b94a2ff3d9b57eb",
+      "artist_credits": "a5d312c7851a8c6b432b638f921298c101d9ad6730c561047207c6b8bc2ac2d8",
+      "search_documents": "ea85a8194fb28fa69b87ee5279a20ee6393b0f8105f1e59eaac2de657212bf14",
+      "search_keys": "dc3a4004dfa4d05654adaffec8b3308bf43af2adc70149777bb98759b292dd35",
+      "short_prefix_winners": "16c96dad02921eac23f28004c50e18741facb0c6fcb19e512c1597487e5f1070"
+    },
+    "queries": {
+      "Copper Bell": {
+        "results": []
+      },
+      "Echo Chamber": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-000000000014",
+            "type": "album",
+            "subtype": "EP",
+            "display_name": "Echo Chamber",
+            "artist_credit": "Lunar Echo feat. Guest & Visitor"
+          }
+        ]
+      },
+      "Ni": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-00000000000c",
+            "type": "song",
+            "subtype": "Recording",
+            "display_name": "Night Signals",
+            "artist_credit": "Lunar Echo feat. Guest & Visitor",
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001f",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000015"
+          }
+        ]
+      },
+      "月灯": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-000000000001",
+            "type": "artist",
+            "subtype": "Unknown",
+            "display_name": "Lunar Echo",
+            "artist_credit": null
+          }
+        ]
+      },
+      "Visitor Solo": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-00000000000b",
+            "type": "song",
+            "subtype": "Recording",
+            "display_name": "Visitor Solo",
+            "artist_credit": "Visitor"
+          }
+        ]
+      },
+      "Orchid": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-000000000003",
+            "type": "artist",
+            "subtype": "Unknown",
+            "display_name": "Orchid",
+            "artist_credit": null
+          },
+          {
+            "mbid": "10000000-0000-4000-8000-00000000000e",
+            "type": "song",
+            "subtype": "Recording",
+            "display_name": "Orchid Solo",
+            "artist_credit": "Orchid"
+          }
+        ]
+      },
+      "Hidden Pregap": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-000000000055",
+            "type": "song",
+            "subtype": "Recording",
+            "display_name": "Hidden Pregap",
+            "artist_credit": "Lunar Echo feat. Guest & Visitor",
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000014"
+          }
+        ]
+      },
+      "Data Session": {
+        "results": [
+          {
+            "mbid": "10000000-0000-4000-8000-000000000056",
+            "type": "song",
+            "subtype": "Recording",
+            "display_name": "Data Session",
+            "artist_credit": "Lunar Echo feat. Guest & Visitor",
+            "artwork_release_mbid": "10000000-0000-4000-8000-00000000001e",
+            "artwork_release_group_mbid": "10000000-0000-4000-8000-000000000014"
+          }
+        ]
+      }
+    }
+  }
+}
