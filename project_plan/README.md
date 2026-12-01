@@ -2,6 +2,8 @@
 
 Discoveri gives a listener one search box on the web, iOS, and Android. Typing an artist or title shows matches in one list, with the type in each row’s subtitle. Matches can be songs, albums, EPs, or artists. Listeners can collect results across searches, remove them from their selection, or open a match’s MusicBrainz page without an account.
 
+The [Elasticsearch music search roadmap](elasticsearch-roadmap.md) lays out the milestones for a greenfield search experiment, from defining relevance to testing a full-catalog pilot in Flutter.
+
 The diagram follows a search from the Flutter app to the catalog and shows how new music reaches that catalog each week. Use the component directory below to find the plan for a particular part, or follow the suggested build order for the first end-to-end implementation. Paths and commands describe the planned monorepo.
 
 ## Two paths through the system
