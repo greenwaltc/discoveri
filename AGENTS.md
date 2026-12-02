@@ -42,6 +42,7 @@ Start with the row that fits the request. Check the working tree before editing.
 
 Once you know the owner, affected callers, and how to verify the outcome, proceed. Follow another link when it resolves a specific uncertainty. Use the indexes to locate unfamiliar material. [Project map](project_plan/README.md) · [Standards](standards/README.md) · [Decisions](project_context/decisions/README.md)
 
+- For `scripts/data/search-surface.json`, use a local parser to extract only the records or counts needed for the task. Skip the fixture during general repository scans.
 - Update the owning README when contributor commands or expectations change. Update plans, contracts, and standards when their documented promises or rules change. Record a new or revised durable decision in an ADR and link any superseded record to its successor.
 - Update the handoff when a milestone, blocker, or verification result changes what the next contributor needs to know. Keep routine work in Git and credentials outside the repository.
 - Trace composed tasks when a change affects workflow commands, prerequisites, shared scripts, resources, or verification steps. Maintain the owning Taskfile recipes and docs together, remove obsolete tasks, and verify through the affected workflow. Include shutdown and cleanup when resource lifetimes change. [Composed workflow standard](standards/platform/local-and-images.md#maintain-composed-workflows)

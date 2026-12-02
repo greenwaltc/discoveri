@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_FIXTURE = ROOT / "project_plan/search-surface.json"
+DEFAULT_FIXTURE = Path(__file__).resolve().with_name("search-surface.json")
 DEFAULT_CREDENTIALS = ROOT / ".local/spotify_apps/discovery_dev"
 OBSERVATION_KEY = "spotify_web_api"
 TOKEN_URL = "https://accounts.spotify.com/api/token"

@@ -8,7 +8,7 @@ Develop and test on a **representative subset of MusicBrainz** through milestone
 
 Start with a listener and a search surface. A useful first target is non-personalized US English catalog search. Collect examples from Spotify and Apple Music separately, recording the storefront, date, account context, and whether the result appeared while typing or after submission. Where the services disagree, allow multiple good answers. Mark reference results missing from MusicBrainz so catalog gaps can be counted separately.
 
-The [reference search fixture](search-surface.json) contains the artist roster, core release tracklists, and an ordered queue for the two services. Follow the [capture instructions](search.md#capture-reference-results) to add observations and resume an interrupted pass.
+The [reference search fixture](../scripts/data/search-surface.json) contains the artist roster, core release tracklists, and an ordered queue for the two services. Follow the [capture instructions](search.md#capture-reference-results) to add observations and resume an interrupted pass.
 
 **Milestone reached when** there is a judged set of roughly 200–500 queries to start, with tuning and held-out portions and agreed targets for relevance and time to visible results. Include familiar and obscure artists, ambiguous titles, short prefixes, misspellings, alternate scripts, new releases, and explicit versions. Keep all variants of a query in the same portion so tuning on a full title cannot give away its held-out prefixes.
 
