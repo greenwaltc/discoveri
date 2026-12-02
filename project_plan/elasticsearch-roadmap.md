@@ -8,6 +8,8 @@ Develop and test on a **representative subset of MusicBrainz** through milestone
 
 Start with a listener and a search surface. A useful first target is non-personalized US English catalog search. Collect examples from Spotify and Apple Music separately, recording the storefront, date, account context, and whether the result appeared while typing or after submission. Where the services disagree, allow multiple good answers. Mark reference results missing from MusicBrainz so catalog gaps can be counted separately.
 
+The [reference search fixture](search-surface.json) contains the artist roster, core release tracklists, and an ordered queue for the two services. Follow the [capture instructions](search.md#capture-reference-results) to add observations and resume an interrupted pass.
+
 **Milestone reached when** there is a judged set of roughly 200–500 queries to start, with tuning and held-out portions and agreed targets for relevance and time to visible results. Include familiar and obscure artists, ambiguous titles, short prefixes, misspellings, alternate scripts, new releases, and explicit versions. Keep all variants of a query in the same portion so tuning on a full title cannot give away its held-out prefixes.
 
 ## 2. Build a catalog a listener would recognize
@@ -20,7 +22,7 @@ Group tracks that share a recording MBID. Require stronger evidence than matchin
 
 ## 3. Establish an Elasticsearch retrieval baseline
 
-Start with a text-only baseline using Elasticsearch’s BM25 scoring and explicit signals for exact names and titles, aliases, and phrase matches. Keep display spellings intact and add matching forms for case, accents, and punctuation, such as `Beyoncé` and `Beyonce` or `AC/DC` and `ACDC`. Test prefix matching as the listener types and use fuzzy matching as a fallback for misspellings.
+Start with a text-only baseline using Elasticsearch’s BM25 scoring and explicit signals for exact names and titles, aliases, and phrase matches. Keep display spellings intact and add matching forms for case, accents, and punctuation, such as `Beyoncé` and `Beyonce` or `AC/DC` and `ACDC`. Index specific aliases when punctuation stands for a letter, such as `Pink` for `P!nk`. Test prefix matching as the listener types and use fuzzy matching as a fallback for misspellings.
 
 Retrieve plausible candidates from all three entity types before final ordering. Make titles and credited artist names searchable together in either order, and include album titles as secondary evidence for recording searches. For example, `Violator Dep` should retrieve Depeche Mode’s album even though the listener stopped partway through the artist name. [Elasticsearch retrieval and ranking](https://www.elastic.co/docs/solutions/search/ranking) · [Search as you type](https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/search-as-you-type)
 
