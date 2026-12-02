@@ -6,6 +6,6 @@ Use one Flutter client for anonymous web, iOS and Android search. Songs are reco
 
 Keep UI logic behind Dart’s `SearchRepository` so tests can use a fake and the backend can evolve independently. Reserve Supabase Auth for future accounts.
 
-[Project overview](../../project_plan/README.md) · [Flutter plan](../../project_plan/flutter-client.md) · [Mobile-up design](0011-mobile-up-client.md)
+[Project overview](../../project_plan/README.md) · [Flutter plan](../../project_plan/flutter-client.md) · [Mobile-up design](0005-mobile-up-client.md)
 
-[0032](0032-session-selection.md) extends result interaction with a separate selection control.
+[Session selection](0013-session-selection.md) extends result interaction with a separate selection control.

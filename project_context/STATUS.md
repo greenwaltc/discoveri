@@ -8,4 +8,4 @@
 | Flutter | The app injects a bundled mock through `SearchRepository`. All 11 Flutter widget tests and the JavaScript web release build passed. [Client guide](../apps/client/README.md) |
 | Search | The first development milestone is a judged query set and representative subset. [Elasticsearch roadmap](../project_plan/elasticsearch-roadmap.md) |
 
-[Baseline decision](decisions/0040-elasticsearch-development-baseline.md) · [Historical evidence](EVIDENCE.md)
+[Baseline decision](decisions/0015-elasticsearch-development-baseline.md) · [Historical evidence](EVIDENCE.md)

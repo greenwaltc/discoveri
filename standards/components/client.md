@@ -19,7 +19,7 @@ The web, iOS and Android builds share one search interaction in `apps/client/`. 
 
 ## Interaction design and evidence
 
-Start with a compact phone viewport. Keep the primary control reachable with the keyboard visible and increased text size. Adapt margins and content width as space increases while keeping the same control order. Verify the phone layout before evaluating the wider version. [Mobile-up design decision](../../project_context/decisions/0011-mobile-up-client.md)
+Start with a compact phone viewport. Keep the primary control reachable with the keyboard visible and increased text size. Adapt margins and content width as space increases while keeping the same control order. Verify the phone layout before evaluating the wider version. [Mobile-up design decision](../../project_context/decisions/0005-mobile-up-client.md)
 
 Keep the same field and focus node through the intro transition. When the clear button or keyboard deletion empties the query, dismiss the keyboard, reset the scroll position and restore the intro and field position. Respect reduced-motion preferences, remove the collapsed intro from accessibility traversal, and keep the search field pinned while results scroll.
 
