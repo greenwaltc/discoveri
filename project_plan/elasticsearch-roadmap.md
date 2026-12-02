@@ -30,7 +30,24 @@ Retrieve plausible candidates from all three entity types before final ordering.
 
 Build one ordering from the candidates. Give strong weight to evidence that explains the whole query, such as an exact artist name, a title plus its credited artist, or a requested version. Calibrate scores across entity types against judged queries. For `Rolling Stones`, the band should lead credible title matches. For `Radiohed`, the artist should lead recordings that match through their artist credit alone. For `Violator`, aim for one prominent row for the Depeche Mode album while retaining distinct relevant alternatives.
 
-Start with all-time ListenBrainz unique listeners. Check coverage and bulk availability before investing in a full import. Scale counts within each entity type, limit the largest boosts, and treat missing counts as unknown. Test whether popularity can move a likely result above a slightly stronger literal match without burying obscure artists, new releases, or explicitly requested versions. Evaluate recent popularity separately if the data supports it. [ListenBrainz popularity data](https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html)
+### First ranking formula
+
+Use Gemini’s multiplicative approach as a baseline, with one logarithm for diminishing returns and a cap on the popularity boost. Apply it only to candidates that already satisfy the text retrieval query.
+
+$$
+P(d) = \min\!\left(1, \frac{\ln(1 + L(d))}{\ln(1 + C_t)}\right),
+\qquad
+\operatorname{Score}(q,d) = T(q,d)\,[1 + w\,P(d)]
+$$
+
+- $T(q,d)$ is the text score for query $q$ and candidate $d$. Start with BM25 and boosts for evidence such as an exact name or title, a title plus its artist, or a requested version. Use judged tuning queries to calibrate the scores across artists, release groups, and recordings before blending them. Raw BM25 scores from different retrieval queries or indices can be on different scales.
+- $L(d)$ is the all-time ListenBrainz unique listener count for the candidate’s MusicBrainz identity. Check coverage and bulk availability by entity type. Keep missing counts marked as unknown and give them $P(d)=0$, so they retain their full text score. A type without usable coverage gets a neutral boost. [ListenBrainz popularity data](https://listenbrainz.readthedocs.io/en/latest/users/api/popularity.html)
+- $C_t>0$ is the count at which the boost reaches its cap for entity type $t$. Try the 95th percentile of known positive counts for that type in the development subset. Keep it fixed across queries within an evaluation run.
+- $w\ge 0$ is the maximum fractional boost. With an illustrative $w=0.10$, a candidate that reaches the cap can move from $9.5$ to $10.45$ and overtake an unboosted result at $10$. A candidate at $8$ can reach only $8.8$.
+
+Compute $P(d)$ when building the index. Elasticsearch’s `function_score` can apply the multiplier when the calibrated text score is available there. The same calculation can run in the final reranker if that is where scores from the three entity types are combined. [Elasticsearch function scoring](https://www.elastic.co/search-labs/blog/function-score-query-boosting-profit-popularity-elasticsearch)
+
+Compare $w=0$ with small positive weights on the same candidate pools. Select the weight on the tuning queries and evaluate it on the held-out queries. Check whether the boost helps ambiguous searches while preserving strong matches for lesser-known artists, new releases, and explicitly requested versions. Evaluate recent popularity separately if the data supports it.
 
 **Milestone reached when** held-out results meet the agreed relevance targets. Score first-result accuracy for clear intent, graded relevance across the first five results (NDCG@5), and unwanted duplicate rows. Compare against the text baseline and each reference service, and report regressions for lesser-known artists, new releases, and version-specific searches. Keep a signal only when its measured gains justify its tradeoffs.
 
