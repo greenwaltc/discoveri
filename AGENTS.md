@@ -1,5 +1,36 @@
 # Discoveri agent instructions
 
+## Agent settings
+
+```yaml
+development_mode: Prototype
+verification_scope: Targeted
+review_detail: Brief
+```
+
+Edit the values above to change the project defaults. An explicit request can override a setting for one task. The descriptions below list the supported values and fallback defaults.
+
+### Development mode
+
+- **Prototype** (default). Implement only what the requested behavior needs to work. Keep the path from entry point to result easy to trace. Include the checks and failure handling needed for correctness. Defer speculative abstractions, optional features and hardening for hypothetical workloads.
+- **Production**. Design the feature for deployment and ongoing operation. You may harden existing code on the affected path when a concrete deployment risk warrants it, such as duplicate writes on retry, unbounded resource use or an unsafe rollout. Explain the risk and verify the fix.
+
+In **both modes**, build required infrastructure with reproducible definitions, environment-specific configuration, least-privilege access and external secret injection. Keep the local workflow runnable with the same application configuration contract and local resources. The mode controls implementation scope. Deployment still requires authorization for the target environment. [Local infrastructure](standards/platform/local-and-images.md) · [Cloud infrastructure](standards/platform/cloud.md)
+
+In **both modes**, apply the structured logging standard when adding or changing runtime behavior. Choose events that let a developer follow the operation and diagnose failures. [Logging standard](standards/quality/logging.md)
+
+### Verification scope
+
+- **Targeted** (default). Run the checks required by the affected standards and verify the changed behavior through its normal entry point.
+- **Full**. Also run the repository's full local verification workflow and any affected component suites it omits. Report checks that could not run.
+
+### Review detail
+
+- **Brief** (default). Summarize the outcome, verification and any unresolved limits.
+- **Walkthrough**. Also trace the changed path in execution order with file references. For infrastructure, trace from configuration to the running resource.
+
+## Find the owning code or document
+
 Start with the row that fits the request. Check the working tree before editing. Search for the relevant heading, symbol, or task and read the surrounding section. Reuse context already verified in this session unless the code, instructions, or live state may have changed.
 
 | Request | Start with | Expand when |

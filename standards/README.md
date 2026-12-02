@@ -16,6 +16,7 @@ Use the table to find the standard for the boundary you are changing. Consult th
 | YAML, Kubernetes workloads, Kustomize or Argo CD | [Deployment manifests](platform/manifests.md) | [Build and delivery](../project_plan/delivery.md) |
 | GitHub Actions, GHCR, promotion or mobile distribution | [Build and release](platform/release.md) | [Build and delivery](../project_plan/delivery.md) |
 | Fixtures, test coverage, relevance or latency | [Testing and benchmarks](quality/testing.md) | [Acceptance and benchmarks](../project_plan/acceptance.md) |
+| Application log events, severity, fields or redaction | [Structured logging](quality/logging.md) | [Elasticsearch roadmap](../project_plan/elasticsearch-roadmap.md) |
 | Runtime signals, incident diagnosis or recovery | [Operations](quality/operations.md) | [Acceptance](../project_plan/acceptance.md) and [delivery](../project_plan/delivery.md) |
 
 Apply the shared engineering guidance and the guides for each boundary the change crosses. For example, an alias-ranking change needs the search guide and relevance cases. Each guide gives review evidence and links to primary references where they inform a rule.
