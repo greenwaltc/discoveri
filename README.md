@@ -14,4 +14,6 @@ Search Spotify’s catalog for artists, albums and songs and build a selection a
 
 Configure local Spotify development credentials before trying a search. [Client setup and device instructions](apps/client/README.md).
 
+Configured debug builds can also analyze selected items through the local Edge Function. [Inference setup](supabase/README.md#preview-selection-inference)
+
 The populated local Supabase project is the MusicBrainz source for the representative development subset. Catalog access and migration instructions are in the [database guide](supabase/README.md). The [Elasticsearch roadmap](project_plan/elasticsearch-roadmap.md) preserves the path to ranked catalog retrieval. Use the [project map](project_plan/README.md), [handoff](project_context/STATUS.md), and [development standards](standards/README.md) for related work.

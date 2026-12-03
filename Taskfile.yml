@@ -56,6 +56,13 @@ tasks:
     cmds:
       - mise exec -- supabase stop
 
+  supabase:serve:inference:
+    desc: Serve the local selection inference Edge Function
+    vars:
+      INFERENCE_ENV_FILE: '{{.INFERENCE_ENV_FILE | default "supabase/functions/.env.local"}}'
+    cmds:
+      - mise exec -- supabase functions serve selection-inference-v1 --env-file {{shellQuote .INFERENCE_ENV_FILE}}
+
   client:setup:
     desc: Resolve Flutter client dependencies
     cmds:

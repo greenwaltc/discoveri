@@ -22,15 +22,22 @@ class SearchHit {
     required this.displayName,
     required this.entityUri,
     this.subtype,
+    this.releaseYear,
+    Iterable<String> writerNames = const [],
     Iterable<String> artistCredits = const [],
     this.artworkUri,
-  }) : artistCredits = List.unmodifiable(artistCredits);
+  }) : artistCredits = List.unmodifiable(artistCredits),
+       writerNames = List.unmodifiable(writerNames);
 
   final SearchSource source;
   final SearchKind kind;
   final String id;
   final String displayName;
   final String? subtype;
+  final int? releaseYear;
+
+  /// Explicit songwriting or composition credits for the work.
+  final List<String> writerNames;
   final List<String> artistCredits;
   final Uri entityUri;
   final Uri? artworkUri;

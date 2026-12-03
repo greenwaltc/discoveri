@@ -234,7 +234,9 @@ SearchHit? _decodeHit(
     return null;
   }
   final artists = item['artists'];
-  final artworkOwner = kind == SearchKind.song ? _object(item['album']) : item;
+  final releaseMetadata = kind == SearchKind.song
+      ? _object(item['album'])
+      : item;
   return SearchHit(
     source: SearchSource.spotify,
     kind: kind,
@@ -258,8 +260,21 @@ SearchHit? _decodeHit(
       host: 'open.spotify.com',
       pathSegments: [path, id],
     ),
-    artworkUri: _thumbnail(artworkOwner?['images']),
+    artworkUri: _thumbnail(releaseMetadata?['images']),
+    releaseYear: kind == SearchKind.artist
+        ? null
+        : _parseReleaseYear(releaseMetadata?['release_date']),
   );
+}
+
+final _spotifyReleaseDatePattern = RegExp(r'^(\d{4})(?:-\d{2}(?:-\d{2})?)?$');
+
+int? _parseReleaseYear(Object? releaseDate) {
+  if (releaseDate is! String) return null;
+  final match = _spotifyReleaseDatePattern.firstMatch(releaseDate);
+  if (match == null) return null;
+  final year = int.parse(match[1]!);
+  return year == 0 ? null : year;
 }
 
 Uri? _thumbnail(Object? images) {

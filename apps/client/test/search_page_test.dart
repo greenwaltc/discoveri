@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:discoveri/data/mock_search_repository.dart';
 import 'package:discoveri/data/search_proxy.dart';
 import 'package:discoveri/data/search_repository.dart';
 import 'package:discoveri/data/spotify_search_provider.dart';
+import 'package:discoveri/data/supabase_selection_inference_service.dart';
 import 'package:discoveri/data/text_search_ranker.dart';
 import 'package:discoveri/main.dart';
 import 'package:discoveri/models/search_results.dart';
@@ -26,19 +28,27 @@ class _PendingSearch implements SearchRepository {
   }
 }
 
-SearchHit _hit(SearchKind kind, int id, String name, {String? subtype}) =>
-    SearchHit(
-      source: SearchSource.spotify,
-      kind: kind,
-      id: '$id',
-      displayName: name,
-      entityUri: Uri.https(
-        'open.spotify.com',
-        '/${kind == SearchKind.song ? 'track' : kind.name}/$id',
-      ),
-      subtype: subtype,
-      artistCredits: [if (kind != SearchKind.artist) 'Écho 夜'],
-    );
+SearchHit _hit(
+  SearchKind kind,
+  int id,
+  String name, {
+  String? subtype,
+  int? releaseYear,
+  List<String> writerNames = const [],
+}) => SearchHit(
+  source: SearchSource.spotify,
+  kind: kind,
+  id: '$id',
+  displayName: name,
+  entityUri: Uri.https(
+    'open.spotify.com',
+    '/${kind == SearchKind.song ? 'track' : kind.name}/$id',
+  ),
+  subtype: subtype,
+  releaseYear: releaseYear,
+  writerNames: writerNames,
+  artistCredits: [if (kind != SearchKind.artist) 'Écho 夜'],
+);
 
 SearchHit _song(int id, String name) => _hit(SearchKind.song, id, name);
 
@@ -49,6 +59,109 @@ Future<void> _tapSearch(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'analysis sends the selected entity types, names, writers and years',
+    (tester) async {
+      final search = _PendingSearch();
+      final inferenceRequests = <http.Request>[];
+      final client = MockClient((request) async {
+        inferenceRequests.add(request);
+        if (inferenceRequests.length == 1) {
+          return http.Response('{"error":"provider_busy"}', 429);
+        }
+        return http.Response(
+          jsonEncode({'summary': '  Both use layered vocals.\n'}),
+          200,
+        );
+      });
+      addTearDown(client.close);
+      await tester.pumpWidget(
+        DiscoveriApp(
+          searchRepository: search,
+          selectionInferenceService: SupabaseSelectionInferenceService(
+            httpClient: client,
+            supabaseUrl: Uri.https('discoveri.example'),
+            supabasePublishableKey: 'sb_publishable_fixture',
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(TextField), 'Lanterns');
+      await _tapSearch(tester);
+      search.responses.single.complete([
+        _hit(
+          SearchKind.song,
+          1,
+          'Lanterns',
+          releaseYear: 1999,
+          writerNames: ['Writer One', 'Writer Two'],
+        ),
+        _hit(
+          SearchKind.album,
+          2,
+          'Lanterns Again',
+          subtype: 'Album',
+          releaseYear: 2005,
+        ),
+        _hit(SearchKind.artist, 3, 'Lanterns Ensemble'),
+        _song(4, 'Unselected'),
+      ]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add Lanterns (Song) to selection'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byTooltip('Add Lanterns Again (Album) to selection'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byTooltip('Add Lanterns Ensemble (Artist) to selection'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Selected (3)'));
+      await tester.pumpAndSettle();
+      expect(inferenceRequests, isEmpty);
+      await tester.tap(find.text('Analyze selection'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Selection inference is busy. Try again in a moment.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(inferenceRequests, hasLength(2));
+      for (final call in inferenceRequests) {
+        expect(call.url.path, '/functions/v1/selection-inference-v1');
+        expect(call.headers['apikey'], 'sb_publishable_fixture');
+        expect(call.headers['Authorization'], isNull);
+        expect(jsonDecode(call.body), {
+          'selection': [
+            {
+              'type': 'song',
+              'name': 'Lanterns',
+              'authorship': 'Writer One, Writer Two',
+              'year': 1999,
+            },
+            {
+              'type': 'album',
+              'name': 'Lanterns Again',
+              'authorship': null,
+              'year': 2005,
+            },
+            {
+              'type': 'artist',
+              'name': 'Lanterns Ensemble',
+              'authorship': null,
+              'year': null,
+            },
+          ],
+        });
+      }
+      expect(
+        find.text('  Both use layered vocals.\n', findRichText: true),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets(
     'an injected mock searches bundled results and handles no matches',
     (tester) async {

@@ -46,6 +46,8 @@ Once you know the owner, affected callers, and how to verify the outcome, procee
 - Update the owning README when contributor commands or expectations change. Update plans, contracts, and standards when their documented promises or rules change. Record a new or revised durable decision in an ADR and link any superseded record to its successor.
 - Update the handoff when a milestone, blocker, or verification result changes what the next contributor needs to know. Keep routine work in Git and credentials outside the repository.
 - Trace composed tasks when a change affects workflow commands, prerequisites, shared scripts, resources, or verification steps. Maintain the owning Taskfile recipes and docs together, remove obsolete tasks, and verify through the affected workflow. Include shutdown and cleanup when resource lifetimes change. [Composed workflow standard](standards/platform/local-and-images.md#maintain-composed-workflows)
+- Review names on changed code paths and name identifiers for the value, action or responsibility they represent. [Naming standard](standards/engineering/design-and-configuration.md#name-things-for-the-work-they-do)
+- Maintain the [local configuration inventory](project_plan/local-development.md#local-configuration-inventory) when an integration adds, changes or retires a developer-supplied value. Record where to obtain it, where the local stack reads it, and which component owns it. Keep local setup usable through ignored inputs. Design configuration at entry points so production can supply secrets through its secret store or runtime injection without changing feature logic.
 
 ## Adjust investigation depth
 

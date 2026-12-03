@@ -6,7 +6,7 @@ Flutter uses `SearchRepository` throughout the search screen. The app entry poin
 
 ## Run and check
 
-Install the Flutter version pinned in [.fvmrc](.fvmrc). Put it on PATH, set `FLUTTER_SDK`, or use FVM in this directory. For live search, create `.local/spotify-flutter.json` at the repository root with the development app’s credentials. The research collector uses the same pair of values. [Collector credentials](../../project_plan/search.md#collect-spotify-web-api-results)
+Install the Flutter version pinned in [.fvmrc](.fvmrc). Put it on PATH, set `FLUTTER_SDK`, or use FVM in this directory. For live search, create `.local/spotify-flutter.json` at the repository root with the development app’s credentials. The research collector uses the same pair of values. [Local configuration inventory](../../project_plan/local-development.md#local-configuration-inventory)
 
 ```json
 {
@@ -26,6 +26,12 @@ task dev:check
 ```
 
 Try submitting `Depeche Mode`, `Violator` or `Radiohead`. The checks use synthetic responses and run without credentials. Use the [Android guide](guides/android-device.md) or [iPhone guide](guides/ios-device.md) for device selection.
+
+## Selection inference preview
+
+Add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` to the same local Flutter defines file used for Spotify. Use the API base URL from `task supabase:status`, substituting `10.0.2.2` for the loopback host on the standard Android emulator. The preview accepts an HTTPS URL or local HTTP on `localhost`, `127.0.0.1`, `::1` or `10.0.2.2`, and requires a key beginning with `sb_publishable_`. Recompile a debug build to apply the values. When the public settings are missing or invalid, the selection sheet opens without the **Analyze selection** action.
+
+**Analyze selection** submits up to 20 selected items. It supplies entity types, names, known songwriting credits, and release years. The app continues to display performing artists in the search results. [Local function setup](../../supabase/README.md#preview-selection-inference) · [Inference contract](../../contracts/selection-inference/README.md)
 
 ## Release builds
 

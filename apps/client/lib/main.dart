@@ -8,7 +8,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'data/search_proxy.dart';
 import 'data/search_repository.dart';
+import 'data/selection_inference_service.dart';
 import 'data/spotify_search_provider.dart';
+import 'data/supabase_selection_inference_service.dart';
 import 'data/text_search_ranker.dart';
 import 'features/search/search_page.dart';
 
@@ -19,24 +21,30 @@ void main() {
 class DiscoveriApp extends StatefulWidget {
   const DiscoveriApp({
     this.searchRepository,
+    this.selectionInferenceService,
     this.openLink = launchUrl,
     super.key,
   });
 
   final Future<bool> Function(Uri) openLink;
   final SearchRepository? searchRepository;
+  final SelectionInferenceService? selectionInferenceService;
 
   @override
   State<DiscoveriApp> createState() => _DiscoveriAppState();
 }
 
 class _DiscoveriAppState extends State<DiscoveriApp> {
-  late final _client = widget.searchRepository == null ? http.Client() : null;
+  http.Client? _httpClient;
+  http.Client get _sharedHttpClient => _httpClient ??= http.Client();
+
+  late final _selectionInferenceService =
+      widget.selectionInferenceService ?? _configureSelectionInference();
   late final _repository =
       widget.searchRepository ??
       SearchProxy(
         SpotifySearchProvider(
-          _client!,
+          _sharedHttpClient,
           clientId: const String.fromEnvironment('SPOTIFY_CLIENT_ID'),
           clientSecret: const String.fromEnvironment('SPOTIFY_CLIENT_SECRET'),
         ),
@@ -44,9 +52,40 @@ class _DiscoveriAppState extends State<DiscoveriApp> {
         log: _logSearch,
       );
 
+  SelectionInferenceService? _configureSelectionInference() {
+    if (!kDebugMode) return null;
+
+    final supabaseUrl = Uri.tryParse(
+      const String.fromEnvironment('SUPABASE_URL').trim(),
+    );
+    final supabasePublishableKey = const String.fromEnvironment(
+      'SUPABASE_PUBLISHABLE_KEY',
+    ).trim();
+    if (supabaseUrl == null ||
+        supabaseUrl.host.isEmpty ||
+        supabaseUrl.userInfo.isNotEmpty ||
+        supabaseUrl.hasQuery ||
+        supabaseUrl.hasFragment ||
+        !supabasePublishableKey.startsWith('sb_publishable_')) {
+      return null;
+    }
+    const localSupabaseHosts = {'localhost', '127.0.0.1', '::1', '10.0.2.2'};
+    if (supabaseUrl.scheme != 'https' &&
+        !(supabaseUrl.scheme == 'http' &&
+            localSupabaseHosts.contains(supabaseUrl.host))) {
+      return null;
+    }
+
+    return SupabaseSelectionInferenceService(
+      httpClient: _sharedHttpClient,
+      supabaseUrl: supabaseUrl,
+      supabasePublishableKey: supabasePublishableKey,
+    );
+  }
+
   @override
   void dispose() {
-    _client?.close();
+    _httpClient?.close();
     super.dispose();
   }
 
@@ -68,7 +107,11 @@ class _DiscoveriAppState extends State<DiscoveriApp> {
       ),
       home: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
-        child: SearchPage(repository: _repository, openLink: widget.openLink),
+        child: SearchPage(
+          repository: _repository,
+          openLink: widget.openLink,
+          selectionInferenceService: _selectionInferenceService,
+        ),
       ),
     );
   }

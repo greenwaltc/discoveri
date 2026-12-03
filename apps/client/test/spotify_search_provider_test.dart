@@ -62,9 +62,9 @@ void main() {
       return http.Response.bytes(
         utf8.encode('''
         {"artists":{"items":[null,{"id":"artist1","name":"Bé 夜","images":[{"url":"http://example.test/a"}]}]},
-         "albums":{"items":[{"id":"album1","name":"Album","album_type":"compilation"}]},
+         "albums":{"items":[{"id":"album1","name":"Album","album_type":"compilation","release_date":"1999"}]},
          "tracks":{"items":[{"id":"track1","name":"Title","artists":[{"name":"Bé 夜"}, {"name":"Peer"}],
-                   "album":{"images":[{"url":"https://example.test/large","width":640},{"url":"https://example.test/small","width":160}]}}]}}
+                   "album":{"release_date":"2001-05-01","images":[{"url":"https://example.test/large","width":640},{"url":"https://example.test/small","width":160}]}}]}}
       '''),
         200,
       );
@@ -78,11 +78,15 @@ void main() {
     expect(result.first.position, 1);
     expect(result.first.hit.displayName, 'Bé 夜');
     expect(result.first.hit.artworkUri, isNull);
+    expect(result.first.hit.releaseYear, isNull);
     expect(result.first.hit.entityUri.path, '/artist/artist1');
     expect(result[1].hit.subtype, 'Compilation');
     expect(result[1].hit.artistCredit, isNull);
+    expect(result[1].hit.releaseYear, 1999);
     expect(result[1].hit.entityUri.path, '/album/album1');
     expect(result.last.hit.artistCredits, ['Bé 夜', 'Peer']);
+    expect(result.last.hit.writerNames, isEmpty);
+    expect(result.last.hit.releaseYear, 2001);
     expect(result.last.hit.artworkUri, Uri.https('example.test', '/small'));
     expect(
       result.last.hit.entityUri,
