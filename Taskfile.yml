@@ -10,7 +10,7 @@ tasks:
       - task: dev:warm-start
 
   dev:warm-start:
-    desc: Run Flutter with mock search (Chrome by default, or set PLATFORM and DEVICE)
+    desc: Run Flutter with Spotify search (Chrome by default, or set PLATFORM and DEVICE)
     cmds:
       - task: '{{if or .PLATFORM .DEVICE}}client:run:mobile{{else}}client:run:web{{end}}'
 
@@ -67,7 +67,7 @@ tasks:
       - mise exec -- python scripts/dev/flutter_sdk.py flutter clean
 
   client:run:web:
-    desc: Run Flutter in Chrome with hot reload and mock search
+    desc: Run Flutter in Chrome with hot reload and Spotify search
     cmds:
       - mise exec -- python scripts/dev/flutter_sdk.py flutter run -d chrome
 
@@ -89,7 +89,7 @@ tasks:
         vars: { ACTION: boot }
 
   client:run:mobile:
-    desc: Run Discoveri with hot reload and mock search
+    desc: Run Discoveri with hot reload and Spotify search
     cmds:
       - task: client:mobile:device
         vars: { ACTION: run }

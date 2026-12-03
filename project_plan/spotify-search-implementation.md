@@ -2,7 +2,7 @@
 
 ## Assumptions for Cameron to review
 
-Draft for GPT-6.2 Sol, Extra High · December 2, 2026. Cameron will review these choices before implementation.
+GPT-6.2 Sol, Extra High · Cameron approved the assumptions on December 2, 2026.
 
 | Decision | Proposed behavior |
 |---|---|
@@ -22,11 +22,11 @@ Sol should update this table **in this file**. On starting or pausing a row, rec
 
 | Checkpoint | Status | Evidence / next action |
 |---|---|---|
-| 1. Configuration and direct HTTP | Pending | Verify one token exchange and one multi-type Search from Chrome. |
-| 2. Normalized results and proxy | Pending | Decode three synthetic buckets and inject a fake provider and ranker through the real proxy. |
-| 3. Text ranking | Pending | Verify ordered identities for the cases below, including a winning hit beyond the first 15 candidates. |
-| 4. Explicit submission and UI | Pending | Exercise click, keyboard, stale completions, selection, artwork and links. |
-| 5. Normal launch and handoff | Pending | Run the composed workflows, record platform evidence and reconcile the active docs. |
+| 1. Configuration and direct HTTP | Complete for this pass | Fake HTTP tests passed. A live Dart adapter search returned 15 ranked hits (2 artists, 7 albums and 6 songs). Both endpoint preflights allowed the localhost origin and request headers. Check end-to-end browser access during the interactive follow-up. |
+| 2. Normalized results and proxy | Complete | The adapter decoded all three buckets. Tests exercised identity, deduplication, optional fields and swapping the provider and ranker. [Adapter tests](../apps/client/test/spotify_search_provider_test.dart) · [Proxy tests](../apps/client/test/search_ranker_test.dart) |
+| 3. Text ranking | Complete | Ordered identity tests passed, including a winning hit retrieved beyond the first 15 candidates. [Ranking tests](../apps/client/test/search_ranker_test.dart) |
+| 4. Explicit submission and UI | Complete for this pass | Widget tests passed for the fake HTTP flow, click and keyboard submission, stale completions, selection, links and 48-pixel field controls. Manual review is deferred. [Widget tests](../apps/client/test/search_page_test.dart) |
+| 5. Build and handoff | Complete for this pass | `task client:setup`, `task dev:check` (7 launcher and 25 Flutter checks), and the web, Android APK and unsigned iOS release builds passed with dummy build inputs. The app was not launched for manual verification. [Handoff](../project_context/STATUS.md) |
 
 ## 1. Configure Flutter and prove the direct request
 

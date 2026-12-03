@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/search_repository.dart';
 import '../../models/search_results.dart';
 import 'search_controller.dart';
 import 'search_hit_tile.dart';
@@ -40,7 +41,16 @@ class SearchResultsSliver extends StatelessWidget {
       SearchPhase.idle => null,
       SearchPhase.loading => 'Searching…',
       SearchPhase.complete => 'No matches. Try another search.',
-      SearchPhase.failed => 'Couldn’t load results.',
+      SearchPhase.failed => switch (controller.failure) {
+        SearchFailureKind.configuration =>
+          'Set up search credentials in the local build.',
+        SearchFailureKind.access =>
+          'Search access was denied. Check the development app setup.',
+        SearchFailureKind.rateLimited => 'Search is busy. Try again shortly.',
+        SearchFailureKind.quotaExceeded =>
+          'Search quota was reached. Try again in a later session.',
+        _ => 'Couldn’t load results.',
+      },
       SearchPhase.tooLong =>
         'Use ${CatalogSearchController.maxQueryLength} characters or fewer.',
     };
@@ -53,7 +63,7 @@ class SearchResultsSliver extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Semantics(liveRegion: true, child: Text(message)),
-                  if (controller.phase == SearchPhase.failed)
+                  if (controller.canRetry)
                     TextButton(
                       onPressed: controller.retry,
                       child: const Text('Retry'),

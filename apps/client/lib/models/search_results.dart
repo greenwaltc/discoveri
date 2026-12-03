@@ -1,75 +1,42 @@
 const searchResultLimit = 15;
 
-enum SearchKind {
-  song('recording'),
-  album('release-group'),
-  artist('artist');
+enum SearchKind { song, album, artist }
 
-  const SearchKind(this.musicBrainzPath);
+enum SearchSource {
+  spotify('Spotify'),
+  appleMusic('Apple Music'),
+  musicBrainz('MusicBrainz');
 
-  final String musicBrainzPath;
+  const SearchSource(this.label);
+
+  final String label;
 }
+
+typedef SearchIdentity = (SearchSource, SearchKind, String);
 
 class SearchHit {
   SearchHit({
+    required this.source,
     required this.kind,
-    required this.mbid,
+    required this.id,
     required this.displayName,
-    required this.subtype,
-    required this.artistCredit,
-    this.artworkReleaseMbid,
-    this.artworkReleaseGroupMbid,
-  }) {
-    if (!_uuid.hasMatch(mbid) ||
-        mbid.length != 36 ||
-        displayName.trim().isEmpty ||
-        subtype.trim().isEmpty ||
-        !_validSubtype ||
-        (kind == SearchKind.artist
-            ? artistCredit != null
-            : artistCredit == null || artistCredit!.trim().isEmpty)) {
-      throw const FormatException('Invalid search result.');
-    }
-  }
+    required this.entityUri,
+    this.subtype,
+    Iterable<String> artistCredits = const [],
+    this.artworkUri,
+  }) : artistCredits = List.unmodifiable(artistCredits);
 
-  static final _uuid = RegExp(
-    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
-  );
-
+  final SearchSource source;
   final SearchKind kind;
-  final String mbid;
+  final String id;
   final String displayName;
-  final String subtype;
-  final String? artistCredit;
+  final String? subtype;
+  final List<String> artistCredits;
+  final Uri entityUri;
+  final Uri? artworkUri;
 
-  final String? artworkReleaseMbid;
-  final String? artworkReleaseGroupMbid;
+  SearchIdentity get identity => (source, kind, id);
 
-  Uri? get artworkUri {
-    final group = switch (kind) {
-      SearchKind.album => mbid,
-      SearchKind.song => artworkReleaseGroupMbid,
-      SearchKind.artist => null,
-    };
-    if (group != null && group.length == 36 && _uuid.hasMatch(group)) {
-      return Uri.https(
-        'coverartarchive.org',
-        '/release-group/$group/front-250',
-      );
-    }
-    final release = artworkReleaseMbid;
-    if (kind == SearchKind.song && release != null && _uuid.hasMatch(release)) {
-      return Uri.https('coverartarchive.org', '/release/$release/front-250');
-    }
-    return null;
-  }
-
-  bool get _validSubtype => switch (kind) {
-    SearchKind.song => subtype == 'Recording',
-    SearchKind.album => subtype == 'Album' || subtype == 'EP',
-    SearchKind.artist => true,
-  };
-
-  Uri get musicBrainzUri =>
-      Uri.https('musicbrainz.org', '/${kind.musicBrainzPath}/$mbid');
+  String? get artistCredit =>
+      artistCredits.isEmpty ? null : artistCredits.join(', ');
 }

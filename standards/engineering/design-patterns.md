@@ -28,7 +28,7 @@ Wire service dependencies at the entry point and make resource ownership explici
 | Flyweight | Many instances repeat the same immutable data and sharing it would measurably reduce memory use. Keep each instance's changing context with its owner. |
 | Private Class Data | Related fields need restricted access to preserve invariants across operations. Group them in a private data object and expose only the reads and updates that preserve those invariants. |
 
-The search screen consumes the repository interface. The app injects the bundled mock at startup. A future Adapter can translate an external service response into the same typed results. [Repository interface](../../apps/client/lib/data/search_repository.dart) · [Bundled mock](../../apps/client/lib/data/mock_search_repository.dart)
+The search screen consumes the repository interface. The app injects a search proxy at startup. It composes a Spotify adapter with an independently replaceable ranking strategy. [Repository interface](../../apps/client/lib/data/search_repository.dart) · [Search proxy](../../apps/client/lib/data/search_proxy.dart)
 
 ## Behavior and coordination
 

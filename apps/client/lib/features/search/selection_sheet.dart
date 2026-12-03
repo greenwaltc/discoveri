@@ -1,13 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/search_results.dart';
 import 'search_hit_tile.dart';
+import 'search_source_attribution.dart';
 import 'selection_controller.dart';
 
 /// Reviews the same selection that the search results edit.
 class SelectionSheet extends StatelessWidget {
-  const SelectionSheet({required this.selection, super.key});
+  const SelectionSheet({
+    required this.selection,
+    required this.onOpen,
+    super.key,
+  });
 
   final SelectionController selection;
+  final ValueChanged<SearchHit> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +51,7 @@ class SelectionSheet extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (items.isNotEmpty) SearchSourceAttribution(hits: items),
                 const SizedBox(height: 8),
                 Flexible(
                   child: ListView.builder(
@@ -65,6 +73,7 @@ class SelectionSheet extends StatelessWidget {
                       final hit = items[index];
                       return SearchHitTile(
                         hit: hit,
+                        onOpen: () => onOpen(hit),
                         action: IconButton(
                           tooltip:
                               'Remove ${hit.selectionLabel} from selection',

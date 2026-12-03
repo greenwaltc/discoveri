@@ -10,7 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  http: ^1.6.0
   material_ui: ^1.0.0
+  unorm_dart: ^0.3.4
   url_launcher: ^6.3.3
 
 dev_dependencies:
@@ -20,3 +22,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/spotify-wordmark-white.png

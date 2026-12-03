@@ -1,11 +1,11 @@
 # Discoveri project plan
 
-Discoveri gives listeners one search box for artists, albums, EPs, and recordings. Flutter shows one result list and keeps a selection across searches. The application currently reads bundled examples through its search repository.
+Discoveri gives listeners one search box for artists, albums, EPs, and recordings. Flutter shows one result list and keeps a selection across searches. The application currently queries Spotify on explicit submission and ranks a combined list through its search repository.
 
 | Area | Plan |
 |---|---|
-| Search relevance, Elasticsearch, and pilot | [Elasticsearch roadmap](elasticsearch-roadmap.md) |
-| Artist, release group, and recording rows in Flutter | [Flutter client](flutter-client.md) |
+| Search retrieval and relevance | [Spotify search](search.md) · [Elasticsearch roadmap](elasticsearch-roadmap.md) |
+| Artist, album and song results | [Flutter client](flutter-client.md) |
 | Preserved MusicBrainz data and subset selection | [Catalog](catalog.md) |
 | Launching and checking the app | [Local development](local-development.md) |
 | Relevance, UI, and database verification | [Acceptance](acceptance.md) |

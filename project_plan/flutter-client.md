@@ -1,5 +1,5 @@
 # Flutter client
 
-Flutter displays one ordered result list and lets users add, remove, and open MusicBrainz entities. The controller trims input, debounces typing, drops outdated results, and exposes a retry after a repository failure. Keep selection independent of the search request so it survives edits and clears.
+Flutter displays one ordered result list and lets listeners open Spotify entities and add or remove them from a session selection. Editing trims and validates the draft, clears previous results and invalidates pending replies. The search field’s button and keyboard Search action submit the current draft. A new request displays a loading state and a retry appears on recoverable errors. Keep selection independent of the search request so it survives edits and clears.
 
-Use the `SearchRepository` interface to supply ordered `SearchHit` values. The app injects the bundled mock repository at startup. A future service adapter should own transport, decoding, and errors at this boundary. [Client setup](../apps/client/README.md) · [Client standard](../standards/components/client.md)
+The app binds a `SearchProxy` behind `SearchRepository`. The active provider handles transport, token exchange and decoding. A provider-neutral ranker scores the normalized results. Widgets receive immutable hits with source, kind, opaque ID, title, optional credit and artwork, and an entity link. [Client setup](../apps/client/README.md) · [Client standard](../standards/components/client.md)

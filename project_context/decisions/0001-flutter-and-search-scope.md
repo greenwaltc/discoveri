@@ -9,3 +9,5 @@ Keep UI logic behind Dart’s `SearchRepository` so tests can use a fake and the
 [Project overview](../../project_plan/README.md) · [Flutter plan](../../project_plan/flutter-client.md) · [Mobile-up design](0005-mobile-up-client.md)
 
 [Session selection](0013-session-selection.md) extends result interaction with a separate selection control.
+
+The Spotify prototype uses provider entity links. [Successor decision](0017-spotify-catalog-search.md)

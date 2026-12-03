@@ -4,6 +4,7 @@ import '../../data/search_repository.dart';
 import '../../models/search_results.dart';
 import 'search_controller.dart';
 import 'search_results_sliver.dart';
+import 'search_source_attribution.dart';
 import 'selection_controller.dart';
 import 'selection_sheet.dart';
 
@@ -28,6 +29,7 @@ class _SearchPageState extends State<SearchPage> {
   late final _layout = Listenable.merge([_query, _searchFocus]);
   late final _search = CatalogSearchController(widget.repository);
   final _selection = SelectionController();
+  late final _field = Listenable.merge([_query, _search]);
 
   bool get _compact => _searchFocus.hasFocus || _query.text.isNotEmpty;
 
@@ -57,14 +59,14 @@ class _SearchPageState extends State<SearchPage> {
 
   Future<void> _openResult(SearchHit hit) async {
     try {
-      if (await widget.openLink(hit.musicBrainzUri)) return;
+      if (await widget.openLink(hit.entityUri)) return;
     } on Exception {
       // The platform may refuse or be unable to open the link.
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Couldn’t open MusicBrainz.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Couldn’t open ${hit.source.label}.')),
+    );
   }
 
   void _showSelection() {
@@ -79,16 +81,34 @@ class _SearchPageState extends State<SearchPage> {
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
-      builder: (context) => SelectionSheet(selection: _selection),
+      builder: (context) =>
+          SelectionSheet(selection: _selection, onOpen: _openResult),
     );
   }
 
-  Widget _buildSelectionButton(ColorScheme colors) {
+  Widget _buildSearchActions(ColorScheme colors) {
     return ListenableBuilder(
-      listenable: _selection,
-      builder: (context, _) => Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: OutlinedButton.icon(
+      listenable: _search,
+      builder: (context, selectionButton) {
+        final results = _search.results;
+        if (results == null || results.isEmpty) {
+          return Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: selectionButton,
+          );
+        }
+        return OverflowBar(
+          alignment: MainAxisAlignment.spaceBetween,
+          overflowAlignment: OverflowBarAlignment.end,
+          children: [
+            SearchSourceAttribution(hits: results),
+            selectionButton!,
+          ],
+        );
+      },
+      child: ListenableBuilder(
+        listenable: _selection,
+        builder: (context, _) => OutlinedButton.icon(
           onPressed: _showSelection,
           style: OutlinedButton.styleFrom(
             foregroundColor: _selection.count == 0
@@ -194,7 +214,7 @@ class _SearchPageState extends State<SearchPage> {
                                 children: [
                                   _buildSearchField(theme),
                                   const SizedBox(height: 4),
-                                  _buildSelectionButton(colors),
+                                  _buildSearchActions(colors),
                                 ],
                               ),
                             ),
@@ -223,13 +243,17 @@ class _SearchPageState extends State<SearchPage> {
   Widget _buildSearchField(ThemeData theme) {
     final colors = theme.colorScheme;
     final shape = BorderRadius.circular(20);
-    return ValueListenableBuilder<TextEditingValue>(
-      valueListenable: _query,
-      builder: (context, value, child) => TextField(
+    const actionStyle = ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(Size.square(48)),
+    );
+    return ListenableBuilder(
+      listenable: _field,
+      builder: (context, child) => TextField(
         controller: _query,
         focusNode: _searchFocus,
         onChanged: _updateQuery,
         textInputAction: TextInputAction.search,
+        onSubmitted: (_) => _search.submit(),
         style: theme.textTheme.bodyLarge,
         decoration: InputDecoration(
           labelText: 'Song, album, or artist',
@@ -237,16 +261,25 @@ class _SearchPageState extends State<SearchPage> {
           floatingLabelStyle: TextStyle(color: colors.primary),
           filled: true,
           fillColor: colors.surfaceContainer,
-          prefixIcon: const Icon(Icons.search_rounded),
-          prefixIconColor: colors.primary,
-          prefixIconConstraints: const BoxConstraints(minWidth: 54),
-          suffixIcon: value.text.isEmpty
-              ? null
-              : IconButton(
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_query.text.isNotEmpty)
+                IconButton(
                   tooltip: 'Clear search',
+                  style: actionStyle,
                   onPressed: _clearQuery,
                   icon: const Icon(Icons.close_rounded),
                 ),
+              IconButton(
+                tooltip: 'Search',
+                style: actionStyle,
+                color: colors.primary,
+                onPressed: _search.canSubmit ? _search.submit : null,
+                icon: const Icon(Icons.search_rounded),
+              ),
+            ],
+          ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 20,

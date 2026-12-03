@@ -20,5 +20,6 @@ Use this index when a change depends on an earlier decision or revises it. Open 
 | 0014 | [Share release-group covers between songs and albums](0014-release-group-artwork.md) |
 | 0015 | [Establish the Elasticsearch development baseline](0015-elasticsearch-development-baseline.md) |
 | 0016 | [Use a shared logging contract in both development modes](0016-shared-logging-contract.md) |
+| 0017 | [Use Spotify for the Flutter search prototype](0017-spotify-catalog-search.md) |
 
 Record durable interface, ownership, storage, security or operating decisions with the next numbered [template](template.md). Mark them Proposed, Accepted or Superseded. Link replacements in both directions and update the affected plans and interfaces. Keep routine tuning in code and Git history.

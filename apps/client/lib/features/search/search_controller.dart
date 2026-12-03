@@ -12,7 +12,6 @@ class CatalogSearchController extends ChangeNotifier {
 
   static const minQueryLength = 2;
   static const maxQueryLength = 128;
-  static const debounce = Duration(milliseconds: 200);
 
   // Trim Unicode White_Space before counting query characters.
   static final _outerWhitespace = RegExp(
@@ -23,41 +22,55 @@ class CatalogSearchController extends ChangeNotifier {
   );
 
   final SearchRepository _repository;
-  Timer? _timer;
   int _revision = 0;
   String _query = '';
   SearchPhase _phase = SearchPhase.idle;
   List<SearchHit>? _results;
 
+  SearchFailureKind? _failure;
+
   SearchPhase get phase => _phase;
   List<SearchHit>? get results => _results;
+  SearchFailureKind? get failure => _failure;
+  bool get canSubmit =>
+      _phase != SearchPhase.loading &&
+      _query.runes.length >= minQueryLength &&
+      _query.runes.length <= maxQueryLength;
+  bool get canRetry =>
+      _phase == SearchPhase.failed &&
+      switch (_failure) {
+        SearchFailureKind.configuration ||
+        SearchFailureKind.access ||
+        SearchFailureKind.quotaExceeded ||
+        SearchFailureKind.rateLimited => false,
+        _ => true,
+      };
 
   /// Invalidate every prior edit, even if it has the same text.
   void edit(String input) {
-    _timer?.cancel();
-    final revision = ++_revision;
+    ++_revision;
     _query = input.replaceAll(_outerWhitespace, '');
     _results = null;
-    final length = _query.runes.length;
-    _phase = switch (length) {
-      < minQueryLength => SearchPhase.idle,
-      > maxQueryLength => SearchPhase.tooLong,
-      _ => SearchPhase.loading,
-    };
-    if (_phase == SearchPhase.loading) {
-      final query = _query;
-      _timer = Timer(debounce, () {
-        unawaited(_run(query, revision));
-      });
-    }
+    _failure = null;
+    _phase = _query.runes.length > maxQueryLength
+        ? SearchPhase.tooLong
+        : SearchPhase.idle;
     notifyListeners();
   }
 
-  void retry() {
-    if (_phase != SearchPhase.failed) return;
+  void submit() {
+    if (!canSubmit) return;
+    final query = _query;
+    final revision = ++_revision;
     _phase = SearchPhase.loading;
+    _results = null;
+    _failure = null;
     notifyListeners();
-    unawaited(_run(_query, ++_revision));
+    unawaited(_run(query, revision));
+  }
+
+  void retry() {
+    if (canRetry) submit();
   }
 
   Future<void> _run(String query, int revision) async {
@@ -66,8 +79,9 @@ class CatalogSearchController extends ChangeNotifier {
       if (revision != _revision) return;
       _results = results;
       _phase = SearchPhase.complete;
-    } on Exception {
+    } on Exception catch (error) {
       if (revision != _revision) return;
+      _failure = error is SearchFailure ? error.kind : null;
       _phase = SearchPhase.failed;
     }
     notifyListeners();
@@ -76,7 +90,6 @@ class CatalogSearchController extends ChangeNotifier {
   @override
   void dispose() {
     ++_revision;
-    _timer?.cancel();
     super.dispose();
   }
 }

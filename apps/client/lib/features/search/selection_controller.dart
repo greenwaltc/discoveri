@@ -4,24 +4,24 @@ import '../../models/search_results.dart';
 
 /// Keeps the current session's selections, in the order they were added.
 class SelectionController extends ChangeNotifier {
-  final _items = <(SearchKind, String), SearchHit>{};
+  final _items = <SearchIdentity, SearchHit>{};
 
   int get count => _items.length;
   List<SearchHit> get items => List.unmodifiable(_items.values);
 
-  bool contains(SearchHit hit) => _items.containsKey(_identity(hit));
+  bool contains(SearchHit hit) => _items.containsKey(hit.identity);
 
   void toggle(SearchHit hit) {
     if (contains(hit)) {
       remove(hit);
       return;
     }
-    _items[_identity(hit)] = hit;
+    _items[hit.identity] = hit;
     notifyListeners();
   }
 
   void remove(SearchHit hit) {
-    if (_items.remove(_identity(hit)) != null) notifyListeners();
+    if (_items.remove(hit.identity) != null) notifyListeners();
   }
 
   void clear() {
@@ -29,6 +29,4 @@ class SelectionController extends ChangeNotifier {
     _items.clear();
     notifyListeners();
   }
-
-  (SearchKind, String) _identity(SearchHit hit) => (hit.kind, hit.mbid);
 }

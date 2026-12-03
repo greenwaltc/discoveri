@@ -1,6 +1,8 @@
 # Search
 
-Flutter consumes typed search results through `SearchRepository`. The bundled mock makes it possible to run and test the existing app while Elasticsearch search is developed. The [Elasticsearch roadmap](elasticsearch-roadmap.md) owns milestones for catalog shaping, retrieval, ranking, Flutter integration, and full-catalog qualification.
+Flutter uses the Spotify Search endpoint after explicit query submission. The adapter normalizes up to ten results per kind, and the proxy returns up to 15 after mixed text ranking. Use local development app credentials to enable the direct calls. [Implementation guide](spotify-search-implementation.md) · [Client setup](../apps/client/README.md)
+
+The deferred Elasticsearch path covers catalog shaping, retrieval, ranking, Flutter integration and full-catalog qualification. [Elasticsearch roadmap](elasticsearch-roadmap.md)
 
 ## Reference search fixture
 

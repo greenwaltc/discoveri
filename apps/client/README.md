@@ -1,12 +1,23 @@
 # Discoveri Flutter client
 
-Flutter uses a bundled `MockSearchRepository` on web, Android, and iOS. Try `Depeche Mode`, `Violator Dep`, or `Radiohead`. Optional artwork and MusicBrainz links use the network when available.
+Discoveri submits a catalog search when you choose **Search** or use the keyboard Search action. It combines artists, albums and songs into one list, opens each item in Spotify, and keeps selections across searches.
 
-The search controller consumes `SearchRepository` and typed `SearchHit` values. `DiscoveriApp` injects the repository through its constructor, so widget tests and a future search service can supply their own implementation. [Design patterns](../../standards/engineering/design-patterns.md) · [Client plan](../../project_plan/flutter-client.md)
+Flutter uses `SearchRepository` throughout the search screen. The app entry point injects a proxy with the Spotify adapter and a text ranker. Widget tests inject their own repository or use fake HTTP through the same proxy. [Client plan](../../project_plan/flutter-client.md) · [Search plan](../../project_plan/search.md)
 
 ## Run and check
 
-Install the Flutter version pinned in [.fvmrc](.fvmrc). Put it on PATH, set `FLUTTER_SDK`, or use FVM in this directory. From the repository root, run:
+Install the Flutter version pinned in [.fvmrc](.fvmrc). Put it on PATH, set `FLUTTER_SDK`, or use FVM in this directory. For live search, create `.local/spotify-flutter.json` at the repository root with the development app’s credentials. The research collector uses the same pair of values. [Collector credentials](../../project_plan/search.md#collect-spotify-web-api-results)
+
+```json
+{
+  "SPOTIFY_CLIENT_ID": "<development app client ID>",
+  "SPOTIFY_CLIENT_SECRET": "<development app client secret>"
+}
+```
+
+Both values are required for live search. The launchers read that file for Flutter runs and builds. Set `DISCOVERI_SPOTIFY_DEFINES` to override its path. Relative paths resolve from the repository root. An explicit Flutter `--dart-define-from-file` takes precedence. An optional `DEPLOYMENT_ENVIRONMENT` value in the same file controls the environment field in structured logs and defaults to `development`. All values take effect when the app is next compiled. With absent credentials, the app opens and submitting a query shows the setup error.
+
+From the repository root:
 
 ```sh
 task client:setup
@@ -14,7 +25,7 @@ task dev:warm-start
 task dev:check
 ```
 
-Use the [Android guide](guides/android-device.md) or [iPhone guide](guides/ios-device.md) for mobile development.
+Try submitting `Depeche Mode`, `Violator` or `Radiohead`. The checks use synthetic responses and run without credentials. Use the [Android guide](guides/android-device.md) or [iPhone guide](guides/ios-device.md) for device selection.
 
 ## Release builds
 
@@ -24,4 +35,4 @@ FLUTTER_TARGET=apk task client:build
 FLUTTER_TARGET=ios task client:build -- --no-codesign
 ```
 
-The web build lands in `apps/client/build/web`. The general release task also supports `appbundle` and `ipa` using the normal Flutter signing and platform tooling.
+The web build lands in `apps/client/build/web`. The native release task also supports `appbundle` and `ipa`. A build with the local credentials embeds them where a recipient can recover them. Use those artifacts for local development. Keep the JSON under the ignored `.local/` directory and use dummy credentials when checking packaging. [Credential migration plan](../../project_plan/spotify-credential-migration.md)

@@ -61,11 +61,32 @@ def flutter_bin() -> Path:
     return launcher.parent
 
 
+def spotify_defines(arguments: Sequence[str]) -> list[str]:
+    """Resolve the optional ignored build input before entering the client directory."""
+    if arguments[0:1] not in (["run"], ["build"]) or any(
+        option in arguments for option in ("--help", "-h")
+    ):
+        return []
+    if any(arg.split("=", 1)[0] == "--dart-define-from-file" for arg in arguments):
+        return []
+    override = os.environ.get("DISCOVERI_SPOTIFY_DEFINES")
+    path = Path(override).expanduser() if override else Path(".local/spotify-flutter.json")
+    path = (ROOT / path).resolve()
+    if path.is_file():
+        return [f"--dart-define-from-file={path}"]
+    if override:
+        raise ValueError("DISCOVERI_SPOTIFY_DEFINES must name an existing file.")
+    return []
+
+
 def run_sdk_command(bin_dir: Path, tool: str, arguments: Sequence[str]) -> int:
     """Run the selected tool with the same SDK on PATH for subprocesses."""
     env = os.environ.copy()
     env["PATH"] = os.pathsep.join([str(bin_dir), env.get("PATH", os.defpath)])
-    return subprocess.run([bin_dir / tool, *arguments], cwd=CLIENT_DIR, env=env).returncode
+    defines = spotify_defines(list(arguments)) if tool == "flutter" else []
+    return subprocess.run(
+        [bin_dir / tool, *arguments, *defines], cwd=CLIENT_DIR, env=env
+    ).returncode
 
 
 def build_client(arguments: Sequence[str]) -> int:

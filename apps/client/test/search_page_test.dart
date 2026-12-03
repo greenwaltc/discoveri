@@ -1,10 +1,16 @@
 import 'dart:async';
 
+import 'package:discoveri/data/mock_search_repository.dart';
+import 'package:discoveri/data/search_proxy.dart';
 import 'package:discoveri/data/search_repository.dart';
+import 'package:discoveri/data/spotify_search_provider.dart';
+import 'package:discoveri/data/text_search_ranker.dart';
 import 'package:discoveri/main.dart';
 import 'package:discoveri/models/search_results.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _PendingSearch implements SearchRepository {
@@ -20,31 +26,106 @@ class _PendingSearch implements SearchRepository {
   }
 }
 
-SearchHit _song(int id, String name) => SearchHit(
-  kind: SearchKind.song,
-  mbid: 'da110000-1111-4111-8111-${id.toString().padLeft(12, '0')}',
-  displayName: name,
-  subtype: 'Recording',
-  artistCredit: 'Écho 夜',
-);
+SearchHit _hit(SearchKind kind, int id, String name, {String? subtype}) =>
+    SearchHit(
+      source: SearchSource.spotify,
+      kind: kind,
+      id: '$id',
+      displayName: name,
+      entityUri: Uri.https(
+        'open.spotify.com',
+        '/${kind == SearchKind.song ? 'track' : kind.name}/$id',
+      ),
+      subtype: subtype,
+      artistCredits: [if (kind != SearchKind.artist) 'Écho 夜'],
+    );
+
+SearchHit _song(int id, String name) => _hit(SearchKind.song, id, name);
+
+Future<void> _tapSearch(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('Search'));
+  await tester.pump();
+}
 
 void main() {
   testWidgets(
-    'the default app searches bundled results and handles no matches',
+    'an injected mock searches bundled results and handles no matches',
     (tester) async {
-      await tester.pumpWidget(const DiscoveriApp());
+      await tester.pumpWidget(
+        const DiscoveriApp(searchRepository: MockSearchRepository()),
+      );
       final field = find.byType(TextField);
 
       await tester.enterText(field, 'Violator Dep');
-      await tester.pump(const Duration(milliseconds: 200));
+      await _tapSearch(tester);
       await tester.pumpAndSettle();
       expect(find.text('Violator'), findsOneWidget);
 
       await tester.enterText(field, 'zzxqpk');
-      await tester.pump(const Duration(milliseconds: 200));
+      await _tapSearch(tester);
       await tester.pumpAndSettle();
       expect(find.text('No matches. Try another search.'), findsOneWidget);
       expect(find.text('Violator'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'ranks Spotify HTTP results through the screen and retains selection',
+    (tester) async {
+      var requests = 0;
+      final client = MockClient((request) async {
+        if (request.method == 'POST') {
+          return http.Response(
+            '{"access_token":"token","expires_in":3600}',
+            200,
+          );
+        }
+        requests++;
+        return http.Response(
+          '{"artists":{"items":[{"id":"artist","name":"Night"}]},'
+          '"albums":{"items":[{"id":"album","name":"Night Album"}]},'
+          '"tracks":{"items":[{"id":"song","name":"Night Song"}]}}',
+          200,
+        );
+      });
+      addTearDown(client.close);
+      final repository = SearchProxy(
+        SpotifySearchProvider(client, clientId: 'id', clientSecret: 'secret'),
+        const TextSearchRanker(),
+      );
+      await tester.pumpWidget(DiscoveriApp(searchRepository: repository));
+      final field = find.byType(TextField);
+      await tester.enterText(field, 'Night');
+      await tester.pumpAndSettle();
+      expect(requests, 0);
+      await _tapSearch(tester);
+      await tester.pumpAndSettle();
+      expect(requests, 1);
+      expect(
+        tester
+            .widgetList<ListTile>(find.byType(ListTile))
+            .map((tile) => (tile.subtitle as Text).data),
+        ['Artist', 'Album', 'Song'],
+      );
+      await tester.tap(find.byTooltip('Add Night (Artist) to selection'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Selected (1)'));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Spotify'), findsOneWidget);
+      expect(find.text('Night'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close selection'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field, 'Night');
+      await _tapSearch(tester);
+      await tester.pumpAndSettle();
+      expect(requests, 2);
+      expect(
+        find.byTooltip('Remove Night (Artist) from selection'),
+        findsOneWidget,
+      );
     },
   );
 
@@ -63,7 +144,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(DiscoveriApp(searchRepository: search));
     await tester.enterText(find.byType(TextField), 'Lanterns');
-    await tester.pump(const Duration(milliseconds: 200));
+    await _tapSearch(tester);
     search.responses.single.complete([_song(1, canonical), _song(2, literal)]);
     await tester.pumpAndSettle();
 
@@ -97,7 +178,9 @@ void main() {
   testWidgets('focus fades the intro and moves the same field to the top', (
     tester,
   ) async {
-    await tester.pumpWidget(const DiscoveriApp());
+    await tester.pumpWidget(
+      const DiscoveriApp(searchRepository: MockSearchRepository()),
+    );
     final field = find.byType(TextField);
     final original = tester.getTopLeft(field).dy;
     final intro = find.text('Find your\nmusic.');
@@ -117,7 +200,7 @@ void main() {
     expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
   });
 
-  testWidgets('debounces trimmed input and ignores an outdated error', (
+  testWidgets('only submits explicitly and ignores stale completions', (
     tester,
   ) async {
     final search = _PendingSearch();
@@ -125,17 +208,30 @@ void main() {
     final field = find.byType(TextField);
 
     await tester.enterText(field, '𠮷');
-    await tester.pump(const Duration(milliseconds: 250));
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
     expect(search.calls, isEmpty);
+    await tester.enterText(field, 'a' * 129);
+    await tester.pump();
+    expect(find.text('Use 128 characters or fewer.'), findsOneWidget);
     await tester.enterText(field, '𠮷夜');
-    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump(const Duration(milliseconds: 250));
     await tester.enterText(field, '\u3000Écho 夜\u00A0');
-    await tester.pump(const Duration(milliseconds: 199));
+    await tester.pump(const Duration(seconds: 1));
     expect(search.calls, isEmpty);
-    await tester.pump(const Duration(milliseconds: 1));
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
     expect(search.calls, ['Écho 夜']);
+    expect(
+      tester
+          .widget<IconButton>(
+            find.widgetWithIcon(IconButton, Icons.search_rounded),
+          )
+          .onPressed,
+      isNull,
+    );
     await tester.enterText(field, 'Night');
-    await tester.pump(const Duration(milliseconds: 200));
+    await _tapSearch(tester);
     expect(search.calls, ['Écho 夜', 'Night']);
 
     search.responses.last.complete([_song(1, 'Night Signals')]);
@@ -146,13 +242,35 @@ void main() {
     expect(find.text('Retry'), findsNothing);
 
     await tester.enterText(field, 'Signals');
-    await tester.pump(const Duration(milliseconds: 200));
+    await _tapSearch(tester);
     await tester.tap(find.byTooltip('Clear search'));
     search.responses.last.complete([_song(2, 'Late result')]);
     await tester.pumpAndSettle();
     expect(find.text('Late result'), findsNothing);
     expect(find.text('Searching…'), findsNothing);
   });
+
+  testWidgets(
+    'an edit back to the same draft and disposal discard old replies',
+    (tester) async {
+      final search = _PendingSearch();
+      await tester.pumpWidget(DiscoveriApp(searchRepository: search));
+      final field = find.byType(TextField);
+      await tester.enterText(field, 'Night');
+      await _tapSearch(tester);
+      await tester.enterText(field, 'Day');
+      await tester.enterText(field, 'Night');
+      await _tapSearch(tester);
+      search.responses.first.complete([_song(1, 'Old response')]);
+      await tester.pumpAndSettle();
+      expect(find.text('Old response'), findsNothing);
+      expect(find.text('Searching…'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      search.responses.last.complete([_song(2, 'Disposed response')]);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('retry renders six consecutive songs and keeps search pinned', (
     tester,
@@ -166,7 +284,7 @@ void main() {
     final idleTop = tester.getTopLeft(field).dy;
 
     await tester.enterText(field, 'Night');
-    await tester.pump(const Duration(milliseconds: 200));
+    await _tapSearch(tester);
     search.responses.first.completeError(Exception('offline'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Retry'));
@@ -189,6 +307,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Rank 6').hitTestable(), findsOneWidget);
+    expect(find.bySemanticsLabel('Spotify').hitTestable(), findsOneWidget);
     expect(tester.getTopLeft(field).dy, 12);
 
     await tester.tap(find.byTooltip('Clear search'));
@@ -210,30 +329,12 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(TextField), 'Écho 夜');
-    await tester.pump(const Duration(milliseconds: 200));
+    await _tapSearch(tester);
     search.responses.single.complete([
-      SearchHit(
-        kind: SearchKind.album,
-        mbid: 'da110000-1111-4111-8111-000000000002',
-        displayName: 'Night Signals',
-        subtype: 'Album',
-        artistCredit: 'Écho 夜',
-      ),
+      _hit(SearchKind.album, 2, 'Night Signals', subtype: 'Album'),
       _song(1, 'Night Signals'),
-      SearchHit(
-        kind: SearchKind.album,
-        mbid: 'da110000-1111-4111-8111-000000000003',
-        displayName: 'Midnight',
-        subtype: 'EP',
-        artistCredit: 'Écho 夜',
-      ),
-      SearchHit(
-        kind: SearchKind.artist,
-        mbid: 'da110000-1111-4111-8111-000000000004',
-        displayName: 'Écho 夜',
-        subtype: 'Group',
-        artistCredit: null,
-      ),
+      _hit(SearchKind.album, 3, 'Midnight', subtype: 'EP'),
+      _hit(SearchKind.artist, 4, 'Écho 夜', subtype: 'Group'),
     ]);
     await tester.pumpAndSettle();
 
@@ -243,7 +344,7 @@ void main() {
       }),
       ['Album · Écho 夜', 'Song · Écho 夜', 'EP · Écho 夜', 'Artist · Group'],
     );
-    // Widget tests serve HTTP 400 for external images.
+    // Results without artwork use the entity icon.
     expect(find.byIcon(Icons.album_outlined), findsNWidgets(2));
     expect(find.byIcon(Icons.arrow_outward_rounded), findsNothing);
     expect(
@@ -255,9 +356,11 @@ void main() {
       findsOneWidget,
     );
     await tester.tap(find.text('Midnight'));
-    expect(opened?.path, '/release-group/da110000-1111-4111-8111-000000000003');
+    expect(opened, Uri.https('open.spotify.com', '/album/3'));
     await tester.tap(find.text('Song · Écho 夜'));
-    expect(opened, _song(1, 'Night Signals').musicBrainzUri);
+    expect(opened, _song(1, 'Night Signals').entityUri);
+    await tester.tap(find.text('Artist · Group'));
+    expect(opened, Uri.https('open.spotify.com', '/artist/4'));
     for (final heading in ['Songs', 'Albums', 'Artists']) {
       expect(find.text(heading), findsNothing);
     }
@@ -288,7 +391,7 @@ void main() {
 
       Future<void> showResults(String query, List<SearchHit> hits) async {
         await tester.enterText(field, query);
-        await tester.pump(const Duration(milliseconds: 200));
+        await _tapSearch(tester);
         search.responses.last.complete(hits);
         await tester.pumpAndSettle();
       }
@@ -299,7 +402,7 @@ void main() {
       expect(find.text('Selected (1)'), findsOneWidget);
       expect(removeNight, findsOneWidget);
 
-      // New objects for the same MusicBrainz entity keep their selected state.
+      // New objects for the same provider entity keep their selected state.
       await showResults('Signals', [
         _song(1, 'Night Signals'),
         _song(2, 'Open Window'),
@@ -352,7 +455,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(DiscoveriApp(searchRepository: search));
     await tester.enterText(find.byType(TextField), 'Night');
-    await tester.pump(const Duration(milliseconds: 200));
+    await _tapSearch(tester);
     search.responses.single.complete([_song(1, title), _song(2, 'Night')]);
     await tester.pumpAndSettle();
 
@@ -385,7 +488,9 @@ void main() {
 
   for (final method in ['clear button', 'keyboard deletion']) {
     testWidgets('$method animates back to the intro', (tester) async {
-      await tester.pumpWidget(const DiscoveriApp());
+      await tester.pumpWidget(
+        const DiscoveriApp(searchRepository: MockSearchRepository()),
+      );
       final field = find.byType(TextField);
       final clear = find.byTooltip('Clear search');
       final intro = find.text('Find your\nmusic.');
@@ -435,7 +540,9 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    await tester.pumpWidget(const DiscoveriApp());
+    await tester.pumpWidget(
+      const DiscoveriApp(searchRepository: MockSearchRepository()),
+    );
     final field = find.byType(TextField);
     final visibleField = field.hitTestable();
     for (var i = 0; i < 4 && visibleField.evaluate().isEmpty; i++) {
@@ -451,6 +558,13 @@ void main() {
     final bounds = tester.getRect(field);
     expect(bounds.left, greaterThanOrEqualTo(0));
     expect(bounds.right, lessThanOrEqualTo(320));
+    await tester.enterText(field, 'Night');
+    await tester.pumpAndSettle();
+    for (final label in ['Search', 'Clear search']) {
+      final button = find.byTooltip(label).hitTestable();
+      expect(button, findsOneWidget);
+      expect(tester.getSize(button).shortestSide, greaterThanOrEqualTo(48));
+    }
     expect(tester.takeException(), isNull);
   });
 }

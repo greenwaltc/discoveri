@@ -6,7 +6,7 @@ import 'search_hit_title.dart';
 extension SearchHitPresentation on SearchHit {
   String get typeLabel => switch (kind) {
     SearchKind.song => 'Song',
-    SearchKind.album => subtype,
+    SearchKind.album => subtype ?? 'Album',
     SearchKind.artist => 'Artist',
   };
 
@@ -28,14 +28,13 @@ class SearchHitTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final subtitle = switch (hit.kind) {
-      SearchKind.song ||
-      SearchKind.album => '${hit.typeLabel} · ${hit.artistCredit}',
-      SearchKind.artist =>
-        hit.subtype == 'Unknown'
-            ? hit.typeLabel
-            : '${hit.typeLabel} · ${hit.subtype}',
-    };
+    final detail = hit.kind == SearchKind.artist
+        ? hit.subtype
+        : hit.artistCredit;
+    final subtitle = Text(
+      [hit.typeLabel, ?detail].join(' · '),
+      style: TextStyle(color: colors.onSurfaceVariant),
+    );
     final icon = switch (hit.kind) {
       SearchKind.song => Icons.music_note_rounded,
       SearchKind.album => Icons.album_outlined,
@@ -56,7 +55,7 @@ class SearchHitTile extends StatelessWidget {
                 ? placeholder
                 : Image.network(
                     artwork.toString(),
-                    fit: BoxFit.cover,
+                    fit: BoxFit.contain,
                     excludeFromSemantics: true,
                     webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                     frameBuilder: (_, child, frame, _) =>
@@ -68,10 +67,7 @@ class SearchHitTile extends StatelessWidget {
             title: hit.displayName,
             isRecording: hit.kind == SearchKind.song,
           ),
-          subtitle: Text(
-            subtitle,
-            style: TextStyle(color: colors.onSurfaceVariant),
-          ),
+          subtitle: subtitle,
           trailing: action,
           onTap: onOpen,
         ),
