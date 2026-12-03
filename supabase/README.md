@@ -20,16 +20,20 @@ The local CLI serves `selection-inference-v1` from this checkout alongside the r
 2. Set `OPENAI_API_KEY` and `OPENAI_INFERENCE_MODEL` in the ignored `supabase/functions/.env.local`. Start with the [environment example](functions/.env.example) and obtain the values from the [configuration inventory](../project_plan/local-development.md#local-configuration-inventory). Set `INFERENCE_ENV_FILE` if you keep a separate environment file.
 
    `OPENAI_REASONING_EFFORT` is optional and defaults to `none` when blank or unset. The Responses API defines `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`. Choose a value supported by the selected model. GPT-6 Luna supports all of these except `minimal`. [OpenAI reasoning guide](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort) · [GPT-6 Luna model reference](https://developers.openai.com/api/docs/models/gpt-6-luna)
+
+   Set `OPENAI_REASONING_EFFORT=medium` to try medium reasoning. The function's 8,192-token budget includes both reasoning and visible output. If the request fails, the serve terminal's completion event can show `error.detail` as `output_token_limit` for an incomplete response that hit the budget or `invalid_recommendations` for a response that failed local validation. When OpenAI returns an HTTP error, the event records its status under `provider.http.status_code`. [OpenAI reasoning token limits](https://developers.openai.com/api/docs/guides/reasoning)
 3. In a dedicated terminal, serve the function.
 
    ```sh
    task supabase:serve:inference
    ```
 
-   At the default local URL the endpoint is `http://127.0.0.1:54321/functions/v1/selection-inference-v1`. Keep the terminal running. Restart the serve task after changing its environment. The preview accepts anonymous requests and valid submissions can incur inference charges.
-4. Add the public Supabase settings to the Flutter JSON and start a debug build. Search, add items, and open **Selected** → **Analyze selection**. Quit the function server with Ctrl+C when finished. Use `task supabase:stop` if you started the stack for this session. [Client setup](../apps/client/README.md#selection-inference-preview)
+   At the default local URL the endpoint is `http://127.0.0.1:54321/functions/v1/selection-inference-v1`. Run the serve task after starting the stack so the edge runtime loads `supabase/functions/.env.local` or the file selected by `INFERENCE_ENV_FILE`. Keep the serve task running while testing. Restart it after editing that environment file or restarting the stack. The preview accepts anonymous requests and valid submissions can incur inference charges.
+4. Add the public Supabase settings to the Flutter JSON and start a debug build. Search, add items, and open **Selected** → **Recommend music**. Leave the direction blank or describe a preference, then choose **Get recommendations**. Quit the function server with Ctrl+C when finished. Use `task supabase:stop` if you started the stack for this session. [Client setup](../apps/client/README.md#selection-inference-preview)
 
-To check the local route and function configuration, send an empty selection. The function returns HTTP 400 with `invalid_selection` before calling OpenAI. HTTP 503 with `unavailable` means the API key or model is missing, or the reasoning effort is outside the API enum. The function logs invalid effort settings at startup. Adjust the host and port if your local API URL differs.
+Edit the [recommendation templates](functions/selection-inference-v1/templates/recommendations.ts) to experiment with ranking instructions or the structured response. Restart the serve task to load an edited template, then submit the same selection with and without a direction. [Request and response examples](../contracts/selection-inference/README.md)
+
+If the app says selection inference is unavailable, send an empty selection to check the local route and function configuration without calling OpenAI. HTTP 400 with `invalid_selection` confirms the function loaded its configuration. If you get HTTP 503 with `unavailable`, first make sure the serve task is running, then check the API key, model, and reasoning effort in its environment file. The function logs invalid effort settings at startup. Adjust the host and port if your local API URL differs.
 
 ```sh
 curl -i --json '{"selection":[]}' http://127.0.0.1:54321/functions/v1/selection-inference-v1

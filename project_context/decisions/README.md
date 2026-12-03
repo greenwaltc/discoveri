@@ -22,5 +22,6 @@ Use this index when a change depends on an earlier decision or revises it. Open 
 | 0016 | [Use a shared logging contract in both development modes](0016-shared-logging-contract.md) |
 | 0017 | [Use Spotify for the Flutter search prototype](0017-spotify-catalog-search.md) |
 | 0018 | [Proxy selection inference through Supabase](0018-selection-inference-proxy.md) |
+| 0019 | [Return ranked recommendations from selection inference](0019-ranked-recommendation-preview.md) |
 
 Record durable interface, ownership, storage, security or operating decisions with the next numbered [template](template.md). Mark them Proposed, Accepted or Superseded. Link replacements in both directions and update the affected plans and interfaces. Keep routine tuning in code and Git history.

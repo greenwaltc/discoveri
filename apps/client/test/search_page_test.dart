@@ -60,7 +60,7 @@ Future<void> _tapSearch(WidgetTester tester) async {
 
 void main() {
   testWidgets(
-    'analysis sends the selected entity types, names, writers and years',
+    'recommendations include selection facts and retry the same musical direction',
     (tester) async {
       final search = _PendingSearch();
       final inferenceRequests = <http.Request>[];
@@ -70,8 +70,12 @@ void main() {
           return http.Response('{"error":"provider_busy"}', 429);
         }
         return http.Response(
-          jsonEncode({'summary': '  Both use layered vocals.\n'}),
+          jsonEncode({
+            'summary':
+                '1. Lantern Echo (artist) · Partial match\nLayered vocals.',
+          }),
           200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
         );
       });
       addTearDown(client.close);
@@ -119,7 +123,10 @@ void main() {
       await tester.tap(find.text('Selected (3)'));
       await tester.pumpAndSettle();
       expect(inferenceRequests, isEmpty);
-      await tester.tap(find.text('Analyze selection'));
+      await tester.tap(find.text('Recommend music'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, ' intimate vocals ');
+      await tester.tap(find.text('Get recommendations'));
       await tester.pumpAndSettle();
       expect(
         find.text('Selection inference is busy. Try again in a moment.'),
@@ -133,31 +140,43 @@ void main() {
         expect(call.headers['apikey'], 'sb_publishable_fixture');
         expect(call.headers['Authorization'], isNull);
         expect(jsonDecode(call.body), {
+          'direction': 'intimate vocals',
           'selection': [
             {
               'type': 'song',
               'name': 'Lanterns',
               'authorship': 'Writer One, Writer Two',
+              'artist_credit': 'Écho 夜',
               'year': 1999,
             },
             {
               'type': 'album',
               'name': 'Lanterns Again',
-              'authorship': null,
+              'artist_credit': 'Écho 夜',
+              'subtype': 'Album',
               'year': 2005,
             },
-            {
-              'type': 'artist',
-              'name': 'Lanterns Ensemble',
-              'authorship': null,
-              'year': null,
-            },
+            {'type': 'artist', 'name': 'Lanterns Ensemble'},
           ],
         });
       }
       expect(
-        find.text('  Both use layered vocals.\n', findRichText: true),
+        find.text(
+          '1. Lantern Echo (artist) · Partial match\nLayered vocals.',
+          findRichText: true,
+        ),
         findsOneWidget,
+      );
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Recommend music'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Get recommendations'));
+      await tester.pumpAndSettle();
+      expect(inferenceRequests, hasLength(3));
+      expect(
+        jsonDecode(inferenceRequests.last.body),
+        isNot(contains('direction')),
       );
     },
   );

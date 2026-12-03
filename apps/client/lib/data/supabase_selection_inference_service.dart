@@ -19,7 +19,10 @@ class SupabaseSelectionInferenceService implements SelectionInferenceService {
   final Uri _inferenceEndpoint;
 
   @override
-  Future<String> analyzeSelection(List<SearchHit> selectedHits) async {
+  Future<String> analyzeSelection(
+    List<SearchHit> selectedHits, {
+    String? direction,
+  }) async {
     if (selectedHits.isEmpty ||
         selectedHits.length > maxSelectionInferenceItems) {
       throw const SelectionInferenceException(
@@ -34,16 +37,25 @@ class SupabaseSelectionInferenceService implements SelectionInferenceService {
         'Accept': 'application/json',
       })
       ..body = jsonEncode({
+        if (direction != null && direction.trim().isNotEmpty)
+          'direction': direction.trim(),
         'selection': [
           for (final hit in selectedHits)
             {
               'type': hit.kind.name,
               'name': _truncateCodePoints(hit.displayName, 240),
-              'authorship':
-                  hit.kind == SearchKind.artist || hit.writerNames.isEmpty
-                  ? null
-                  : _truncateCodePoints(hit.writerNames.join(', '), 240),
-              'year': hit.releaseYear,
+              if (hit.artistCredit case final credit?
+                  when credit.trim().isNotEmpty)
+                'artist_credit': _truncateCodePoints(credit, 240),
+              if (hit.subtype case final subtype?
+                  when subtype.trim().isNotEmpty)
+                'subtype': _truncateCodePoints(subtype, 240),
+              if (hit.kind != SearchKind.artist && hit.writerNames.isNotEmpty)
+                'authorship': _truncateCodePoints(
+                  hit.writerNames.join(', '),
+                  240,
+                ),
+              'year': ?hit.releaseYear,
             },
         ],
       });

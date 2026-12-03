@@ -29,9 +29,9 @@ Try submitting `Depeche Mode`, `Violator` or `Radiohead`. The checks use synthet
 
 ## Selection inference preview
 
-Add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` to the same local Flutter defines file used for Spotify. Use the API base URL from `task supabase:status`, substituting `10.0.2.2` for the loopback host on the standard Android emulator. The preview accepts an HTTPS URL or local HTTP on `localhost`, `127.0.0.1`, `::1` or `10.0.2.2`, and requires a key beginning with `sb_publishable_`. Recompile a debug build to apply the values. When the public settings are missing or invalid, the selection sheet opens without the **Analyze selection** action.
+Add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` to the same local Flutter defines file used for Spotify. Use the API base URL from `task supabase:status`, substituting `10.0.2.2` for the loopback host on the standard Android emulator. The preview accepts an HTTPS URL or local HTTP on `localhost`, `127.0.0.1`, `::1` or `10.0.2.2`, and requires a key beginning with `sb_publishable_`. Recompile a debug build to apply the values. When the public settings are missing or invalid, the selection sheet opens without the **Recommend music** action.
 
-**Analyze selection** submits up to 20 selected items. It supplies entity types, names, known songwriting credits, and release years. The app continues to display performing artists in the search results. [Local function setup](../../supabase/README.md#preview-selection-inference) · [Inference contract](../../contracts/selection-inference/README.md)
+**Recommend music** opens the selected bucket for recommendation. Enter an optional musical direction and choose **Get recommendations**. The function receives up to 20 items with their available types, names, subtypes, performer and writing credits, and release years. The result dialog shows ranked suggestions, match strengths and listening cues. [Local function setup](../../supabase/README.md#preview-selection-inference) · [Inference contract](../../contracts/selection-inference/README.md)
 
 ## Release builds
 

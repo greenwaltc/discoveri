@@ -116,7 +116,7 @@ class SelectionSheet extends StatelessWidget {
                     child: Text(
                       items.length > maxSelectionInferenceItems
                           ? 'Select up to $maxSelectionInferenceItems items to analyze'
-                          : 'Analyze selection',
+                          : 'Recommend music',
                     ),
                   ),
               ],

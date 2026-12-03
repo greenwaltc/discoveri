@@ -1,6 +1,6 @@
 # Recommendation prompt working notes
 
-These notes guide the design of the model input and ranked recommendation output. The current preview summarizes a selection in prose. [Selection inference contract](../contracts/selection-inference/README.md)
+These notes guide the design of the model input and ranked recommendation output. The cold-start preview uses the [editable templates](../supabase/functions/selection-inference-v1/templates/recommendations.ts) to recommend music from a selection. Graph retrieval, candidate reranking and era or tier filters are future work. [Selection inference contract](../contracts/selection-inference/README.md)
 
 ## Listener experience
 

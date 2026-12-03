@@ -20,68 +20,73 @@ class SelectionAnalysisDialog extends StatefulWidget {
 }
 
 class _SelectionAnalysisDialogState extends State<SelectionAnalysisDialog> {
-  late Future<String> _analysisRequest;
+  String _direction = '';
+  String? _recommendations;
+  String? _error;
+  bool _loading = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _analysisRequest = widget.selectionInferenceService.analyzeSelection(
-      widget.selectionSnapshot,
-    );
-  }
-
-  void _retryAnalysis() {
+  Future<void> _getRecommendations() async {
+    if (_loading) return;
     setState(() {
-      _analysisRequest = widget.selectionInferenceService.analyzeSelection(
-        widget.selectionSnapshot,
-      );
+      _loading = true;
+      _error = null;
     });
+    try {
+      final result = await widget.selectionInferenceService.analyzeSelection(
+        widget.selectionSnapshot,
+        direction: _direction,
+      );
+      if (mounted) setState(() => _recommendations = result);
+    } on Exception catch (error) {
+      if (mounted) {
+        setState(() {
+          _error = error is SelectionInferenceException
+              ? error.message
+              : 'Couldn’t get recommendations. Try again.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<String>(
-      future: _analysisRequest,
-      builder: (context, snapshot) {
-        final isAnalyzing = snapshot.connectionState == ConnectionState.waiting;
-        final error = snapshot.error;
-        return PopScope(
-          canPop: !isAnalyzing,
-          child: AlertDialog(
-            title: const Text('Analyze selection'),
-            scrollable: true,
-            content: switch (snapshot) {
-              _ when isAnalyzing => const LinearProgressIndicator(
-                semanticsLabel: 'Analyzing selection',
-              ),
-              AsyncSnapshot(data: final String analysisText) => SelectableText(
-                analysisText,
-              ),
-              _ => Semantics(
-                liveRegion: true,
-                child: Text(
-                  error is SelectionInferenceException
-                      ? error.message
-                      : 'Couldn’t analyze the selection. Try again.',
-                ),
-              ),
-            },
-            actions: [
-              TextButton(
-                onPressed: isAnalyzing
-                    ? null
-                    : () => Navigator.of(context).pop(),
-                child: const Text('Close'),
-              ),
-              if (!isAnalyzing && snapshot.hasError)
-                FilledButton(
-                  onPressed: _retryAnalysis,
-                  child: const Text('Try again'),
-                ),
-            ],
+    return PopScope(
+      canPop: !_loading,
+      child: AlertDialog(
+        title: const Text('Music recommendations'),
+        scrollable: true,
+        content: switch ((_loading, _recommendations, _error)) {
+          (true, _, _) => const LinearProgressIndicator(
+            semanticsLabel: 'Finding recommendations',
           ),
-        );
-      },
+          (_, final String text, _) => SelectableText(text),
+          (_, _, final String message) => Semantics(
+            liveRegion: true,
+            child: Text(message),
+          ),
+          _ => TextField(
+            decoration: const InputDecoration(
+              labelText: 'Musical direction (optional)',
+              hintText: 'e.g. intimate vocals',
+            ),
+            maxLength: 240,
+            onChanged: (value) => _direction = value,
+          ),
+        },
+        actions: [
+          TextButton(
+            onPressed: _loading ? null : () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+          if (!_loading && _recommendations == null)
+            FilledButton(
+              onPressed: _getRecommendations,
+              child: Text(_error != null ? 'Try again' : 'Get recommendations'),
+            ),
+        ],
+      ),
     );
   }
 }

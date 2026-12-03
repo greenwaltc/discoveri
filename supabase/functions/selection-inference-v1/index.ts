@@ -1,5 +1,5 @@
+import { deserializeRecommendations } from "./recommendation_response.ts";
 import { createSelectionInferenceHandler } from "./handler.ts";
-import { PassthroughPromptResponseDeserializer } from "./inference.ts";
 import { OpenAIInferenceApi, parseOpenAIReasoningEffort } from "./openai_inference_api.ts";
 
 const openAIApiKey = Deno.env.get("OPENAI_API_KEY")?.trim();
@@ -40,7 +40,7 @@ if (!reasoningEffort) {
 
 Deno.serve(createSelectionInferenceHandler(
   inferenceApi,
-  new PassthroughPromptResponseDeserializer(),
+  { deserialize: deserializeRecommendations },
   (attributes) => {
     const succeeded = attributes.status < 400;
     logInferenceEvent(
