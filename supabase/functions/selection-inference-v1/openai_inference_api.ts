@@ -7,8 +7,22 @@ import {
 
 const maxAssistantTextCodeUnits = 4000;
 const openAIRequestTimeoutMs = 20_000;
+const reasoningEfforts = ["none", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
 
-type OpenAIInferenceConfig = Readonly<{ apiKey: string; model: string }>;
+type OpenAIReasoningEffort = typeof reasoningEfforts[number];
+
+type OpenAIInferenceConfig = Readonly<{
+  apiKey: string;
+  model: string;
+  reasoningEffort: OpenAIReasoningEffort;
+}>;
+
+export function parseOpenAIReasoningEffort(
+  configuredValue: string | undefined,
+): OpenAIReasoningEffort | undefined {
+  const requestedEffort = configuredValue?.trim() || "none";
+  return reasoningEfforts.find((effort) => effort === requestedEffort);
+}
 
 export class OpenAIInferenceApi implements InferenceApi {
   private readonly config: OpenAIInferenceConfig;
@@ -34,6 +48,7 @@ export class OpenAIInferenceApi implements InferenceApi {
           store: false,
           max_output_tokens: 600,
           ...prompt,
+          reasoning: { effort: this.config.reasoningEffort },
         }),
       });
       if (!response.ok) {

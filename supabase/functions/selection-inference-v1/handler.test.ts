@@ -3,9 +3,13 @@ import { test } from "node:test";
 
 import { createSelectionInferenceHandler } from "./handler.ts";
 import { PassthroughPromptResponseDeserializer } from "./inference.ts";
-import { OpenAIInferenceApi } from "./openai_inference_api.ts";
+import { OpenAIInferenceApi, parseOpenAIReasoningEffort } from "./openai_inference_api.ts";
 
-const settings = { apiKey: "fixture-provider-key", model: "fixture-model" };
+const settings = {
+  apiKey: "fixture-provider-key",
+  model: "fixture-model",
+  reasoningEffort: "none",
+} as const;
 const selection = [
   { type: "song", name: "Lanterns", authorship: "Writer One", year: 1999 },
   { type: "album", name: "Lanterns Again", authorship: null, year: null },
@@ -32,6 +36,7 @@ test("passes types and selection facts through the API in order and returns the 
     assert.equal(body.model, "fixture-model");
     assert.equal(body.store, false);
     assert.equal(body.max_output_tokens, 600);
+    assert.deepEqual(body.reasoning, { effort: "none" });
     assert.match(body.instructions, /distinguish songs, albums, and artists/);
     assert.deepEqual(JSON.parse(body.input), { selection });
     return Response.json({
@@ -56,6 +61,16 @@ test("passes types and selection facts through the API in order and returns the 
   assert.deepEqual(await response.json(), { summary: output });
   assert.equal(events.length, 1);
   assert.doesNotMatch(JSON.stringify(events), /Lanterns|Writer One|fixture-provider-key/);
+});
+
+test("defaults to none and accepts the documented reasoning effort enum", () => {
+  assert.equal(parseOpenAIReasoningEffort(undefined), "none");
+  assert.equal(parseOpenAIReasoningEffort(" "), "none");
+  for (const effort of ["none", "minimal", "low", "medium", "high", "xhigh", "max"]) {
+    assert.equal(parseOpenAIReasoningEffort(effort), effort);
+  }
+  assert.equal(parseOpenAIReasoningEffort(" xhigh "), "xhigh");
+  assert.equal(parseOpenAIReasoningEffort("ultra"), undefined);
 });
 
 test("handler depends only on the API and deserializer interfaces", async () => {
@@ -105,9 +120,13 @@ test("disabled and invalid requests avoid inference", async () => {
 
 test("preflight succeeds and provider failures log a single sanitized event", async () => {
   const events: unknown[] = [];
-  const api = new OpenAIInferenceApi(settings, async () => {
-    return new Response("raw provider diagnostics", { status: 429 });
-  });
+  const api = new OpenAIInferenceApi(
+    { ...settings, reasoningEffort: "high" },
+    async (_url, options) => {
+      assert.deepEqual(JSON.parse(String(options?.body)).reasoning, { effort: "high" });
+      return new Response("raw provider diagnostics", { status: 429 });
+    },
+  );
   const handler = createSelectionInferenceHandler(api, deserializer, (event) => events.push(event));
   const preflight = await handler(new Request("https://example.invalid", { method: "OPTIONS" }));
   assert.equal(preflight.status, 204);

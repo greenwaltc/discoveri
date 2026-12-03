@@ -18,6 +18,8 @@ The local CLI serves `selection-inference-v1` from this checkout alongside the r
 
 1. If the stack is down, run `task supabase:start`. Use `task supabase:status` to find the local API URL and publishable key.
 2. Set `OPENAI_API_KEY` and `OPENAI_INFERENCE_MODEL` in the ignored `supabase/functions/.env.local`. Start with the [environment example](functions/.env.example) and obtain the values from the [configuration inventory](../project_plan/local-development.md#local-configuration-inventory). Set `INFERENCE_ENV_FILE` if you keep a separate environment file.
+
+   `OPENAI_REASONING_EFFORT` is optional and defaults to `none` when blank or unset. The Responses API defines `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`. Choose a value supported by the selected model. GPT-6 Luna supports all of these except `minimal`. [OpenAI reasoning guide](https://developers.openai.com/api/docs/guides/reasoning#reasoning-effort) · [GPT-6 Luna model reference](https://developers.openai.com/api/docs/models/gpt-6-luna)
 3. In a dedicated terminal, serve the function.
 
    ```sh
@@ -27,7 +29,7 @@ The local CLI serves `selection-inference-v1` from this checkout alongside the r
    At the default local URL the endpoint is `http://127.0.0.1:54321/functions/v1/selection-inference-v1`. Keep the terminal running. Restart the serve task after changing its environment. The preview accepts anonymous requests and valid submissions can incur inference charges.
 4. Add the public Supabase settings to the Flutter JSON and start a debug build. Search, add items, and open **Selected** → **Analyze selection**. Quit the function server with Ctrl+C when finished. Use `task supabase:stop` if you started the stack for this session. [Client setup](../apps/client/README.md#selection-inference-preview)
 
-To check the local route and that both OpenAI settings loaded, send an empty selection. The function returns HTTP 400 with `invalid_selection` before calling OpenAI. HTTP 503 with `unavailable` means a required function setting is missing. Adjust the host and port if your local API URL differs.
+To check the local route and function configuration, send an empty selection. The function returns HTTP 400 with `invalid_selection` before calling OpenAI. HTTP 503 with `unavailable` means the API key or model is missing, or the reasoning effort is outside the API enum. The function logs invalid effort settings at startup. Adjust the host and port if your local API URL differs.
 
 ```sh
 curl -i --json '{"selection":[]}' http://127.0.0.1:54321/functions/v1/selection-inference-v1
