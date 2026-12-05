@@ -47,7 +47,7 @@ Use `Pending`, `In progress`, `Blocked` or `Verified`. For each verified row rec
 
 | Checkpoint | Status | Verification, evidence and commit |
 |---|---|---|
-| 1. Historical search baseline | Pending | — |
+| 1. Historical search baseline | Verified | December 4, 2026. `task contracts:search:check` and `task search:integration` passed. Fresh seeded and populated disposable projects served both RPCs to both client roles. The populated generation 1 fixture kept its active pointer, retained search hit, catalog rows, constraints, existing indexes and table grants across migration `20261204000100`. Commit subject: `Restore MusicBrainz search RPCs on the preserved catalog`. |
 | 2. Relational import and recovery | Pending | — |
 | 3. Frozen relevance benchmark | Pending | — |
 | 4. Canonical dump staging and audit | Pending | — |

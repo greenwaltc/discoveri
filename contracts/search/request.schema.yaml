@@ -1,0 +1,18 @@
+"$schema": https://json-schema.org/draft/2020-12/schema
+title: Catalog search RPC arguments
+type: object
+additionalProperties: false
+required:
+- query_text
+properties:
+  query_text:
+    type: string
+    not:
+      pattern: "\\u0000"
+    description: Literal search text. The RPC checks the length after trimming.
+  result_limit:
+    type: integer
+    minimum: -2147483648
+    maximum: 2147483647
+    default: 15
+    description: PostgreSQL integer. The RPC clamps supplied values to 1 through 20.

@@ -13,6 +13,7 @@ Install [mise](https://mise.jdx.dev/) and run `task tools:install` or `mise inst
 | Verification | `task dev:check` runs the launcher and Flutter checks. |
 | Cleanup | Quit Flutter and use `task dev:cleanup` to delete generated Flutter output. |
 | Catalog inspection | Use `task supabase:start` and `task supabase:status` if you need the catalog. Stop it with `task supabase:stop`. |
+| PostgreSQL search verification | Run `task contracts:search:check` and `task search:integration`. The integration task uses disposable Supabase projects on the local Docker engine. [Search contract](../contracts/search/README.md) |
 | Selection inference preview | Use `task supabase:serve:inference` with the local function environment. Stop it with Ctrl+C. [Setup](../supabase/README.md#preview-selection-inference) |
 
 [Spotify credentials](../apps/client/README.md#run-and-check) · [Android devices](../apps/client/guides/android-device.md) · [iPhone devices](../apps/client/guides/ios-device.md) · [Supabase baseline](../supabase/README.md)

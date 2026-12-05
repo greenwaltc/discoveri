@@ -1,0 +1,69 @@
+"$schema": https://json-schema.org/draft/2020-12/schema
+title: Catalog search RPC successful response
+type: object
+required: [results]
+properties:
+  results:
+    type: array
+    maxItems: 20
+    items:
+      oneOf:
+      - "$ref": "#/$defs/song"
+      - "$ref": "#/$defs/album"
+      - "$ref": "#/$defs/artist"
+"$defs":
+  nonblankString:
+    type: string
+    pattern: "\\S"
+  hit:
+    type: object
+    required:
+    - type
+    - mbid
+    - display_name
+    - subtype
+    - artist_credit
+    properties:
+      mbid:
+        type: string
+        format: uuid
+        minLength: 36
+        maxLength: 36
+        pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      display_name:
+        "$ref": "#/$defs/nonblankString"
+      subtype:
+        "$ref": "#/$defs/nonblankString"
+  song:
+    "$ref": "#/$defs/hit"
+    properties:
+      type:
+        const: song
+      artwork_release_mbid:
+        type: string
+        format: uuid
+      artwork_release_group_mbid:
+        type: string
+        format: uuid
+      subtype:
+        const: Recording
+      artist_credit:
+        "$ref": "#/$defs/nonblankString"
+  album:
+    "$ref": "#/$defs/hit"
+    properties:
+      type:
+        const: album
+      subtype:
+        enum:
+        - Album
+        - EP
+      artist_credit:
+        "$ref": "#/$defs/nonblankString"
+  artist:
+    "$ref": "#/$defs/hit"
+    properties:
+      type:
+        const: artist
+      artist_credit:
+        type: 'null'

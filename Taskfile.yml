@@ -35,6 +35,17 @@ tasks:
     cmds:
       - sh scripts/dev/check-tools.sh
 
+  contracts:search:check:
+    desc: Validate the YAML search RPC schemas and shared examples
+    cmds:
+      - mise exec -- uv run --locked --script contracts/search/check.py
+
+  search:integration:
+    desc: Check both search RPCs on fresh and upgraded disposable Supabase databases
+    cmds:
+      - mise exec -- sh scripts/dev/local-docker.sh check
+      - mise exec -- uv run --locked --script tests/integration/check_search_rpc.py
+
   supabase:start:
     desc: Start local Supabase and load migrations and seed on first initialization
     cmds:

@@ -1,10 +1,12 @@
 # Supabase catalog baseline
 
-The [single baseline migration](migrations/20261201000000_initial_catalog.sql) defines the private MusicBrainz catalog and retains existing tables, constraints, indexes, and data privileges. It retires the legacy search and worker routines by name. The baseline uses the indexes already present on the populated catalog. The populated local `discoveri` database holds the MusicBrainz source for the representative search subset. Pin reads to a specific generation so records and credits refer to the same snapshot. [Catalog plan](../project_plan/catalog.md)
+The [baseline migration](migrations/20261201000000_initial_catalog.sql) defines the private MusicBrainz catalog and retains existing tables, constraints, indexes, and data privileges. The [search RPC migration](migrations/20261204000100_restore_search_rpc.sql) restores the historical readers and seed preparation on that schema. It leaves catalog rows and the active generation in place. Pin reads to a specific generation so records and credits refer to the same snapshot. [Catalog plan](../project_plan/catalog.md) · [Search contract](../contracts/search/README.md)
 
 ## Start and inspect
 
 Use `task supabase:start` to start the local stack, `task supabase:status` to locate Studio or PostgreSQL, and `task supabase:stop` to stop the stack with its volumes intact. A fresh database can load the [development seed](seed.sql) with editions, credits, and recordings. Flutter searches the Spotify catalog.
+
+Run `task search:integration` to test seeded search and in-place migration of a populated baseline. The task starts and stops its own local Supabase projects.
 
 ## Migration history
 
