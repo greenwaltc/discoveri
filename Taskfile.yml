@@ -2,6 +2,43 @@ version: '3'
 
 tasks:
   # Local development workflows. Child tasks in cmds run in order.
+  relational:refresh:full:
+    desc: Import a full core snapshot into the local development database
+    cmds:
+      - task: relational:local
+        vars: { ACTION: full }
+
+  relational:refresh:subset:
+    desc: Import the development artist subset into the local development database
+    cmds:
+      - task: relational:local
+        vars: { ACTION: subset }
+
+  relational:recover:
+    desc: Reconcile or resume the specified full relational generation
+    cmds:
+      - task: relational:local
+        vars: { ACTION: recover }
+
+  relational:adopt:
+    desc: Adopt a fully loaded legacy generation using independently established entity counts
+    cmds:
+      - task: relational:local
+        vars: { ACTION: adopt }
+
+  relational:backfill-release-context:
+    aliases: [relational:stage-release-context]
+    desc: Prepare and select release-context ranking for a pinned active local generation
+    cmds:
+      - task: relational:local
+        vars: { ACTION: backfill-release-context }
+
+  relational:inspect:
+    desc: Check eligibility of the specified full relational generation
+    cmds:
+      - task: relational:local
+        vars: { ACTION: inspect }
+
   dev:cold-start:
     desc: Install pinned tools and Flutter dependencies, then start a development session
     cmds:
@@ -18,6 +55,12 @@ tasks:
     desc: Remove generated Flutter build files
     cmds:
       - task: client:clean
+
+  dev:shutdown:
+    desc: Stop the local catalog worker and Supabase while preserving database and cache
+    cmds:
+      - task: relational:shutdown
+      - task: supabase:stop
 
   dev:check:
     desc: Run Flutter and launcher checks
@@ -45,6 +88,11 @@ tasks:
     cmds:
       - mise exec -- sh scripts/dev/local-docker.sh check
       - mise exec -- uv run --locked --script tests/integration/check_search_rpc.py
+
+  search:benchmark:
+    desc: Measure search RPC p95 with 20 clients (pass --condition and optional --rpc-version after --)
+    cmds:
+      - mise exec -- python tests/performance/search_latency.py {{.CLI_ARGS}}
 
   supabase:start:
     desc: Start local Supabase and load migrations and seed on first initialization
@@ -167,3 +215,49 @@ tasks:
     desc: Build the Flutter web client
     cmds:
       - FLUTTER_TARGET=web mise exec -- python scripts/dev/flutter_sdk.py build {{.CLI_ARGS}}
+
+  relational:local:
+    internal: true
+    cmds:
+      - task: supabase:start
+      - task: supabase:migrate
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py {{.ACTION}} {{.CLI_ARGS}}
+
+  relational:status:
+    desc: Show local relational Jobs, preparation progress and active generation
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py status
+
+  relational:stop:
+    desc: Cancel a specified local relational import Job and keep downloaded bytes
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py stop {{.CLI_ARGS}}
+
+  relational:shutdown:
+    desc: Remove the local import kind cluster and its Jobs, preserving database and cache
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py shutdown
+
+  relational:check:
+    desc: Run the relational worker's offline checks
+    dir: services/catalog-relational-worker
+    cmds:
+      - mise exec -- uv run --locked ruff check src tests ../../tests/integration ../../scripts/dev/relational_cluster.py
+      - mise exec -- uv run --locked mypy src
+      - mise exec -- uv run --locked python -m unittest discover -s tests
+
+  relational:integration:
+    desc: Verify catalog publication and recovery on disposable Supabase
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python tests/integration/check_relational_import.py {{.CLI_ARGS}}
+
+  relational:logs:
+    desc: Stream logs for a local relational import Job
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python scripts/dev/relational_cluster.py logs {{.CLI_ARGS}}
+
+  relational:expire:
+    desc: Run scoped maintenance on the local development catalog
+    cmds:
+      - task: relational:local
+        vars: { ACTION: expire }

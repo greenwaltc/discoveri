@@ -18,9 +18,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 from uuid import uuid4
 
 import psycopg
-from psycopg import sql
 import yaml
-
 from check_ranked_cases import (
     FIXTURE,
     check_artist_title_rank,
@@ -30,6 +28,7 @@ from check_ranked_cases import (
     check_release_rank,
     check_text_quality,
 )
+from psycopg import sql
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = "20261201000000_initial_catalog.sql"
@@ -67,7 +66,8 @@ def disposable_stack(*, populated_upgrade):
         command = ["supabase", "--workdir", str(working)]
         try:
             started = subprocess.run(
-                command + ["start", "--exclude", "edge-runtime"], capture_output=True, text=True,
+                command + ["start", "--exclude", "edge-runtime"],
+                check=False, capture_output=True, text=True,
             )
             if started.returncode:
                 raise RuntimeError(f"Disposable Supabase startup failed:\n{started.stdout}\n{started.stderr}")

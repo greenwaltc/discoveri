@@ -1,0 +1,20 @@
+# Local MusicBrainz core catalog refresh
+
+The PostgreSQL reader uses a single published generation. The import worker prepares a private candidate before publication. Start with the disposable integration task when evaluating changes to the worker or SQL. An explicitly started full or subset job targets the regular local Supabase project. A successful subset job makes the smaller catalog active there.
+
+1. Use `task supabase:status` to confirm the intended project. Check free space on the host, in the Docker VM and on the database volume. Budget for the archive, scratch database, temporary search data, WAL, indexes, active catalog and candidate. [Worker source contract](../../services/catalog-relational-worker/SOURCE.md)
+2. Run `task relational:refresh:full -- --snapshot SNAPSHOT_ID` to pin a dated source, or use `--offline SNAPSHOT_ID` with an already verified cache entry. The task prints a job reference. Watch it with `task relational:logs -- JOB_NAME`. Use `task relational:status` to report the active generation and committed work.
+3. After the job succeeds, confirm its generation is active and verify an anonymous RPC response for an expected artist, album or recording. A replay of an already published input reports its original generation. Compare that with the current active generation before calling the replay a publication. [RPC contract](../../contracts/search/README.md)
+4. When a run fails or is interrupted, inspect the last committed phase. Retry the same snapshot and scope to resume eligible work from durable receipts. Use `task relational:stop -- JOB_NAME` to cancel a running job. The staged cache can be reused. Stop the worker cluster with `task relational:shutdown` or stop both local services with `task dev:shutdown`.
+
+An operator can roll back to a retained generation using `ingestion.rollback(expected_active, target)` on the destination database. The current generation must match the expected one, and the target must still be inside its 48-hour retention window. Verify the expected rows through both RPC versions after a switch. Use `task relational:expire` for the separate, scoped maintenance job.
+
+## Restore release context for an existing generation
+
+Use `task relational:status` to confirm the active generation, signed core snapshot and publication revision. For a full local generation with a cached source, run:
+
+```sh
+task relational:backfill-release-context -- --generation GENERATION_ID --offline SNAPSHOT_ID
+```
+
+The worker resumes committed ranges and checks the publication revision before activating the prepared fields. Expect a `catalog.release_context_activated` event. Confirm the selected context and ranking revision with `task relational:status`, then query both RPCs.

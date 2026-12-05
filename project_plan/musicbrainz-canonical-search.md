@@ -47,8 +47,8 @@ Use `Pending`, `In progress`, `Blocked` or `Verified`. For each verified row rec
 
 | Checkpoint | Status | Verification, evidence and commit |
 |---|---|---|
-| 1. Historical search baseline | Verified | December 4, 2026. `task contracts:search:check` and `task search:integration` passed. Fresh seeded and populated disposable projects served both RPCs to both client roles. The populated generation 1 fixture kept its active pointer, retained search hit, catalog rows, constraints, existing indexes and table grants across migration `20261204000100`. Commit subject: `Restore MusicBrainz search RPCs on the preserved catalog`. |
-| 2. Relational import and recovery | Pending | — |
+| 1. Historical search baseline | Verified | December 4, 2026. `task contracts:search:check` and `task search:integration` passed. Fresh seeded and populated disposable projects served both RPCs to both client roles. The populated generation 1 fixture kept its active pointer, retained search hit, catalog rows, constraints, existing indexes and table grants across migration `20261204000100`. Commit `9d2349e`, `Restore MusicBrainz search RPCs on the preserved catalog`. |
+| 2. Relational import and recovery | Verified | December 4, 2026. `task relational:check`, `task relational:integration`, and `task relational:integration -- --kind --port-base 57340` passed. Disposable fixtures exercised full and subset publication, interrupted COPY and preparation, replay from receipts, the concurrent writer guard, RPC rollback, release-context backfill, scoped expiration and worker shutdown. The historical projection derives release context from edition and track rows in scratch. Later work can reopen the pinned dump for rows absent from the serving generation. Commit `Restore resumable MusicBrainz core catalog imports`. |
 | 3. Frozen relevance benchmark | Pending | — |
 | 4. Canonical dump staging and audit | Pending | — |
 | 5. Canonical search and atomic publication | Pending | — |

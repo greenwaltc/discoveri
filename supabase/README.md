@@ -8,6 +8,8 @@ Use `task supabase:start` to start the local stack, `task supabase:status` to lo
 
 Run `task search:integration` to test seeded search and in-place migration of a populated baseline. The task starts and stops its own local Supabase projects.
 
+The [relational import migration](migrations/20261204000200_restore_relational_import.sql) restores the local worker and maintenance interfaces on the retained tables. See the [refresh runbook](../docs/runbooks/relational-catalog-refresh.md) for replay, publication and rollback.
+
 ## Migration history
 
 The populated local `discoveri` database has baseline version `20261201000000` applied. Its 15 previous history rows were replaced in the same transaction as the baseline. `task supabase:migrate` applies later pending migrations.
