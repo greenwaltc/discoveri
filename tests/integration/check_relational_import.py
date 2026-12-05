@@ -17,12 +17,13 @@ from unittest.mock import patch
 from urllib.request import Request, urlopen
 
 import psycopg
-from catalog_relational_worker import publication, release_context
-from catalog_relational_worker.publication import relay_batch
-from catalog_relational_worker.source import Snapshot, resolve
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 from psycopg.types.json import Jsonb
+
+from catalog_relational_worker import publication, release_context
+from catalog_relational_worker.publication import relay_batch
+from catalog_relational_worker.source import Snapshot, resolve
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev"))

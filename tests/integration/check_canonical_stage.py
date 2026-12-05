@@ -10,9 +10,10 @@ from tempfile import TemporaryDirectory
 from uuid import UUID
 
 import psycopg
-from catalog_relational_worker.canonical import MEMBERS, stage
 from check_search_rpc import disposable_stack
 from psycopg.types.json import Jsonb
+
+from catalog_relational_worker.canonical import MEMBERS, stage
 
 IMPORT = "20261204000200_restore_relational_import.sql"
 REDIRECTS = "20261204000300_canonical_redirects.sql"

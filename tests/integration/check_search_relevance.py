@@ -4,6 +4,8 @@ import json
 import sys
 
 import psycopg
+from check_canonical_search import SEARCH
+from check_canonical_stage import IMPORT, REDIRECTS
 from check_search_rpc import ROOT, disposable_stack
 
 sys.path.insert(0, str(ROOT / "tests/performance"))
@@ -26,13 +28,23 @@ def main():
         "baseline_recording_redirects": {},
     }
     with (
-        disposable_stack(populated_upgrade=False) as (status, _, _),
+        disposable_stack(populated_upgrade=False, extra_migrations=(IMPORT, REDIRECTS, SEARCH)) as (status, _, _),
         psycopg.connect(status["DB_URL"]) as db,
     ):
-        for version in ("v1", "v2"):
-            result = evaluate(db, corpus, version, "baseline")
-            assert result["metrics"]["recall_at_25"] >= 2 / 3, result["metrics"]
-            print(f"{version} benchmark reproduced: {json.dumps(result['metrics'])}", flush=True)
+        for mode in ("baseline", "canonical"):
+            if mode == "baseline":
+                with db.transaction(force_rollback=True):
+                    db.execute("DELETE FROM catalog.published_canonical WHERE generation_id = 1")
+                    check_mode(db, corpus, mode)
+            else:
+                check_mode(db, corpus, mode)
+
+
+def check_mode(db, corpus, mode):
+    for version in ("v1", "v2"):
+        result = evaluate(db, corpus, version, mode)
+        assert result["metrics"]["recall_at_25"] >= 2 / 3, result["metrics"]
+        print(f"{mode} {version} benchmark reproduced: {json.dumps(result['metrics'])}", flush=True)
 
 
 if __name__ == "__main__":

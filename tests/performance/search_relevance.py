@@ -57,7 +57,8 @@ def search(db: psycopg.Connection, case: dict, version: str, canonical: bool, re
         (Jsonb(query),),
     ).fetchone()[0]["results"]
     if canonical:
-        with db.transaction():
+        # Roll back the savepoint so the private reader role cannot reach the next public RPC call.
+        with db.transaction(force_rollback=True):
             db.execute("SET LOCAL ROLE catalog_search_reader")
             candidates = db.execute(
                 "SELECT catalog.canonical_hits(%s, 25, %s, %s)",

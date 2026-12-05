@@ -8,7 +8,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import psycopg
-from catalog_relational_worker.projection import add_scope_targets
 from check_canonical_stage import (
     IMPORT,
     MANY,
@@ -19,6 +18,8 @@ from check_canonical_stage import (
     stage_fixture,
 )
 from check_search_rpc import disposable_stack, send
+
+from catalog_relational_worker.projection import add_scope_targets
 
 SEARCH = "20261204000400_canonical_search.sql"
 
