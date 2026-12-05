@@ -22,6 +22,20 @@ Use `--download YYYYMMDD-HHMMSS` in place of `--archive` to fetch the archive or
 
 The December 3 archive streamed **7,924,257 recording** rows and **5,811,103 release** rows in the disposable real-data check. A Portishead recording resolved to its known representative in the test catalog. The audit verified this scope against the pinned inputs.
 
+## Publish or roll back a canonical revision
+
+After staging succeeds, select the revision with `ingestion.select_canonical(generation, expected_revision, next_revision)`. Supply SQL `NULL` for the first selection for a generation. For later switches use the current revision ID so concurrent changes stop the switch. Use the same operation to restore an earlier audited revision. Exercise both HTTP RPCs after switching.
+
+For a full or subset refresh after cutover, put the pinned archive in the local worker cache `.local/musicbrainz-core/` and pass its filename and checksum to the composed refresh task.
+
+```sh
+task relational:refresh:subset -- --offline SNAPSHOT_ID --canonical-archive ARCHIVE_NAME.tar.zst --canonical-sha256 CANONICAL_SHA256
+```
+
+A subset refresh expands its scope to include redirect destinations and their credits from the same core dump. Its input identity includes the archive digest. If a redirect destination is absent from the pinned core itself, the audit rejects the candidate and keeps the last published pair available. To recover a paused refresh, supply the original core snapshot and the same canonical archive and checksum.
+
+The historical prefix winners remain available to the pre-cutover path. Canonical search resolves live prefix matches before applying its result limit. A revision therefore has no prefabricated result list to invalidate during rollback.
+
 ## Restore release context for an existing generation
 
 Use `task relational:status` to confirm the active generation, signed core snapshot and publication revision. For a full local generation with a cached source, run:

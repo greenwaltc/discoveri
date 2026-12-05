@@ -90,7 +90,7 @@ def load_range(
 
 def load_from_snapshot(
     db: psycopg.Connection, target: int, snapshot: Snapshot, artists: list[str],
-    scratch_dir: Path, cache: Path | None,
+    scratch_dir: Path, cache: Path | None, redirects: Path | None = None,
 ) -> None:
     with TemporaryDirectory(prefix="release-context-", dir=scratch_dir) as work:
         root = Path(work)
@@ -98,6 +98,8 @@ def load_from_snapshot(
         with acquire(snapshot, root, cache) as archive, scratch.server(root) as source:
             scratch.load(source, archive, root, required_tables=OFFICIAL_TABLES)
             projection.prepare_scope(source, artists)
+            if redirects is not None and artists:
+                projection.add_scope_targets(source, redirects)
             load_official(source, db, target)
 
 

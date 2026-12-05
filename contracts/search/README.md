@@ -1,6 +1,6 @@
 # Search RPC contract
 
-Supabase exposes `search_catalog_v2(query_text, result_limit = 15)` and the earlier `search_catalog_v1` through the Data API. Anonymous and signed-in callers use the same read-only interface. This contract describes the restored PostgreSQL baseline. The Flutter preview still uses Spotify. The checked-in schemas and fixtures use YAML. Requests and responses use JSON. [Flutter cutover plan](../../project_plan/musicbrainz-canonical-search.md)
+Supabase exposes `search_catalog_v2(query_text, result_limit = 15)` and `search_catalog_v1` through the Data API. Anonymous and signed-in callers use the same read-only interface. The checked-in schemas and historical ranking fixtures use YAML. Requests and responses use JSON.
 
 Both RPCs use the same arguments, result fields and limits. For a prepared generation and eligible longer query, v2 favors hits that cover distinct query terms across one title or alias and one individual credited spelling within the same tier. Within full text it then prefers a phrase contained in one title, name, or alias, followed by the shortest span covering the query terms in one such field. Within the eligible typo tier it prefers higher word similarity. Short queries and generations without a selected ranking revision use v1 ordering. [Artist/title cases](examples/artist-title.yaml) · [Text-quality cases](examples/text-quality.yaml)
 
@@ -33,6 +33,10 @@ Rank exact entity matches, entity prefixes, artist-credit matches, and complete 
 
 A prepared v2 multiword query can match an unfinished final word of at least three alphanumeric characters after complete full-text matches. Eligible single-token typo matches follow. Media hits with the same normalized title, subtype, ordered artist IDs and available version flags share one result. Hits without credited artist IDs keep their individual identities. Keep the strongest match for each result before applying the global limit, and break ties by ascending MBID and then type. Clients tolerate additional response fields. [Response schema](response.schema.yaml)
 
+## Canonical publication
+
+Once a validated canonical revision is selected, both RPCs resolve recordings to the terminal representative before applying their result limit. A version title can retrieve its representative. The row uses the representative's MBID, title and performer credit. Unmapped recordings and distinct same-title releases or artists remain eligible. The canonical ranker uses the strongest matching source text evidence within each tier. Edition counts and discography size do not contribute to the score. Album rows can include `canonical_release_mbid` as representative edition context. The release-group MBID remains the row identity.
+
 ## Verification
 
-The synthetic catalog and ranked cases supply complete request and response examples for both endpoints. Invalid request cases exercise the request schema. From the repository root run `task contracts:search:check` and `task search:integration`. The integration task exercises the SQL ranking fixtures and HTTP RPCs on disposable Supabase projects and stops those projects after the run. [V1 ranked cases](examples/ranked.yaml) · [Parallel ranking cases](examples/artist-title.yaml) · [Invalid requests](examples/invalid-requests.yaml) · [Search plan](../../project_plan/search.md) · [Search standards](../../standards/components/search.md)
+Run `task contracts:search:check` and `task search:integration` for the historical compatibility fixtures. Run `task search:canonical:integration` to verify canonical identities, same-core switch and rollback through both HTTP paths. The integration tasks start and stop their own disposable Supabase projects. [V1 ranked cases](examples/ranked.yaml) · [Parallel ranking cases](examples/artist-title.yaml) · [Invalid requests](examples/invalid-requests.yaml) · [Search plan](../../project_plan/search.md) · [Search standards](../../standards/components/search.md)

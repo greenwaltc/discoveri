@@ -10,10 +10,11 @@ from typing import TypedDict
 import psycopg
 from psycopg.types.json import Jsonb
 
-from . import projection, release_context, scratch
+from . import canonical, projection, release_context, scratch
 from .projection import relay_copy
 from .reporting import PROGRESS_INTERVAL_SECONDS, event, message
 from .source import Snapshot, acquire
+from .transfer import matches
 
 PIPELINE = "relational-core/1"
 # Change this when a new worker would emit different rows for a committed source range.
@@ -146,7 +147,10 @@ def publish(
     inspect: bool = False,
     adopt_counts: list[int] | None = None,
     minimum_available_memory_mib: int = 0,
+    redirects: tuple[Path, str] | None = None,
 ) -> None:
+    if redirects is not None and not matches(*redirects):
+        raise ValueError("Canonical archive SHA-256 mismatch")
     db.execute("SET ROLE catalog_worker")
     result = db.execute(
         "SELECT run_id, disposition FROM ingestion.relational_entry(%s, %s, %s, %s, %s)",
@@ -213,7 +217,7 @@ def publish(
                     phase = "projection"
                     now = monotonic()
                     event("projecting", **context)
-                    projection.prepare(source, allowlist)
+                    projection.prepare(source, allowlist, redirects[0] if redirects else None)
                     event(
                         "projection_ready", elapsed_seconds=round(monotonic() - now, 3), **context
                     )
@@ -299,7 +303,10 @@ def publish(
                 raise RuntimeError("The committed load plan is incomplete")
         phase = "release_context"
         if context_phase == "official":
-            release_context.load_from_snapshot(db, candidate, snapshot, allowlist, scratch_dir, cache)
+            release_context.load_from_snapshot(
+                db, candidate, snapshot, allowlist, scratch_dir, cache,
+                redirects[0] if redirects else None,
+            )
         release_context.prepare(db, candidate, minimum_available_memory_mib)
         phase = "search_prepare"
         now = last_report = monotonic()
@@ -335,7 +342,20 @@ def publish(
         event("prepared", elapsed_seconds=round(monotonic() - now, 3), **context)
         phase = "publish"
         now = monotonic()
-        db.execute("SELECT ingestion.publish_release_context(%s)", (candidate,))
+        validated_revision = None
+        if redirects is not None:
+            archive, digest = redirects
+            audited = canonical.stage(db, candidate, snapshot.digest, digest, archive)
+            event("canonical_audited", revision=audited["id"], audit=audited["audit"], **context)
+            if not audited["valid"]:
+                raise ValueError("Canonical redirect audit failed for the prepared generation")
+            validated_revision = audited["id"]
+        with db.transaction():
+            if validated_revision is not None:
+                db.execute(
+                    "SELECT ingestion.select_canonical(%s,NULL,%s)", (candidate, validated_revision)
+                )
+            db.execute("SELECT ingestion.publish_release_context(%s)", (candidate,))
     except Exception as error:
         report = {
             "phase": phase,
@@ -363,6 +383,7 @@ def publish(
                 scratch_dir,
                 cache,
                 minimum_available_memory_mib=minimum_available_memory_mib,
+                redirects=redirects,
             )
         if not db.closed:
             try:

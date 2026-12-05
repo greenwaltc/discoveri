@@ -1603,3 +1603,18 @@ SELECT generation_id, mbid, release_group_mbid FROM catalog.releases;
 
 SELECT catalog.build_search_documents(1);
 INSERT INTO catalog.active_generation (generation_id) VALUES (1);
+
+-- The development seed is an identity-only catalog with no imported redirects.
+DO $$
+DECLARE
+    revision bigint;
+BEGIN
+    IF to_regclass('catalog.published_canonical') IS NOT NULL THEN
+        INSERT INTO catalog.canonical_revisions
+            (generation_id, core_digest, archive_digest, source, valid, audit)
+        VALUES (1, repeat('0', 64), repeat('0', 64), 'development seed', true, '{"seed":true}')
+        RETURNING id INTO revision;
+        PERFORM ingestion.select_canonical(1, NULL, revision);
+    END IF;
+END;
+$$;

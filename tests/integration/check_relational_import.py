@@ -17,16 +17,16 @@ from unittest.mock import patch
 from urllib.request import Request, urlopen
 
 import psycopg
+from catalog_relational_worker import publication, release_context
+from catalog_relational_worker.publication import relay_batch
+from catalog_relational_worker.source import Snapshot, resolve
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 from psycopg.types.json import Jsonb
 
-from catalog_relational_worker import publication, release_context
-from catalog_relational_worker.publication import relay_batch
-from catalog_relational_worker.source import Snapshot, resolve
-
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/dev"))
+from check_canonical_stage import fixture_archive
 from check_ranked_cases import (
     check_artist_title_rank,
     check_discovery_rank,
@@ -284,6 +284,7 @@ def container(
     capture=False,
     memory=None,
     backfill_release_context=None,
+    redirects=None,
 ):
     dsn = make_conninfo(status["DB_URL"], host=f"supabase_db_{local.name}", port=5432)
     variable = "RELATIONAL_DATABASE_URL"
@@ -311,6 +312,10 @@ def container(
         args += ["-v", f"{ALLOWLIST}:/fixture-artists.yaml:ro"]
     if backfill_release_context is not None:
         flags += ["--backfill-release-context", str(backfill_release_context)]
+    if redirects is not None:
+        archive, digest = redirects
+        assert archive.parent == directory.parent
+        flags += ["--canonical-archive", f"/data/{archive.name}", "--canonical-sha256", digest]
     result = process(
         [*args, image, *flags],
         env={**os.environ, variable: dsn},
@@ -820,6 +825,18 @@ def exercise(relational, rel_status, root, kind):
         check_copy_recovery(rel_status, rel)
         if not kind:
             check_load_receipts(rel_status, rel)
+            next_snapshot = root / "core" / "20260112-000000"
+            shutil.copytree(root / "core" / DATES[0], next_snapshot)
+            source = "10000000-0000-4000-8000-00000000000a"
+            target = "10000000-0000-4000-8000-00000000000b"
+            archive = fixture_archive(next_snapshot.parent, "scope-worker", [(source, target, "")])
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            container(relational, rel_status, IMAGE, "subset", next_snapshot, redirects=(archive, digest))
+            for version in ("v1", "v2"):
+                hits_after = hits(rel_status, "Copper Bell", version)["results"]
+                assert any(hit["mbid"] == target and hit["display_name"] == "Visitor Solo"
+                           for hit in hits_after), hits_after
+                assert all(hit["mbid"] != source for hit in hits_after), hits_after
 
 
 def main():

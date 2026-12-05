@@ -114,6 +114,11 @@ tasks:
     cmds:
       - mise exec -- uv run --locked --project services/catalog-relational-worker python tests/integration/check_canonical_stage.py {{.CLI_ARGS}}
 
+  search:canonical:integration:
+    desc: Exercise canonical search and publication via both public HTTP RPCs
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python tests/integration/check_canonical_search.py
+
   supabase:start:
     desc: Start local Supabase and load migrations and seed on first initialization
     cmds:

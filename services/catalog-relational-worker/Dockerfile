@@ -10,7 +10,7 @@ RUN uv sync --locked --no-dev --no-editable
 FROM python:3.13.18-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
 # Scratch PostgreSQL serves only a private Unix socket inside the worker.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends postgresql-15 gpgv libnss-wrapper lbzip2=2.5-2.3 \
+    && apt-get install -y --no-install-recommends postgresql-15 gpgv libnss-wrapper lbzip2=2.5-2.3 zstd=1.5.4+dfsg2-5 \
     && mkdir -p /usr/local/lib/discoveri \
     && cp /usr/lib/*/libnss_wrapper.so /usr/local/lib/discoveri/ \
     && rm -rf /var/lib/apt/lists/*

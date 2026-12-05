@@ -46,6 +46,8 @@ def arguments() -> argparse.Namespace:
     source.add_argument("--offline", help="read a dated, signed snapshot from the cache")
     source.add_argument("--fixture-dir", type=Path, help="read a checksum-only local test fixture")
     parser.add_argument("--cache-dir", type=Path)
+    parser.add_argument("--canonical-archive", type=Path)
+    parser.add_argument("--canonical-sha256")
     parser.add_argument("--scratch-dir", type=Path, default=Path(os.environ.get("TMPDIR", "/tmp")))
     parser.add_argument("--generation", type=int, help="recover a specific candidate")
     parser.add_argument("--backfill-release-context", "--stage-release-context", type=int,
@@ -54,6 +56,12 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("--inspect", action="store_true", help="check recovery eligibility")
     parser.add_argument("--minimum-available-memory-mib", type=int, default=0)
     args = parser.parse_args()
+    if bool(args.canonical_archive) != bool(args.canonical_sha256) or (
+        args.canonical_sha256 and not re.fullmatch(r"[a-f0-9]{64}", args.canonical_sha256)
+    ):
+        parser.error("Supply a canonical archive and its lowercase SHA-256 together")
+    if args.canonical_archive and (args.backfill_release_context or args.adopt_counts or args.inspect):
+        parser.error("Canonical archives apply to full or subset refreshes")
     if args.adopt_counts and (
         args.mode != "full"
         or args.generation is None
@@ -86,7 +94,9 @@ def main() -> int:
     signal.signal(signal.SIGTERM, cancelled)
     try:
         listed = allowlist(args.mode, args.allowlist)
-        revision = hashlib.sha256("\n".join(listed).encode()).hexdigest() if listed else ""
+        scope = [*listed, args.canonical_sha256] if listed and args.canonical_sha256 else listed
+        revision = hashlib.sha256("\n".join(scope).encode()).hexdigest() if scope else ""
+        redirects = (args.canonical_archive, args.canonical_sha256) if args.canonical_archive else None
         dsn = os.environ.get("RELATIONAL_DATABASE_URL")
         if not dsn:
             raise ValueError("Set RELATIONAL_DATABASE_URL to a direct destination session")
@@ -124,6 +134,7 @@ def main() -> int:
                             inspect=args.inspect,
                             adopt_counts=args.adopt_counts,
                             minimum_available_memory_mib=args.minimum_available_memory_mib,
+                            redirects=redirects,
                         )
                 return 0
             except (OSError, psycopg.OperationalError) as error:

@@ -257,7 +257,7 @@ class Local:
                 )
             candidates = db.execute(
                 """
-                SELECT g.kind, e.display_name, e.mbid::text
+                SELECT g.kind, e.display_name, coalesce(r.recording_mbid, e.mbid)::text
                 FROM (VALUES ('artists', 'artist'), ('albums', 'album'), ('songs', 'song'))
                      AS g(group_name, kind)
                 CROSS JOIN LATERAL (
@@ -266,8 +266,11 @@ class Local:
                       AND char_length(btrim(display_name)) BETWEEN 2 AND 128
                     ORDER BY mbid LIMIT 12
                 ) AS e
+                LEFT JOIN catalog.published_canonical AS c ON c.generation_id = %s
+                LEFT JOIN catalog.canonical_recordings AS r
+                  ON r.revision_id = c.revision_id AND r.source_mbid = e.mbid AND g.kind = 'song'
                 """,
-                (active,),
+                (active, active),
             ).fetchall()
         if not replay:
             self.verify_release_context(settings, active, result["snapshot"])
@@ -564,10 +567,20 @@ def main():
     source.add_argument("--snapshot")
     source.add_argument("--offline")
     parser.add_argument("--generation", type=int)
+    parser.add_argument("--canonical-archive", help="canonical archive filename under the local worker cache")
+    parser.add_argument("--canonical-sha256")
     parser.add_argument(
         "--counts", type=int, nargs=3, metavar=("ARTISTS", "ALBUMS", "SONGS")
     )
     args = parser.parse_args()
+    if bool(args.canonical_archive) != bool(args.canonical_sha256) or (
+        args.canonical_archive and (
+            args.action not in ("full", "subset", "recover")
+            or not re.fullmatch(r"[a-zA-Z0-9._-]+\.tar\.zst", args.canonical_archive)
+            or not re.fullmatch(r"[a-f0-9]{64}", args.canonical_sha256)
+        )
+    ):
+        parser.error("Supply a canonical archive filename and its SHA-256 with a refresh")
     backfill_context = args.action == "backfill-release-context"
     recovery = args.action in ("inspect", "recover", "adopt")
     if args.action == "adopt":
@@ -641,6 +654,9 @@ def main():
             worker += ["--allowlist", "/allowlist/artists.yaml"]
         if date:
             worker += ["--offline" if args.offline else "--snapshot", date]
+        if args.canonical_archive:
+            worker += ["--canonical-archive", f"/cache/{args.canonical_archive}",
+                       "--canonical-sha256", args.canonical_sha256]
         ref = local.create_job(worker)
         local.wait(ref)
         if args.action != "inspect":

@@ -10,7 +10,8 @@ CREATE TEMP VIEW selected_recordings AS
 SELECT r.id, r.gid, r.name, r.artist_credit
 FROM mb.recording AS r
 WHERE (SELECT full_mode FROM scope)
-   OR r.artist_credit IN (SELECT artist_credit FROM selected_credits);
+   OR r.artist_credit IN (SELECT artist_credit FROM selected_credits)
+   OR r.gid IN (SELECT mbid FROM canonical_scope_targets);
 
 CREATE TEMP VIEW selected_release_groups AS
 SELECT g.id, g.gid, g.name, g.artist_credit, t.name AS subtype
