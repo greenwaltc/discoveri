@@ -9,6 +9,22 @@ The PostgreSQL reader uses a single published generation. The import worker prep
 
 An operator can roll back to a retained generation using `ingestion.rollback(expected_active, target)` on the destination database. The current generation must match the expected one, and the target must still be inside its 48-hour retention window. Verify the expected rows through both RPC versions after a switch. Use `task relational:expire` for the separate, scoped maintenance job.
 
+## Rehearse with a real catalog subset
+
+With the pinned catalog active in the regular local Supabase database, use the read-only sample runner. It copies rows for the frozen judgments, their exact-name competitors, canonical recording targets and artist credits into a disposable project. The runner rebuilds search documents, scores the historical RPCs, applies the canonical migration, stages the official archive and scores both canonical RPCs. The retained catalog stays read-only. The score files reflect the candidate set within the sample. [Pinned inputs and benchmark](../../tests/performance/musicbrainz-search-relevance.md)
+
+```sh
+task search:canonical:subset -- \
+  --archive .local/musicbrainz-canonical/musicbrainz-canonical-dump-20261203-080003.tar.zst \
+  --evidence-dir .local/musicbrainz-canonical/real-subset --preview \
+  --exclude-competitor 033e7b64-d0ad-4e85-836a-3936259800e5 \
+  --exclude-competitor 2e5c1053-fe74-439e-ae15-4d201390438c
+```
+
+Without the two rehearsal exclusions, the December 3 archive audit rejects the November 28 catalog sample because those recordings redirect to targets absent from the core snapshot. The runner keeps that failure in `audit.json`. Exclusions are limited to unjudged competitors in this rehearsal. For a full catalog, stage a compatible core and redirect pair and keep the worker’s full integrity checks. [Qualification record](../../tests/performance/musicbrainz-canonical-qualification.md)
+
+Omit `--preview` for unattended verification and automatic shutdown. With `--preview`, keep the command open and launch Flutter from another terminal using `DISCOVERI_SUPABASE_DEFINES=.local/musicbrainz-canonical/real-subset/flutter.json task dev:warm-start`. Press Enter in the rehearsal terminal to stop its Supabase project and remove the temporary Flutter config. The score files stay in the evidence directory.
+
 ## Stage and audit a canonical revision
 
 Install `zstd` for the host command and set `RELATIONAL_DATABASE_URL` to the destination worker's direct PostgreSQL URL. Use the pinned source's core SHA-256 from the import ledger and the canonical SHA-256 published alongside the dated archive. The worker streams both redirect CSVs into private typed stages.

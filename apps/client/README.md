@@ -38,6 +38,8 @@ mise exec -- python scripts/dev/flutter_sdk.py flutter test integration_test/can
 
 For a manual smoke test, launch Chrome with `DISCOVERI_SUPABASE_DEFINES=.local/canonical-smoke/flutter.json` or the Android emulator with `DISCOVERI_SUPABASE_DEFINES=.local/canonical-smoke/android.json`. Submit `Bridge Live` and select the returned `Studio Anchor`. Clear the search and submit `Studio Anchor`. The row should still be selected and the count should be one. Press Enter in the fixture terminal to stop its database.
 
+To try the same flow with real MusicBrainz data, start the [real catalog rehearsal](../../docs/runbooks/relational-catalog-refresh.md#rehearse-with-a-real-catalog-subset) with `--preview`. Point `DISCOVERI_SUPABASE_DEFINES` at the `flutter.json` it writes. Search for `Portishead Biscuit`, select Portishead’s `Biscuit`, then clear and search for `Biscuit Portishead`. The Portishead row should still be selected with a count of one.
+
 ## Selection inference preview
 
 The debug inference preview reuses the search project settings. Use the API base URL from `task supabase:status`, substituting `10.0.2.2` for the loopback host on the standard Android emulator. The preview accepts an HTTPS URL or local HTTP on `localhost`, `127.0.0.1`, `::1` or `10.0.2.2`, and requires a key beginning with `sb_publishable_`. Recompile a debug build to apply the values. When the public settings are missing or invalid, the selection sheet opens without the **Recommend music** action.

@@ -119,6 +119,11 @@ tasks:
     cmds:
       - mise exec -- uv run --locked --project services/catalog-relational-worker python tests/integration/check_canonical_search.py {{.CLI_ARGS}}
 
+  search:canonical:subset:
+    desc: Rehearse canonical search on a disposable sample of the pinned local catalog
+    cmds:
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python tests/performance/check_real_canonical_subset.py {{.CLI_ARGS}}
+
   supabase:start:
     desc: Start local Supabase and load migrations and seed on first initialization
     cmds:
@@ -267,7 +272,7 @@ tasks:
     desc: Run the relational worker's offline checks
     dir: services/catalog-relational-worker
     cmds:
-      - mise exec -- uv run --locked ruff check src tests ../../tests/integration ../../scripts/dev/relational_cluster.py
+      - mise exec -- uv run --locked ruff check src tests ../../tests/integration ../../tests/performance/check_real_canonical_subset.py ../../scripts/dev/relational_cluster.py
       - mise exec -- uv run --locked mypy src
       - mise exec -- uv run --locked python -m unittest discover -s tests
 
