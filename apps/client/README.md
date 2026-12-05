@@ -6,7 +6,7 @@ Flutter uses `SearchRepository` throughout the search screen. The app entry poin
 
 ## Run and check
 
-Install the Flutter version pinned in [.fvmrc](.fvmrc). Put it on PATH, set `FLUTTER_SDK`, or use FVM in this directory. Start the local Supabase project. Use `task supabase:status` to get the URL and public key, then save them in `.local/supabase-flutter.json` at the repository root. [Local configuration inventory](../../project_plan/local-development.md#local-configuration-inventory)
+Install the Flutter version pinned in [.fvmrc](.fvmrc). Put it on PATH, set `FLUTTER_SDK`, or use FVM in this directory. Run `task dev:cold-start` from the repository root. Cold start creates the local settings file if there is no existing config file, file override, or complete Supabase environment configuration. [Local configuration inventory](../../project_plan/local-development.md#local-configuration-inventory)
 
 ```json
 {
@@ -15,13 +15,14 @@ Install the Flutter version pinned in [.fvmrc](.fvmrc). Put it on PATH, set `FLU
 }
 ```
 
-Both values are required for live search. The launchers read that file for Flutter runs and builds. Set `DISCOVERI_SUPABASE_DEFINES` to override its path. Relative paths resolve from the repository root. An explicit Flutter `--dart-define-from-file` takes precedence. An optional `DEPLOYMENT_ENVIRONMENT` value in the same file controls the environment field in structured logs and defaults to `development`. All values take effect when the app is next compiled. With absent public settings, the app opens and submitting a query shows the setup error.
+For Flutter runs and builds, exported `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `DEPLOYMENT_ENVIRONMENT` take precedence over file values. Unset and empty variables fall back to the selected file. Supply both Supabase values when switching projects. `DEPLOYMENT_ENVIRONMENT` defaults to `development` and labels structured logs.
 
-From the repository root:
+The default file is `.local/supabase-flutter.json`. Set `DISCOVERI_SUPABASE_DEFINES` to choose another file relative to the repository root, or pass an explicit Flutter `--dart-define-from-file`. An individual `--dart-define` is a final command-line override. Builds embed these public settings at compile time. With absent public settings, the app opens and submitting a query shows the setup error.
+
+For repeat launches against the regular local project, run the following from the repository root.
 
 ```sh
 task supabase:start
-task client:setup
 task dev:warm-start
 task dev:check
 ```
@@ -36,7 +37,7 @@ From the repository root, start a fresh disposable fixture with `task search:can
 mise exec -- python scripts/dev/flutter_sdk.py flutter test integration_test/canonical_search_test.dart -d DEVICE_ID --dart-define-from-file=ABSOLUTE_CONFIG_PATH
 ```
 
-For a manual smoke test, launch Chrome with `DISCOVERI_SUPABASE_DEFINES=.local/canonical-smoke/flutter.json` or the Android emulator with `DISCOVERI_SUPABASE_DEFINES=.local/canonical-smoke/android.json`. Submit `Bridge Live` and select the returned `Studio Anchor`. Clear the search and submit `Studio Anchor`. The row should still be selected and the count should be one. Press Enter in the fixture terminal to stop its database.
+For a manual smoke test, leave `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` unset so the launcher uses the fixture file. Launch Chrome with `DISCOVERI_SUPABASE_DEFINES=.local/canonical-smoke/flutter.json` or the Android emulator with `DISCOVERI_SUPABASE_DEFINES=.local/canonical-smoke/android.json`. Submit `Bridge Live` and select the returned `Studio Anchor`. Clear the search and submit `Studio Anchor`. The row should still be selected and the count should be one. Press Enter in the fixture terminal to stop its database.
 
 To try the same flow with real MusicBrainz data, start the [real catalog rehearsal](../../docs/runbooks/relational-catalog-refresh.md#rehearse-with-a-real-catalog-subset) with `--preview`. Point `DISCOVERI_SUPABASE_DEFINES` at the `flutter.json` it writes. Search for `Portishead Biscuit`, select Portishead’s `Biscuit`, then clear and search for `Biscuit Portishead`. The Portishead row should still be selected with a count of one.
 

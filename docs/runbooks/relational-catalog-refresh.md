@@ -23,7 +23,15 @@ task search:canonical:subset -- \
 
 Without the two rehearsal exclusions, the December 3 archive audit rejects the November 28 catalog sample because those recordings redirect to targets absent from the core snapshot. The runner keeps that failure in `audit.json`. Exclusions are limited to unjudged competitors in this rehearsal. For a full catalog, stage a compatible core and redirect pair and keep the worker’s full integrity checks. [Qualification record](../../tests/performance/musicbrainz-canonical-qualification.md)
 
-Omit `--preview` for unattended verification and automatic shutdown. With `--preview`, keep the command open and launch Flutter from another terminal using `DISCOVERI_SUPABASE_DEFINES=.local/musicbrainz-canonical/real-subset/flutter.json task dev:warm-start`. Press Enter in the rehearsal terminal to stop its Supabase project and remove the temporary Flutter config. The score files stay in the evidence directory.
+Omit `--preview` for unattended verification and automatic shutdown. With `--preview`, keep the command open and launch Flutter from another terminal. Set the two environment values to empty for this invocation so the launcher reads the preview file.
+
+```sh
+SUPABASE_URL= SUPABASE_PUBLISHABLE_KEY= \
+  DISCOVERI_SUPABASE_DEFINES=.local/musicbrainz-canonical/real-subset/flutter.json \
+  task dev:warm-start
+```
+
+Press Enter in the rehearsal terminal to stop its Supabase project and remove the temporary Flutter config. The score files stay in the evidence directory.
 
 ## Stage and audit a canonical revision
 

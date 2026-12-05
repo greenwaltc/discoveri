@@ -6,6 +6,6 @@ Use the versioned PostgreSQL MusicBrainz catalog as the Flutter search source. T
 
 Keep core entities, credits and source search evidence under the core generation. Audit each separately pinned canonical dump before selecting its revision. Match a submitted query against the source versions, resolve each matching recording to its canonical recording when one exists, and group by resolved identity before taking the result limit. Use the representative's display facts and destination. Keep distinct unmapped recordings and distinct same-title artists and release groups searchable.
 
-Build Flutter with the destination project URL and public Supabase key. Keep Spotify reference observations and the collector for relevance research. The historical PostgreSQL readers serve existing catalog generations until a validated revision is selected.
+Build Flutter with the destination project URL and public Supabase key. Launch and build tasks take these values from the environment first, with local configuration files as a development fallback. Keep Spotify reference observations and the collector for relevance research. The historical PostgreSQL readers serve existing catalog generations until a validated revision is selected.
 
 Supersedes [0017](0017-spotify-catalog-search.md) for the active search source. [Search interface](../../contracts/search/README.md) · [Publication runbook](../../docs/runbooks/relational-catalog-refresh.md)

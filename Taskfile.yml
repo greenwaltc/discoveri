@@ -40,10 +40,11 @@ tasks:
         vars: { ACTION: inspect }
 
   dev:cold-start:
-    desc: Install pinned tools and Flutter dependencies, then start a development session
+    desc: Install pinned tools, configure local search, and launch Flutter
     cmds:
       - task: tools:install
       - task: client:setup
+      - task: client:configure:local-supabase
       - task: dev:warm-start
 
   dev:warm-start:
@@ -156,6 +157,17 @@ tasks:
     desc: Resolve Flutter client dependencies
     cmds:
       - mise exec -- python scripts/dev/flutter_sdk.py flutter pub get
+
+  client:configure:local-supabase:
+    internal: true
+    status:
+      - >-
+        { test -n "${SUPABASE_URL:-}" && test -n "${SUPABASE_PUBLISHABLE_KEY:-}"; }
+        || test -n "${DISCOVERI_SUPABASE_DEFINES:-}"
+        || test -f .local/supabase-flutter.json
+    cmds:
+      - task supabase:start >/dev/null
+      - mise exec -- python scripts/dev/flutter_sdk.py configure-local-supabase
 
   client:clean:
     internal: true
