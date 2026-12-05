@@ -38,7 +38,7 @@ CLIENT = build_opener(ProxyHandler({}))
 
 
 @contextmanager
-def disposable_stack(*, populated_upgrade):
+def disposable_stack(*, populated_upgrade, extra_migrations=()):
     with TemporaryDirectory(prefix="discoveri-search-rpc-") as directory:
         working = Path(directory)
         project = working / "supabase"
@@ -56,7 +56,7 @@ def disposable_stack(*, populated_upgrade):
                 ports[str(original)] = str(reservation.getsockname()[1])
         config = re.sub(r"\b5432[0-9]\b", lambda match: ports[match[0]], config)
         (project / "config.toml").write_text(config)
-        for migration in (BASELINE,) if populated_upgrade else (BASELINE, RESTORE):
+        for migration in (BASELINE,) if populated_upgrade else (BASELINE, RESTORE, *extra_migrations):
             shutil.copy(ROOT / "supabase/migrations" / migration, migrations)
         seed = (ROOT / "supabase/seed.sql").read_text()
         if populated_upgrade:

@@ -9,6 +9,19 @@ The PostgreSQL reader uses a single published generation. The import worker prep
 
 An operator can roll back to a retained generation using `ingestion.rollback(expected_active, target)` on the destination database. The current generation must match the expected one, and the target must still be inside its 48-hour retention window. Verify the expected rows through both RPC versions after a switch. Use `task relational:expire` for the separate, scoped maintenance job.
 
+## Stage and audit a canonical revision
+
+Install `zstd` for the host command and set `RELATIONAL_DATABASE_URL` to the destination worker's direct PostgreSQL URL. Use the pinned source's core SHA-256 from the import ledger and the canonical SHA-256 published alongside the dated archive. The worker streams both redirect CSVs into private typed stages.
+
+```sh
+task relational:stage-canonical -- --generation GENERATION --core-digest CORE_SHA256 --sha256 CANONICAL_SHA256 --archive PATH_TO_TAR_ZST
+task relational:check-canonical-stage
+```
+
+Use `--download YYYYMMDD-HHMMSS` in place of `--archive` to fetch the archive or reuse it in `.local/musicbrainz-canonical`. The audit event includes the revision ID, counts, and sample source IDs for missing targets. Reusing the same archive and generation returns the saved audit. Reads continue to use their published catalog during staging.
+
+The December 3 archive streamed **7,924,257 recording** rows and **5,811,103 release** rows in the disposable real-data check. A Portishead recording resolved to its known representative in the test catalog. The audit verified this scope against the pinned inputs.
+
 ## Restore release context for an existing generation
 
 Use `task relational:status` to confirm the active generation, signed core snapshot and publication revision. For a full local generation with a cached source, run:
