@@ -4,7 +4,7 @@ Discoveri gives listeners one search box for artists, albums, EPs, and recording
 
 | Area | Plan |
 |---|---|
-| Search retrieval and relevance | [Spotify search](search.md) · [Elasticsearch roadmap](elasticsearch-roadmap.md) |
+| Search retrieval and relevance | [Current search](search.md) · [MusicBrainz canonical search implementation guide](musicbrainz-canonical-search.md) · [Elasticsearch roadmap](elasticsearch-roadmap.md) |
 | Artist, album and song results | [Flutter client](flutter-client.md) |
 | Selection inference preview | [Inference contract](../contracts/selection-inference/README.md) · [Local setup](../supabase/README.md#preview-selection-inference) |
 | Recommendation prompt design | [Working notes](recommendation-prompt.md) |
