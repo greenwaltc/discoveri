@@ -1,18 +1,18 @@
 # Discoveri
 
-Search Spotify’s catalog for artists, albums and songs and build a selection across queries. Use the plus beside a result to add it, and open **Selected** to review or remove items.
+Search the MusicBrainz catalog for artists, albums and songs and build a selection across queries. Use the plus beside a result to add it, and open **Selected** to review or remove items.
 
 ## Local development
 
 | Task | When to use it |
 |---|---|
-| `task dev:cold-start` | Install pinned tools, resolve Flutter dependencies, and launch the Spotify-backed app. |
+| `task dev:cold-start` | Install pinned tools, resolve Flutter dependencies, and launch the app. |
 | `task dev:warm-start` | Launch the app in Chrome. Pass `PLATFORM` and `DEVICE` to use a mobile target. |
 | `task dev:check` | Check the launchers, Dart formatting, Flutter analysis, and tests. |
 | `task dev:cleanup` | Clear generated Flutter build files. |
 | `task client:build:web` | Build a Flutter web release for local use. |
 
-Configure local Spotify development credentials before trying a search. [Client setup and device instructions](apps/client/README.md).
+Start local Supabase and configure its public client settings before trying a search. [Client setup and device instructions](apps/client/README.md).
 
 Configured debug builds can also analyze selected items through the local Edge Function. [Inference setup](supabase/README.md#preview-selection-inference)
 

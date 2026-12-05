@@ -2,11 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:discoveri/data/mock_search_repository.dart';
-import 'package:discoveri/data/search_proxy.dart';
 import 'package:discoveri/data/search_repository.dart';
-import 'package:discoveri/data/spotify_search_provider.dart';
+import 'package:discoveri/data/supabase_search_repository.dart';
 import 'package:discoveri/data/supabase_selection_inference_service.dart';
-import 'package:discoveri/data/text_search_ranker.dart';
 import 'package:discoveri/main.dart';
 import 'package:discoveri/models/search_results.dart';
 import 'package:flutter/rendering.dart';
@@ -36,13 +34,17 @@ SearchHit _hit(
   int? releaseYear,
   List<String> writerNames = const [],
 }) => SearchHit(
-  source: SearchSource.spotify,
+  source: SearchSource.musicBrainz,
   kind: kind,
   id: '$id',
   displayName: name,
   entityUri: Uri.https(
-    'open.spotify.com',
-    '/${kind == SearchKind.song ? 'track' : kind.name}/$id',
+    'musicbrainz.org',
+    '/${switch (kind) {
+      SearchKind.song => 'recording',
+      SearchKind.album => 'release-group',
+      SearchKind.artist => 'artist',
+    }}/$id',
   ),
   subtype: subtype,
   releaseYear: releaseYear,
@@ -203,61 +205,111 @@ void main() {
   );
 
   testWidgets(
-    'ranks Spotify HTTP results through the screen and retains selection',
+    'uses ranked canonical RPC hits for display, links and selection',
     (tester) async {
-      var requests = 0;
+      const id = '10000000-0000-4000-8000-000000000001';
+      final searchQueries = <String>[];
+      final inference = <Map<String, Object?>>[];
+      final urls = <Uri>[];
       final client = MockClient((request) async {
-        if (request.method == 'POST') {
+        final body = jsonDecode(request.body) as Map<String, Object?>;
+        if (request.url.path.startsWith('/functions/')) {
+          inference.add(body);
           return http.Response(
-            '{"access_token":"token","expires_in":3600}',
+            '{"summary":"A canonical recommendation."}',
             200,
           );
         }
-        requests++;
+        expect(request.method, 'POST');
+        expect(request.url.path, '/rest/v1/rpc/search_catalog_v2');
+        expect(request.headers['apikey'], 'sb_publishable_test');
+        searchQueries.add(body['query_text']! as String);
         return http.Response(
-          '{"artists":{"items":[{"id":"artist","name":"Night"}]},'
-          '"albums":{"items":[{"id":"album","name":"Night Album"}]},'
-          '"tracks":{"items":[{"id":"song","name":"Night Song"}]}}',
+          jsonEncode({
+            'results': [
+              {
+                'type': 'song',
+                'mbid': id,
+                'display_name': 'Studio Anchor',
+                'subtype': 'Recording',
+                'artist_credit': 'A feat. B',
+              },
+              {
+                'type': 'artist',
+                'mbid': id,
+                'display_name': 'Night',
+                'subtype': 'Person',
+                'artist_credit': null,
+              },
+            ],
+          }),
           200,
         );
       });
       addTearDown(client.close);
-      final repository = SearchProxy(
-        SpotifySearchProvider(client, clientId: 'id', clientSecret: 'secret'),
-        const TextSearchRanker(),
+      final baseUrl = Uri.https('discoveri.example');
+      final repository = SupabaseSearchRepository(
+        client: client,
+        baseUrl: baseUrl,
+        publishableKey: 'sb_publishable_test',
       );
-      await tester.pumpWidget(DiscoveriApp(searchRepository: repository));
+      await tester.pumpWidget(
+        DiscoveriApp(
+          searchRepository: repository,
+          selectionInferenceService: SupabaseSelectionInferenceService(
+            httpClient: client,
+            supabaseUrl: baseUrl,
+            supabasePublishableKey: 'sb_publishable_test',
+          ),
+          openLink: (uri) async {
+            urls.add(uri);
+            return true;
+          },
+        ),
+      );
       final field = find.byType(TextField);
-      await tester.enterText(field, 'Night');
+      await tester.enterText(field, 'Bridge Live');
       await tester.pumpAndSettle();
-      expect(requests, 0);
+      expect(searchQueries, isEmpty);
       await _tapSearch(tester);
       await tester.pumpAndSettle();
-      expect(requests, 1);
+      expect(searchQueries, ['Bridge Live']);
       expect(
-        tester
-            .widgetList<ListTile>(find.byType(ListTile))
-            .map((tile) => (tile.subtitle as Text).data),
-        ['Artist', 'Album', 'Song'],
+        tester.widgetList<ListTile>(find.byType(ListTile)).first.subtitle,
+        isA<Text>().having((text) => text.data, 'subtitle', contains('Song')),
       );
-      await tester.tap(find.byTooltip('Add Night (Artist) to selection'));
+      await tester.tap(find.text('Studio Anchor'));
+      await tester.pumpAndSettle();
+      expect(urls, [Uri.https('musicbrainz.org', '/recording/$id')]);
+      await tester.tap(find.byTooltip('Add Studio Anchor (Song) to selection'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Clear search'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Selected (1)'));
-      await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel('Spotify'), findsOneWidget);
-      expect(find.text('Night'), findsOneWidget);
-      await tester.tap(find.byTooltip('Close selection'));
-      await tester.pumpAndSettle();
-      await tester.enterText(field, 'Night');
+      await tester.enterText(field, 'Studio Anchor');
       await _tapSearch(tester);
       await tester.pumpAndSettle();
-      expect(requests, 2);
+      expect(searchQueries, ['Bridge Live', 'Studio Anchor']);
       expect(
-        find.byTooltip('Remove Night (Artist) from selection'),
+        find.byTooltip('Remove Studio Anchor (Song) from selection'),
         findsOneWidget,
       );
+      await tester.tap(find.text('Selected (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('MusicBrainz'), findsWidgets);
+      await tester.tap(find.text('Recommend music'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Get recommendations'));
+      await tester.pumpAndSettle();
+      expect(inference.single, {
+        'selection': [
+          {
+            'type': 'song',
+            'name': 'Studio Anchor',
+            'subtype': 'Recording',
+            'artist_credit': 'A feat. B',
+          },
+        ],
+      });
     },
   );
 
@@ -439,7 +491,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Rank 6').hitTestable(), findsOneWidget);
-    expect(find.bySemanticsLabel('Spotify').hitTestable(), findsOneWidget);
+    expect(find.text('MusicBrainz').hitTestable(), findsOneWidget);
     expect(tester.getTopLeft(field).dy, 12);
 
     await tester.tap(find.byTooltip('Clear search'));
@@ -488,11 +540,11 @@ void main() {
       findsOneWidget,
     );
     await tester.tap(find.text('Midnight'));
-    expect(opened, Uri.https('open.spotify.com', '/album/3'));
+    expect(opened, Uri.https('musicbrainz.org', '/release-group/3'));
     await tester.tap(find.text('Song · Écho 夜'));
     expect(opened, _song(1, 'Night Signals').entityUri);
     await tester.tap(find.text('Artist · Group'));
-    expect(opened, Uri.https('open.spotify.com', '/artist/4'));
+    expect(opened, Uri.https('musicbrainz.org', '/artist/4'));
     for (final heading in ['Songs', 'Albums', 'Artists']) {
       expect(find.text(heading), findsNothing);
     }

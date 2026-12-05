@@ -1,6 +1,9 @@
 """Verify published MusicBrainz identities through the public HTTP RPCs."""
 
+import argparse
+import json
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -35,6 +38,9 @@ def rows_for(status, version, query, limit, group, expected):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--preview-dir", type=Path, help="keep the fixture running for Flutter tests")
+    args = parser.parse_args()
     with (
         disposable_stack(populated_upgrade=False, extra_migrations=(IMPORT, REDIRECTS, SEARCH)) as (status, _, _),
         psycopg.connect(status["DB_URL"], autocommit=True) as db,
@@ -114,6 +120,27 @@ def main():
             assert "validated revision" in str(error)
         else:
             raise AssertionError("Canonical search reverted to a generation without a validated revision")
+        if args.preview_dir is not None:
+            args.preview_dir.mkdir(parents=True)
+            config = {
+                "SUPABASE_URL": status["API_URL"],
+                "SUPABASE_PUBLISHABLE_KEY": status["PUBLISHABLE_KEY"],
+            }
+            desktop = args.preview_dir / "flutter.json"
+            android = args.preview_dir / "android.json"
+            try:
+                desktop.write_text(json.dumps(config))
+                config["SUPABASE_URL"] = config["SUPABASE_URL"].replace("127.0.0.1", "10.0.2.2")
+                android.write_text(json.dumps(config))
+                print(f"Flutter test configuration written in {args.preview_dir}", flush=True)
+                input("Press Enter to stop the disposable Supabase stack.\n")
+            except (EOFError, KeyboardInterrupt):
+                pass
+            finally:
+                desktop.unlink(missing_ok=True)
+                android.unlink(missing_ok=True)
+                with suppress(OSError):
+                    args.preview_dir.rmdir()
     print("Canonical search HTTP checks passed.", flush=True)
 
 

@@ -1,6 +1,6 @@
 # Discoveri project plan
 
-Discoveri gives listeners one search box for artists, albums, EPs, and recordings. Flutter shows one result list and keeps a selection across searches. The application currently queries Spotify on explicit submission and ranks a combined list through its search repository.
+Discoveri gives listeners one search box for artists, albums, EPs, and recordings. Flutter shows one result list and keeps a selection across searches. The application sends explicit searches to the MusicBrainz catalog and displays the server’s ranked list.
 
 | Area | Plan |
 |---|---|

@@ -13,7 +13,7 @@ Send JSON to `POST /functions/v1/selection-inference-v1`. Flutter supplies the S
 }
 ```
 
-Send 1–20 items and up to 64 KiB of JSON. Each item requires a nonblank `name`. Flutter supplies `type` (`song`, `album` or `artist`). Older callers can omit it. `artist_credit` names performers and `authorship` names known writers or composers. Spotify search supplies performers. Flutter uses the release year for an album and the containing release's year for a song. The optional `subtype` can distinguish an EP or compilation. Text inputs are limited to 240 Unicode code points each. A supplied year must be an integer from 1 to 9999.
+Send 1–20 items and up to 64 KiB of JSON. Each item requires a nonblank `name`. Flutter supplies `type` (`song`, `album` or `artist`). Older callers can omit it. `artist_credit` names performers and `authorship` names known writers or composers. Flutter uses the MusicBrainz search result's resolved title and ordered performer credit. Release year and writing credits are optional catalog facts. The optional `subtype` can distinguish an EP or compilation. Text inputs are limited to 240 Unicode code points each. A supplied year must be an integer from 1 to 9999.
 
 The edge function builds the prompt from these musical facts in selection order. Missing, null or blank optional descriptions and absent or null years are omitted. Omitting `direction`, setting it to null or leaving it blank removes both the field and its ranking instruction. Provider IDs, URLs and artwork stay out of the prompt.
 

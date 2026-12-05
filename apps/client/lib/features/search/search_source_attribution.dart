@@ -15,16 +15,10 @@ class SearchSourceAttribution extends StatelessWidget {
       for (final source in hits.map((hit) => hit.source).toSet())
         Padding(
           padding: const EdgeInsets.all(10),
-          child: source == SearchSource.spotify
-              ? Image.asset(
-                  'assets/spotify-wordmark-white.png',
-                  width: 70,
-                  semanticLabel: 'Spotify',
-                )
-              : Text(
-                  source.label,
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
+          child: Text(
+            source.label,
+            style: Theme.of(context).textTheme.labelSmall,
+          ),
         ),
     ],
   );

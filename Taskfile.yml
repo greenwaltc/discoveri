@@ -47,7 +47,7 @@ tasks:
       - task: dev:warm-start
 
   dev:warm-start:
-    desc: Run Flutter with Spotify search (Chrome by default, or set PLATFORM and DEVICE)
+    desc: Run Flutter with MusicBrainz search (Chrome by default, or set PLATFORM and DEVICE)
     cmds:
       - task: '{{if or .PLATFORM .DEVICE}}client:run:mobile{{else}}client:run:web{{end}}'
 
@@ -117,7 +117,7 @@ tasks:
   search:canonical:integration:
     desc: Exercise canonical search and publication via both public HTTP RPCs
     cmds:
-      - mise exec -- uv run --locked --project services/catalog-relational-worker python tests/integration/check_canonical_search.py
+      - mise exec -- uv run --locked --project services/catalog-relational-worker python tests/integration/check_canonical_search.py {{.CLI_ARGS}}
 
   supabase:start:
     desc: Start local Supabase and load migrations and seed on first initialization
@@ -158,7 +158,7 @@ tasks:
       - mise exec -- python scripts/dev/flutter_sdk.py flutter clean
 
   client:run:web:
-    desc: Run Flutter in Chrome with hot reload and Spotify search
+    desc: Run Flutter in Chrome with hot reload and MusicBrainz search
     cmds:
       - mise exec -- python scripts/dev/flutter_sdk.py flutter run -d chrome
 
@@ -180,7 +180,7 @@ tasks:
         vars: { ACTION: boot }
 
   client:run:mobile:
-    desc: Run Discoveri with hot reload and Spotify search
+    desc: Run Discoveri with hot reload and MusicBrainz search
     cmds:
       - task: client:mobile:device
         vars: { ACTION: run }

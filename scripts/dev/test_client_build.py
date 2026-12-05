@@ -29,10 +29,10 @@ class ClientBuildTests(unittest.TestCase):
             )
 
 
-class SpotifyDefinesTests(unittest.TestCase):
+class SupabaseDefinesTests(unittest.TestCase):
     def test_run_and_build_get_an_absolute_path_before_switching_directories(self):
         with (
-            patch.dict("os.environ", {"DISCOVERI_SPOTIFY_DEFINES": ".local/search config.json"}),
+            patch.dict("os.environ", {"DISCOVERI_SUPABASE_DEFINES": ".local/search config.json"}),
             patch.object(Path, "is_file", return_value=True),
             patch.object(flutter_sdk.subprocess, "run") as run,
         ):
@@ -44,14 +44,14 @@ class SpotifyDefinesTests(unittest.TestCase):
                     path = flutter_sdk.ROOT / ".local" / "search config.json"
                     self.assertEqual(command[-1], f"--dart-define-from-file={path}")
                     self.assertEqual(run.call_args.kwargs["cwd"], flutter_sdk.CLIENT_DIR)
-            self.assertEqual(flutter_sdk.spotify_defines(["test"]), [])
-            self.assertEqual(flutter_sdk.spotify_defines(["build", "web", "--help"]), [])
-            self.assertEqual(flutter_sdk.spotify_defines(["build", "web", "--dart-define-from-file=explicit.json"]), [])
+            self.assertEqual(flutter_sdk.supabase_defines(["test"]), [])
+            self.assertEqual(flutter_sdk.supabase_defines(["build", "web", "--help"]), [])
+            self.assertEqual(flutter_sdk.supabase_defines(["build", "web", "--dart-define-from-file=explicit.json"]), [])
 
     def test_missing_default_is_optional_and_bad_override_fails(self):
         with patch.object(Path, "is_file", return_value=False):
             with patch.dict("os.environ", {}, clear=True):
-                self.assertEqual(flutter_sdk.spotify_defines(["run"]), [])
-            with patch.dict("os.environ", {"DISCOVERI_SPOTIFY_DEFINES": "absent.json"}):
-                with self.assertRaisesRegex(ValueError, "DISCOVERI_SPOTIFY_DEFINES"):
-                    flutter_sdk.spotify_defines(["run"])
+                self.assertEqual(flutter_sdk.supabase_defines(["run"]), [])
+            with patch.dict("os.environ", {"DISCOVERI_SUPABASE_DEFINES": "absent.json"}):
+                with self.assertRaisesRegex(ValueError, "DISCOVERI_SUPABASE_DEFINES"):
+                    flutter_sdk.supabase_defines(["run"])

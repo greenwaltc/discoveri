@@ -3,8 +3,6 @@ const searchResultLimit = 15;
 enum SearchKind { song, album, artist }
 
 enum SearchSource {
-  spotify('Spotify'),
-  appleMusic('Apple Music'),
   musicBrainz('MusicBrainz');
 
   const SearchSource(this.label);

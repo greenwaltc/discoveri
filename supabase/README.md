@@ -4,7 +4,7 @@ The [baseline migration](migrations/20261201000000_initial_catalog.sql) defines 
 
 ## Start and inspect
 
-Use `task supabase:start` to start the local stack, `task supabase:status` to locate Studio or PostgreSQL, and `task supabase:stop` to stop the stack with its volumes intact. A fresh database can load the [development seed](seed.sql) with editions, credits, and recordings. Flutter searches the Spotify catalog.
+Use `task supabase:start` to start the local stack, `task supabase:status` to locate Studio or PostgreSQL, and `task supabase:stop` to stop the stack with its volumes intact. A fresh database can load the [development seed](seed.sql) with editions, credits, and recordings. Flutter searches the published MusicBrainz catalog.
 
 Run `task search:integration` to test seeded search and in-place migration of a populated baseline. The task starts and stops its own local Supabase projects.
 

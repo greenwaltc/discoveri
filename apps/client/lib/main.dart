@@ -6,12 +6,10 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'data/search_proxy.dart';
 import 'data/search_repository.dart';
 import 'data/selection_inference_service.dart';
-import 'data/spotify_search_provider.dart';
+import 'data/supabase_search_repository.dart';
 import 'data/supabase_selection_inference_service.dart';
-import 'data/text_search_ranker.dart';
 import 'features/search/search_page.dart';
 
 void main() {
@@ -38,23 +36,19 @@ class _DiscoveriAppState extends State<DiscoveriApp> {
   http.Client? _httpClient;
   http.Client get _sharedHttpClient => _httpClient ??= http.Client();
 
+  late final _connection = _readConnection();
   late final _selectionInferenceService =
       widget.selectionInferenceService ?? _configureSelectionInference();
   late final _repository =
       widget.searchRepository ??
-      SearchProxy(
-        SpotifySearchProvider(
-          _sharedHttpClient,
-          clientId: const String.fromEnvironment('SPOTIFY_CLIENT_ID'),
-          clientSecret: const String.fromEnvironment('SPOTIFY_CLIENT_SECRET'),
-        ),
-        const TextSearchRanker(),
+      SupabaseSearchRepository(
+        client: _sharedHttpClient,
+        baseUrl: _connection?.url,
+        publishableKey: _connection?.key,
         log: _logSearch,
       );
 
-  SelectionInferenceService? _configureSelectionInference() {
-    if (!kDebugMode) return null;
-
+  ({Uri url, String key})? _readConnection() {
     final supabaseUrl = Uri.tryParse(
       const String.fromEnvironment('SUPABASE_URL').trim(),
     );
@@ -76,10 +70,16 @@ class _DiscoveriAppState extends State<DiscoveriApp> {
       return null;
     }
 
+    return (url: supabaseUrl, key: supabasePublishableKey);
+  }
+
+  SelectionInferenceService? _configureSelectionInference() {
+    final connection = _connection;
+    if (!kDebugMode || connection == null) return null;
     return SupabaseSelectionInferenceService(
       httpClient: _sharedHttpClient,
-      supabaseUrl: supabaseUrl,
-      supabasePublishableKey: supabasePublishableKey,
+      supabaseUrl: connection.url,
+      supabasePublishableKey: connection.key,
     );
   }
 

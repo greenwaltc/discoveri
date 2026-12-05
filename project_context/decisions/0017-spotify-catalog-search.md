@@ -1,6 +1,6 @@
 # 0017. Use Spotify for the Flutter search prototype
 
-**Accepted · 2026-12-02**
+**Superseded · 2026-12-04** by [0020](0020-canonical-musicbrainz-search.md).
 
 Use Spotify Web API Search for submitted artist, album and track queries. The Flutter app opens the provider’s entity links and identifies session selections by source, kind and opaque ID. Bind the provider and mixed-list text ranker behind the existing repository so changes to either stay outside the screen.
 

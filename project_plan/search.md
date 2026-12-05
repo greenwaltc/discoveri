@@ -1,6 +1,6 @@
 # Search
 
-Flutter uses the Spotify Search endpoint after explicit query submission. The adapter normalizes up to ten results per kind, and the proxy returns up to 15 after mixed text ranking. Use local development app credentials to enable the direct calls. [Implementation guide](spotify-search-implementation.md) · [Client setup](../apps/client/README.md)
+Flutter submits the trimmed query to the Supabase `search_catalog_v2` RPC and preserves its order. The reader ranks evidence from the MusicBrainz catalog, resolves recordings by the active canonical revision and returns up to 15 distinct entities. [Search contract](../contracts/search/README.md) · [Client setup](../apps/client/README.md)
 
 The deferred Elasticsearch path covers catalog shaping, retrieval, ranking, Flutter integration and full-catalog qualification. [Elasticsearch roadmap](elasticsearch-roadmap.md)
 
