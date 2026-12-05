@@ -58,6 +58,16 @@ Scale the depth of each step within the reasoning effort selected in the client.
 - **Shared interfaces, security boundaries, persistent data, or hard-to-reverse changes.** Think through affected callers, failure modes, and recovery before acting. Verify the consequential behavior through the affected entry point.
 - **Uncertainty resolved.** Return to the direct path. Before opening another file, rerunning a check, or polling again, identify what new result could change the next action or the conclusion.
 
+## Reduce token use during implementation
+
+Save tokens in repository reads, tool output, and repeated explanations. Preserve the requested behavior, readable code, error handling, documentation, and verification scope. When a missing detail could change the patch or a check, retrieve it before proceeding.
+
+- **Locate, then read.** Start with an exact symbol, task name, or error string in the likely directory using `rg -n`. Read the enclosing function, recipe, or section in one pass. Expand to callers and tests when they determine behavior. A whole short file is cheaper than repeated overlapping excerpts.
+- **Filter bulk data at the source.** Use a parser or SQL query to select the fields, counts, or example rows needed for the decision. For example, to investigate a missing catalog result, extract the matching search fixture case and its expected identity. Keep unrelated cases and database rows out of tool output.
+- **Keep verification evidence.** For a noisy build or test, capture its output in a temporary log and preserve the command’s exit status. On success, read the summary. On failure, inspect the failing test or stage, the first relevant error, and surrounding lines. Expand the excerpt when the cause is unclear. A successful filter or a truncated log cannot establish that the check passed.
+- **Reuse results while valid.** Review a focused diff after editing. Reopen the surrounding implementation if the diff leaves behavior unclear. Rerun affected checks after a relevant change. At a handoff, retain decisions, paths or symbols, checks and their outcomes, and the next unresolved question so the next session can resume without replaying the transcript.
+- **Use Caveman by default in agent chat.** Lead with the result. Use short clauses, drop filler and repeated context, and preserve exact commands, identifiers, numbers, and quoted errors. Report findings or blockers as they arise. Close with the outcome, verification, and remaining limits. Link to evidence unless the user requests the full artifact. Use complete sentences for approvals, irreversible actions, and explanations where compression could obscure meaning. Honor requests for normal prose or a detailed walkthrough. Write readable code and use ordinary project language in comments, documentation, commits, and pull requests. [Caveman methodology](https://github.com/JuliusBrussee/caveman/blob/main/skills/caveman/SKILL.md)
+
 ## Waiting for builds and jobs
 
 - When a result gates the current task, use a blocking wait with a bounded timeout. Inspect the exit status and relevant output, and diagnose actionable failures.
