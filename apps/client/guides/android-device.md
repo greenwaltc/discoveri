@@ -1,10 +1,10 @@
 # Run Discoveri on an Android phone
 
-You can run and hot-reload Discoveri over USB or Wi-Fi. The app uses bundled search results.
+Launch and hot-reload via USB or Wi-Fi. Configure the target’s [Supabase connection](../README.md#run-and-check) for live search.
 
 ## Set up once
 
-1. Install the [project tools and pinned Flutter SDK](../README.md), Android Studio and its Android SDK Platform-Tools. From the repository root, run `task client:setup` and `task client:doctor`. Resolve any Android toolchain errors.
+1. Install the [project tools and pinned Flutter SDK](../README.md), Android Studio and its Android SDK Platform-Tools. From the repo root, run `task client:setup` and `task client:doctor`. Resolve any Android toolchain errors.
 2. On the phone, open **Settings → About phone** and tap **Build number** seven times to unlock **Developer options**. On some phones, Build number is under **Software information**.
 3. Choose a connection.
    - **USB:** Enable **USB debugging** in Developer options, connect a data-capable cable, unlock the phone and approve the computer’s debugging fingerprint.
@@ -12,15 +12,10 @@ You can run and hot-reload Discoveri over USB or Wi-Fi. The app uses bundled sea
 
 ## Run and check search
 
-From the repository root, find the Android device ID.
+From the repo root, list devices and use an ID under **Connected physical devices**.
 
 ```sh
 task client:mobile:list PLATFORM=android
-```
-
-Copy the ID under **Connected physical devices**. Replace `YOUR_ANDROID_ID` below.
-
-```sh
 task dev:warm-start PLATFORM=android DEVICE='YOUR_ANDROID_ID'
 ```
 

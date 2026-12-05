@@ -2,7 +2,7 @@
 
 ## Choose a unit of responsibility
 
-Apply the **single responsibility principle** to decisions. A unit should have one reason to change. For example, a change to MusicBrainz archive handling belongs in the reader, a change to eligibility belongs in catalog selection, and a change to publication belongs in the worker’s publication coordinator. Keep steps together when they enforce a single invariant, such as switching the active generation and recording the switch in one transaction. In review, name the decision each unit owns and trace one failure across its boundary. [Component ownership](architecture.md)
+**Single responsibility.** One reason to change per unit. For example, a change to MusicBrainz archive handling belongs in the reader, a change to eligibility belongs in catalog selection, and a change to publication belongs in the worker’s publication coordinator. Keep steps together when they enforce a single invariant, such as switching the active generation and recording the switch in one transaction. In review, name the decision each unit owns and trace one failure across its boundary. [Component ownership](architecture.md)
 
 | Design choice | Rule for Discoveri |
 |---|---|

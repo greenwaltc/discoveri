@@ -2,7 +2,7 @@
 
 **Accepted · 2026-11-18**
 
-Use Python Pulumi for one GKE Autopilot cluster in `us-central1`. Give staging and production separate namespaces and identities. Pulumi owns cloud resources and stores state durably outside Git. Manifests own workload configuration.
+One shared GKE Autopilot cluster via Python Pulumi in `us-central1`. Give staging and production separate namespaces and identities. Pulumi owns cloud resources and stores state durably outside Git. Manifests own workload configuration.
 
 Sharing cuts duplication and couples failure and capacity. Minimize infrastructure cost with no fixed ceiling. Size from measured latency, compute, and storage.
 

@@ -1,6 +1,6 @@
 # Structured logging
 
-Use this contract for application events in Flutter, services and jobs in both development modes. Configure the component's logger at its entry point. Services and jobs emit one UTF-8 JSON object per line to stdout. A CLI that returns machine-readable results on stdout uses stderr for logs. Flutter can send the same fields to its platform diagnostic console. Local development must work with the console alone.
+Both modes. Apply this logging contract to Flutter, services and jobs. Configure the component's logger at entry. Services and jobs emit one UTF-8 JSON object per line to stdout. A CLI that returns machine-readable results on stdout uses stderr for logs. Flutter can send the same fields to its platform diagnostic console. Local development must work with the console alone.
 
 ## Record format
 
@@ -16,7 +16,7 @@ These are Discoveri's field names. A future collector can map them to the OpenTe
 | `attributes` | As needed | Event-specific object. Use numbers for counts and durations, explicit units such as `duration_ms`, and bounded values for outcomes and error categories. |
 | `trace_id`, `span_id` | When available | Copy valid IDs from active trace context as lowercase hex strings. Include a span ID only with its trace ID. |
 
-Example from a search service running locally after its dependency timed out. The same event can be queried by name, outcome or error category without parsing its message. [OpenTelemetry trace context in JSON logs](https://opentelemetry.io/docs/specs/otel/compatibility/logging_trace_context/)
+Local search dependency timeout. Query by event name, outcome or error category. [OpenTelemetry trace context in JSON logs](https://opentelemetry.io/docs/specs/otel/compatibility/logging_trace_context/)
 
 ```json
 {"timestamp":"2026-12-01T18:42:10.215Z","severity":"ERROR","event_name":"search.request.completed","message":"Search timed out","resource":{"service.name":"search-api","deployment.environment.name":"development"},"attributes":{"outcome":"failure","error.type":"timeout","duration_ms":1200}}

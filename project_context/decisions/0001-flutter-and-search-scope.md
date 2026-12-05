@@ -2,7 +2,7 @@
 
 **Accepted · 2026-11-18**
 
-Use one Flutter client for anonymous web, iOS and Android search. Songs are recordings. Albums and EPs are release groups. Artists are a third result type. Each hit opens its MusicBrainz page.
+One Flutter client. Anonymous search on web, iOS and Android. Three types. Artist, album/EP release group, song recording. Each hit opens its MusicBrainz page.
 
 Keep UI logic behind Dart’s `SearchRepository` so tests can use a fake and the backend can evolve independently. Reserve Supabase Auth for future accounts.
 

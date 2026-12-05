@@ -1,6 +1,6 @@
 # Discoveri development standards
 
-Use the table to find the standard for the boundary you are changing. Consult the linked plan when you need to establish intended behavior. Code locations and checks refer to the planned monorepo.
+Affected boundaries → standards below. Intended behavior → linked plans.
 
 | If you are changing… | Read | Plan |
 |---|---|---|
@@ -19,6 +19,4 @@ Use the table to find the standard for the boundary you are changing. Consult th
 | Application log events, severity, fields or redaction | [Structured logging](quality/logging.md) | [Elasticsearch roadmap](../project_plan/elasticsearch-roadmap.md) |
 | Runtime signals, incident diagnosis or recovery | [Operations](quality/operations.md) | [Acceptance](../project_plan/acceptance.md) and [delivery](../project_plan/delivery.md) |
 
-Apply the shared engineering guidance and the guides for each boundary the change crosses. For example, an alias-ranking change needs the search guide and relevance cases. Each guide gives review evidence and links to primary references where they inform a rule.
-
-When a change revises agreed behavior, update the plans, contract examples, tests or standards that would otherwise describe the old behavior. For a local implementation exception, explain the constraint, scope, evidence and condition for revisiting it in the pull request. Versions, resource sizes, ranking weights and batch sizes belong with the implementation and its measurements.
+Update affected plans, contracts, tests and standards when agreed behavior changes. Document local exceptions in the pull request with scope, constraint, evidence and revisit criteria. Keep versions, resource sizes, ranking weights and batch sizes with code and measurements.

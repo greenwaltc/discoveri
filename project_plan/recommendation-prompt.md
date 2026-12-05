@@ -1,6 +1,6 @@
 # Recommendation prompt working notes
 
-These notes guide the design of the model input and ranked recommendation output. The cold-start preview uses the [editable templates](../supabase/functions/selection-inference-v1/templates/recommendations.ts) to recommend music from a selection. Graph retrieval, candidate reranking and era or tier filters are future work. [Selection inference contract](../contracts/selection-inference/README.md)
+The cold-start preview uses the [editable templates](../supabase/functions/selection-inference-v1/templates/recommendations.ts) to recommend music from a selection. Graph retrieval, candidate reranking and era or tier filters are future work. [Selection inference contract](../contracts/selection-inference/README.md)
 
 ## Listener experience
 
@@ -12,13 +12,13 @@ These notes guide the design of the model input and ranked recommendation output
 
 ## Evidence for the graph
 
-The original graph proposal derives pairwise relationships among the submitted seeds. Preserve the bucket so the relationships can be traced to a single selection. The listener also endorsed capturing actions after recommendations appear. For example, linking a save or subsequent selection to the result, its position, and the original request would allow later analysis of which discoveries worked for which blends. The choice of events and edge weights remains open.
+Derive pairwise edges from submitted seeds. Keep the bucket for provenance. Link feedback such as a save or subsequent selection to the result, rank and original request. Use that evidence to evaluate blends. Event selection and edge weights remain open.
 
 ## Ranking an existing result set
 
 The musical direction is optional in the inference prompt. When it is absent, the seeds and selected filters are sufficient to request recommendations. When a listener supplies a direction, the graph engine applies the parts it understands. If any part remains unresolved, AI helps rank the candidates already retrieved by considering that part in the context of the full request. For example, the graph engine might recognize “female vocals” and pass “intimate” to the model. In this role the model can only reorder supplied candidates. The earlier cold-start use case allows the model to propose recommendations itself.
 
-Apply the ten-result display limit after reranking the eligible candidate pool. The optional direction can change which candidates appear. For example, a track initially ranked eighteenth that connects to both seeds can enter the top ten on the strength of its fit to “intimate.”
+Apply the ten-result display limit after reranking the eligible candidate pool. Optional direction can change which candidates appear. For example, a track initially ranked eighteenth that connects to both seeds can enter the top ten on the strength of its fit to “intimate.”
 
 ## Open prompt decisions
 

@@ -1,6 +1,6 @@
 # Pulumi, GKE and managed Supabase
 
-Use Python in `infrastructure/gcp/` to declare the shared GKE Autopilot cluster in `us-central1`, its networking and identity bindings. Keep resource declarations grouped by lifecycle and ownership. Separate shared resources from per-environment bindings. Give every resource a single state owner so creating a production environment cannot create a second cluster or take ownership of staging resources.
+Under `infrastructure/gcp/`, declare the shared `us-central1` GKE Autopilot cluster, networking and identity bindings in Python. Keep resource declarations grouped by lifecycle and ownership. Separate shared resources from per-environment bindings. Give every resource a single state owner so creating a production environment cannot create a second cluster or take ownership of staging resources.
 
 ## State, configuration and handoff
 

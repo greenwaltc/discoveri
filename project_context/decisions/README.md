@@ -1,6 +1,6 @@
 # Decision records
 
-Use this index when a change depends on an earlier decision or revises it. Open the record that owns that decision. An accepted decision can precede implementation.
+Read the owning record before relying on or changing a decision. An accepted decision can precede implementation.
 
 | Decision | Title |
 |---|---|

@@ -2,7 +2,7 @@
 
 **Proposed · YYYY-MM-DD**
 
-State the choice and affected components. Include the problem and constraints that explain it.
+State choice, affected components, problem and constraints.
 
 Record material evidence, tradeoffs, alternatives and when to revisit the choice.
 

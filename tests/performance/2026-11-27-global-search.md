@@ -1,6 +1,6 @@
 # Local global-search benchmark
 
-Measured November 27, 2026 on a disposable local Colima Supabase stack running PostgreSQL 17 with the first indexed ranked reader. Each active generation contained 2,003 synthetic recordings, one release group and two artists. The worker imported the same catalog contents with a new snapshot date in each import run, using full mode and batches of 100. Previous generations remained present.
+November 27, 2026. Disposable local Colima/Supabase, PostgreSQL 17, first indexed ranked reader. Each active generation contained 2,003 synthetic recordings, one release group and two artists. Worker imported the same catalog contents with a new snapshot date in each import run, using full mode and batches of 100. Previous generations remained present.
 
 Twenty host clients called local PostgREST using the publishable key. The reader had two warm-up rounds per user before each steady run. Measured runs used 12 rounds per user for steady reads and 16 for imports, with seven queries spanning prefixes, aliases, exact matches, typos and empty results. Every import run spanned a real prepare and publish. The reported p95 covers the entire read run.
 

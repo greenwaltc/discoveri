@@ -2,7 +2,7 @@
 
 ## Reproduced control
 
-The baseline used revision `44b961b` (implementation from `1827031`), scratch PostgreSQL 15.20, and Supabase PostgreSQL 17.12.0.000. The Apple Silicon Colima VM had four CPUs and 7.7 GiB RAM. Worker containers had a 3 GiB memory limit. The warm sample used 3,500 releases and 16,000 standalone recordings from cached JSON date `20261128-001001`. Its repacked 3,800,945-byte core archive matched the previous sample digest, `572cc5969c3704e17b3d64289de17e7be037ad99fe18f74b76e821607cae72f8`. The relational trials matched the five fingerprints across variants. [Core archive benchmark](2026-11-28-relational-import.md)
+Control revision `44b961b` (implementation from `1827031`), scratch PostgreSQL 15.20, and Supabase PostgreSQL 17.12.0.000. The Apple Silicon Colima VM had four CPUs and 7.7 GiB RAM. Worker containers had a 3 GiB memory limit. The warm sample used 3,500 releases and 16,000 standalone recordings from cached JSON date `20261128-001001`. Its repacked 3,800,945-byte core archive matched the previous sample digest, `572cc5969c3704e17b3d64289de17e7be037ad99fe18f74b76e821607cae72f8`. The relational trials matched the five fingerprints across variants. [Core archive benchmark](2026-11-28-relational-import.md)
 
 | Variant | Import time, median (range) | Median WAL | Steady RPC p95 range | Import RPC p95 range |
 |---|---:|---:|---:|---:|
@@ -11,7 +11,7 @@ The baseline used revision `44b961b` (implementation from `1827031`), scratch Po
 
 Each variant ran two warmups and three measured imports with 20 local RPC clients. No RPC errors occurred. Some baseline trials exceeded 300 ms and variation was substantial. These measurements characterize the local control. Hosted acceptance requires its own representative test. Standard core phase medians were 0.76 s for scratch load and indexing, 0.11 s for projection setup, 3.18 s for destination loading including lazy projection, and 6.90 s for search preparation.
 
-The relational fixture suites passed against the standard and partitioned schemas. The local results are in `.local/relational-throughput/control/run-c4fbc430`, and the relational control image ID was `sha256:aa3994429c4c77175f32535512c3afaed5bdaa18f8329de11d045b3385f41d69`. Reproduce using the [original benchmark commands](2026-11-28-relational-import.md#reproduce-locally) with a fresh disposable sample directory.
+The relational fixture suites passed against the standard and partitioned schemas. Local results are in `.local/relational-throughput/control/run-c4fbc430`, and the relational control image ID was `sha256:aa3994429c4c77175f32535512c3afaed5bdaa18f8329de11d045b3385f41d69`. Reproduce using the [original benchmark commands](2026-11-28-relational-import.md#reproduce-locally) with a fresh disposable sample directory.
 
 ## Parallel bzip2 decoder
 
@@ -28,30 +28,7 @@ Each variant ran three times on the four-CPU Colima VM, alternating order in fre
 
 Use two threads in the worker image. Scratch load throughput was **2.37×** the Python control on this sample. Four threads led on decode alone. This comparison measures the scratch stage on the representative sample. The full archive, hosted import time and search latency are open. [Debian lbzip2](https://packages.debian.org/en/bookworm/lbzip2)
 
-Generate the sample in a fresh directory, build the worker and run the benchmark from the repository root. Each run reads its inputs through a read-only bind mount.
-
-```sh
-sample=.local/relational-throughput/decoder-sample-fresh
-mise exec -- python tests/performance/relational_import_sample.py \
-  "$MUSICBRAINZ_METADATA_DIR" "$sample" --releases 9000 --recordings 96000
-docker build -t discoveri-relational-throughput-decoder:local services/catalog-relational-worker
-for stage in decode load
-do
-  for order in "0 1 2 4" "4 2 1 0" "1 4 2 0"
-  do
-    for threads in $order
-    do
-      docker run --rm --network none --cpus 4 --memory 3g --memory-swap 3g \
-        -v "$PWD/tests/performance/relational_scratch_benchmark.py:/bench.py:ro" \
-        -v "$PWD/$sample/core:/inputs:ro" \
-        --entrypoint /worker/.venv/bin/python discoveri-relational-throughput-decoder:local \
-        /bench.py /inputs/20261128-001001 "$stage" --fixture --threads "$threads"
-    done
-  done
-done
-```
-
-Run the loop with a POSIX shell. The measurement records have `"status": "benchmark"`. Raw local output is in `.local/relational-throughput/decoder.jsonl`. To measure a signed cached archive, mount its parent directory, specify its dated subdirectory, and omit `--fixture`.
+Reproduction commands, Docker limits, sample paths and raw output locations are in `git show d125914:tests/performance/2026-11-28-relational-throughput.md`. Use a fresh sample directory and read-only mounts. For a signed cache, mount its parent, select the dated directory and omit `--fixture`.
 
 ## Full-mode alias aggregation
 
@@ -78,7 +55,7 @@ Create the derivative with `relational_track_excerpt.py` in the worker image usi
 
 ## Artwork by edition rank
 
-With narrow tracks held constant, the edition-rank candidate matched the original artwork output and all other projected fields in three full and three allowlist trials. Median projection setup plus export was 0.806 s for the original sort and 0.792 s for edition rank in full mode. The subset medians were 0.260 s and 0.265 s. Retain the original query. The improvement on this cohort was about 14 ms across the whole full projection and came with another intermediate table and two indexes. Larger real joins could behave differently. The candidate image and raw plans are recorded by `.local/relational-throughput/run-artwork.sh` and `.local/relational-throughput/artwork.log`.
+With narrow tracks held constant, the edition-rank candidate matched the original artwork output and all other projected fields in three full and three allowlist trials. Median projection setup plus export was 0.806 s for the original sort and 0.792 s for edition rank in full mode. The subset medians were 0.260 s and 0.265 s. Retain the original query. The improvement on this cohort was about 14 ms across the whole full projection and came with another intermediate table and two indexes. Larger real joins could behave differently. Candidate image and raw plans are recorded by `.local/relational-throughput/run-artwork.sh` and `.local/relational-throughput/artwork.log`.
 
 To rebuild the candidate, substitute the archived artwork SQL into a disposable copy of `projection.sql`, starting at `CREATE TEMP TABLE artwork AS` and ending before its unique index. Run scratch benchmark stage `projection` against both worker images. [Edition-rank SQL](relational_artwork_rank.sql)
 
@@ -126,7 +103,7 @@ Keep the reverse index in the disposable candidate. Its maintenance benefit warr
 
 ## Cross-database COPY relay
 
-The updated worker relays text COPY blocks and merges disjoint ranges of up to 20,000 source IDs on the existing destination session. In the checkpoint 0 sample it sent 10,961,504 bytes across five ranges. The original worker used 36 batches of up to 2,000 Python-decoded rows. The two five-way warmup runs measured 1.97 s median destination-loading time for the original worker and 1.38 s for the updated worker. This package-level comparison includes COPY format, range width and lazy scratch projection.
+Updated worker relays text COPY blocks and merges disjoint ranges of up to 20,000 source IDs on the existing destination session. In the checkpoint 0 sample it sent 10,961,504 bytes across five ranges. Original worker used 36 batches of up to 2,000 Python-decoded rows. The two five-way warmup runs measured 1.97 s median destination-loading time for the original worker and 1.38 s for the updated worker. This package-level comparison includes COPY format, range width and lazy scratch projection.
 
 The paired integration tests exercised an empty range, source COPY failure, a successful retry, a merge uniqueness failure after staging, a committed batch followed by failure, expiry of that failed attempt, and replay of a published snapshot after archive removal. The public generation and the five fingerprints provided the correctness checks.
 
@@ -141,6 +118,6 @@ The old and updated workers used identical unpartitioned destination schemas and
 | Settled, original | 13.01 s (11.66–27.32) | 5,285 | 13.2–457.3 ms | 22.8–432.6 ms |
 | Settled, updated | 11.91 s (10.38–22.82) | 5,772 | 16.8–372.9 ms | 23.7–397.9 ms |
 
-The settled comparison showed **1.09× median end-to-end throughput** and a **21% shorter median destination-loading phase** (2.730 s to 2.149 s). The import-time ranges overlapped. Both workers crossed 300 ms in steady and import windows, with no failed requests. The local work verifies output parity and stage-level gains. Hosted full-size throughput, latency, peak disk, and running cost remain open.
+The settled comparison showed **1.09× median end-to-end throughput** and a **21% shorter median destination-loading phase** (2.730 s to 2.149 s). The import-time ranges overlapped. Both workers crossed 300 ms in steady and import windows, with no failed requests. Local checks verify output parity and stage-level gains. Hosted full-size throughput, latency, peak disk, and running cost remain open.
 
 The focused and settled results are in `.local/relational-throughput/control/run-0e20bc8b` and `.local/relational-throughput/control/run-9a5673a0`. Reproduce with the relational benchmark, `--variants control core --control-image IMAGE --steady-seconds 8`, and add `--settle-seconds 10` for the settled run. For a deployment decision, the independent hosted destination still needs the staging rehearsal in the rollout guide. [Staging runbook](../../docs/runbooks/relational-catalog-refresh.md)

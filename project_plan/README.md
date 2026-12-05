@@ -1,6 +1,6 @@
 # Discoveri project plan
 
-Discoveri gives listeners one search box for artists, albums, EPs, and recordings. Flutter shows one result list and keeps a selection across searches. The application sends explicit searches to the MusicBrainz catalog and displays the server’s ranked list.
+Explicit MusicBrainz search. Mixed results in server order. Selection survives queries.
 
 | Area | Plan |
 |---|---|

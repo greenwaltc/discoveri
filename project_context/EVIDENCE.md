@@ -1,6 +1,6 @@
 # Verification and historical checkpoints
 
-Use the [current handoff](STATUS.md) for priorities. Open this page when a change needs prior verification or an implementation checkpoint.
+Use the [current handoff](STATUS.md) for priorities. Use this record for prior checks and checkpoints.
 
 The records below describe the previous implementation. Commit `23cbd88` contains its code and documentation.
 

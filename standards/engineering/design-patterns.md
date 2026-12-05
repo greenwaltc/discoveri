@@ -1,8 +1,6 @@
 # Design patterns
 
-Prefer an established design pattern when its intent matches a concrete need in the code. Choose the smallest implementation that clarifies who owns state, what varies independently, or how callers use a boundary. Reuse the project's existing abstractions and the language or framework primitives that already express the pattern. A callable can implement Strategy, a Python generator can implement Iterator, and Flutter's `Listenable` can implement Observer.
-
-Wire service dependencies at the entry point and make resource ownership explicit. Prefer composition for independently varying behavior. When a pattern introduces an interface, test the behavior callers rely on, including error handling and cleanup where applicable. Name modules and types for the work they do in Discoveri. [Code design and configuration](design-and-configuration.md) · [Architecture and decomposition](architecture.md)
+Choose the smallest pattern that clarifies ownership, variation or a boundary. Reuse native callables, iterables and listeners. Compose dependencies at entry points, define resource ownership, and test interface behavior, failures and cleanup. [Design and configuration](design-and-configuration.md) · [Architecture](architecture.md)
 
 ## Object creation
 
@@ -28,7 +26,7 @@ Wire service dependencies at the entry point and make resource ownership explici
 | Flyweight | Many instances repeat the same immutable data and sharing it would measurably reduce memory use. Keep each instance's changing context with its owner. |
 | Private Class Data | Related fields need restricted access to preserve invariants across operations. Group them in a private data object and expose only the reads and updates that preserve those invariants. |
 
-The search screen consumes the repository interface. The app injects a search proxy at startup. It composes a Spotify adapter with an independently replaceable ranking strategy. [Repository interface](../../apps/client/lib/data/search_repository.dart) · [Search proxy](../../apps/client/lib/data/search_proxy.dart)
+The search screen uses an injected repository and the Supabase adapter preserves server rank. [Repository](../../apps/client/lib/data/search_repository.dart)
 
 ## Behavior and coordination
 
@@ -39,7 +37,7 @@ The search screen consumes the repository interface. The app injects a search pr
 | Mediator | Several collaborators need coordination that has a clear owner. Keep the shared interaction in the mediator and each collaborator's own policy with that collaborator. |
 | State | An object's behavior varies substantially with its state. Put state-specific behavior behind common operations and keep legal transitions with the state owner. |
 | Command | A request needs to be queued, scheduled or replayed separately from its execution. Define the inputs and result, and specify idempotency for commands that may run again. |
-| Interpreter | The app needs to evaluate a small, stable grammar. Define the grammar and keep parsing, validation and evaluation explicit. |
+| Interpreter | App needs to evaluate a small, stable grammar. Define the grammar and keep parsing, validation and evaluation explicit. |
 | Memento | Undo or recovery needs a snapshot of state. Have the state owner capture and validate the snapshot, including compatibility when snapshots outlive the process. |
 | Null Object | An optional collaborator has a well-defined neutral behavior. Use that behavior for genuine absence and preserve a distinct error path for failures. |
 | Strategy | A policy or algorithm varies independently of its callers. Pass it as a callable or small interface and verify that each implementation honors the same contract. |

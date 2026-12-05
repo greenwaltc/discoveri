@@ -1,6 +1,6 @@
 # PostgreSQL and Supabase catalog
 
-Scope catalog relationships by generation and MBID. Read a single pinned generation during subset extraction. Preserve artist-credit order, credited spellings, join text, release-group identity, and recording identity.
+Scope relationships by generation and MBID. Read a single pinned generation during subset extraction. Preserve artist-credit order, credited spellings, join text, release-group identity, and recording identity.
 
 Use schema-qualified references and explicit column lists. Express invariants with keys, foreign keys, uniqueness and checks. Keep both catalog and legacy import history private. Verify access with the actual client roles.
 

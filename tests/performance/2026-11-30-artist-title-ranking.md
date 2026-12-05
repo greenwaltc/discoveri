@@ -1,6 +1,6 @@
 # Artist and title ranking rehearsal
 
-On November 30, 2026, the artist-title branch ran v1 and v2 against the same 68,749 MusicBrainz entities in disposable Supabase. The cached core-format sample had 11,341 artists, 2,562 Album/EP groups and 54,846 recordings. Its compressed archive SHA-256 was `572cc5969c3704e17b3d64289de17e7be037ad99fe18f74b76e821607cae72f8`. The PostgREST client connected over loopback from the development Mac to Colima with PostgreSQL 17.12, four virtual CPUs and 7.7 GiB RAM. [Source sample and reproduction](2026-11-28-relational-throughput.md#parallel-bzip2-decoder)
+November 30, 2026. Artist-title branch, v1 and v2, same 68,749 MusicBrainz entities in disposable Supabase. The cached core-format sample had 11,341 artists, 2,562 Album/EP groups and 54,846 recordings. Its compressed archive SHA-256 was `572cc5969c3704e17b3d64289de17e7be037ad99fe18f74b76e821607cae72f8`. The PostgREST client connected over loopback from the development Mac to Colima with PostgreSQL 17.12, four virtual CPUs and 7.7 GiB RAM. [Source sample and reproduction](2026-11-28-relational-throughput.md#parallel-bzip2-decoder)
 
 ## Relevance
 

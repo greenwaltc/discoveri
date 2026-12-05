@@ -1,6 +1,6 @@
 # Text-quality ranking rehearsal
 
-On November 30, 2026, Guide 1 and Guide 2 each ran in disposable Supabase on the same 68,749-entity core sample. The archive SHA-256 was `572cc5969c3704e17b3d64289de17e7be037ad99fe18f74b76e821607cae72f8`. The development Mac sent HTTP requests over loopback to PostgreSQL 17.12 and PostgREST in Colima with four virtual CPUs and 7.7 GiB RAM. [Sample and environment](2026-11-30-artist-title-ranking.md)
+November 30, 2026. Guide 1 and Guide 2, disposable Supabase, same 68,749-entity core sample. The archive SHA-256 was `572cc5969c3704e17b3d64289de17e7be037ad99fe18f74b76e821607cae72f8`. The development Mac sent HTTP requests over loopback to PostgreSQL 17.12 and PostgREST in Colima with four virtual CPUs and 7.7 GiB RAM. [Sample and environment](2026-11-30-artist-title-ranking.md)
 
 ## Relevance
 
@@ -18,7 +18,7 @@ The migration changes functions only. A populated upgrade kept the same active g
 
 ## Round-trip latency
 
-The benchmark used the same eleven queries for each variant, with 20 concurrent clients. Each steady trial used 20 cycles per client after a warmup. Import trials used 85 cycles. Worker timestamps confirmed overlap with ranking field construction, indexing and publication. New imports had distinct fixture IDs and identical entity data. [Benchmark driver](search_latency.py)
+Benchmark used the same eleven queries for each variant, with 20 concurrent clients. Each steady trial used 20 cycles per client after a warmup. Import trials used 85 cycles. Worker timestamps confirmed overlap with ranking field construction, indexing and publication. New imports had distinct fixture IDs and identical entity data. [Benchmark driver](search_latency.py)
 
 | Reader | Steady p95 | Import p95 | Errors |
 |---|---:|---:|---:|

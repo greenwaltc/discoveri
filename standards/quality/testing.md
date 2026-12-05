@@ -1,6 +1,6 @@
 # Testing, relevance and benchmarks
 
-Use controllable repositories and pumped time for Flutter widget tests. Cover typing and cancellation, clearing, error and retry, selection, and entity links. Exercise composed launcher and build commands when they change. [Client standard](../components/client.md)
+Flutter widget tests use controllable repositories and pumped time. Cover typing and cancellation, clearing, error and retry, selection, and entity links. Exercise composed launcher and build commands when they change. [Client standard](../components/client.md)
 
 For PostgreSQL changes, test an empty database and a disposable copy with existing rows. Verify constraints and privileges and compare affected rows before and after migration. [Catalog standard](../components/catalog.md)
 

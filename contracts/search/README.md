@@ -1,8 +1,8 @@
 # Search RPC contract
 
-Supabase exposes `search_catalog_v2(query_text, result_limit = 15)` and `search_catalog_v1` through the Data API. Anonymous and signed-in callers use the same read-only interface. The checked-in schemas and historical ranking fixtures use YAML. Requests and responses use JSON.
+Supabase Data API. Read-only JSON RPCs `search_catalog_v2(query_text, result_limit = 15)` and `search_catalog_v1` with identical arguments and fields for anonymous and signed-in callers. Schemas and historical fixtures use YAML.
 
-Both RPCs use the same arguments, result fields and limits. For a prepared generation and eligible longer query, v2 favors hits that cover distinct query terms across one title or alias and one individual credited spelling within the same tier. Within full text it then prefers a phrase contained in one title, name, or alias, followed by the shortest span covering the query terms in one such field. Within the eligible typo tier it prefers higher word similarity. Short queries and generations without a selected ranking revision use v1 ordering. [Artist/title cases](examples/artist-title.yaml) · [Text-quality cases](examples/text-quality.yaml)
+For a prepared generation and eligible longer query, v2 favors hits that cover distinct query terms across one title or alias and one individual credited spelling within the same tier. Within full text it then prefers a phrase contained in one title, name, or alias, followed by the shortest span covering the query terms in one such field. Within the eligible typo tier it prefers higher word similarity. Short queries and generations without a selected ranking revision use v1 ordering. [Artist/title cases](examples/artist-title.yaml) · [Text-quality cases](examples/text-quality.yaml)
 
 With release context selected, longer v2 queries break remaining ties by requested live/remix version, then official edition membership. A recording qualifies through any official edition containing it. An Album/EP qualifies through any of its editions. Alias evidence affects rank while the response and artwork use the canonical entity. [Release-context cases](examples/release-context.yaml)
 
@@ -11,7 +11,7 @@ With release context selected, longer v2 queries break remaining ties by request
 | Argument | Rule |
 |---|---|
 | `query_text` | Required non-null string. Search treats the text literally. |
-| `result_limit` | Optional non-null signed 32-bit integer. The default is 15 total results. Clamp supplied values to 1–20. |
+| `result_limit` | Optional non-null signed 32-bit integer. Default 15 total results. Clamp supplied values to 1–20. |
 
 Trim Unicode White_Space before counting scalar values. Dart and PostgreSQL use U+0009–U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000–U+200A, U+2028, U+2029, U+202F, U+205F and U+3000. A supplementary character counts as one scalar, and a combining mark counts separately.
 
@@ -19,7 +19,7 @@ After validating the arguments, accept query lengths 2–128 inclusive. Shorter 
 
 ## Response and rank
 
-The RPC returns one object with a `results` array from one published generation. Array position gives the global rank. Every hit has `type`, `mbid`, `display_name`, `subtype`, and `artist_credit`. The lowercase UUID and type identify the entity. Preserve the original name, spelling, accents, credited artist order and join phrases.
+The object contains one globally ordered `results` array from one published generation. Each hit has `type`, lowercase UUID `mbid`, `display_name`, `subtype` and `artist_credit`. Type and MBID identify it. Preserve name, spelling, accents, credit order and join phrases.
 
 | Type | MusicBrainz entity | Subtype | Artist credit |
 |---|---|---|---|

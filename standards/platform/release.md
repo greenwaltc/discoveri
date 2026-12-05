@@ -15,7 +15,7 @@
 
 ## Mobile artifacts
 
-Build signed iOS artifacts on macOS with a pinned compatible Flutter/Xcode toolchain and Android artifacts on a compatible pinned SDK/JDK toolchain. Give every upload an identifiable version and build number. Scope signing material to trusted release jobs and clean up temporary keychains or keystores. Record source revision, target Supabase environment, build version and test results.
+Signed iOS builds need macOS and pinned compatible Flutter/Xcode. Android needs a pinned compatible SDK/JDK. Give every upload an identifiable version and build number. Scope signing material to trusted release jobs and clean up temporary keychains or keystores. Record source revision, target Supabase environment, build version and test results.
 
 Distribute initial iOS builds through TestFlight and Android builds through the Play internal testing track. Install the distributed build, search, retry and open an entity on each platform. Preserve compatibility for installed clients when a search service is deployed. [Apple TestFlight](https://developer.apple.com/testflight/) · [Google Play internal testing](https://support.google.com/googleplay/android-developer/answer/9845334)
 

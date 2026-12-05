@@ -1,6 +1,6 @@
 # MusicBrainz search relevance
 
-The [frozen judgments](musicbrainz-search-judgments.json) pin the core snapshot and checksum and the canonical dump and checksum. The 132 judged submissions cover 113 families. The evaluation takes 100 held-out families and retains 13 exact-title families for a later check. Family IDs and queries come from the submitted portion of the [search surface](../../project_plan/search.md#reference-search-fixture). Provider ranks played no role in assigning identities.
+The [frozen judgments](musicbrainz-search-judgments.json) pin both snapshots and checksums. The 132 judged submissions cover 113 families. The evaluation takes 100 held-out families and retains 13 exact-title families for a later check. Family IDs and queries come from the submitted portion of the [search surface](../../project_plan/search.md#reference-search-fixture). Provider ranks played no role in assigning identities.
 
 To resolve an intent, look up artist names and aliases, entity titles, and performer credits in the pinned core snapshot. When several recording IDs match, use the fixture's album as evidence where the chosen edition confirms it. Use the pinned redirect and confirm that its target exists in the core snapshot. Multiple plausible destinations without sufficient edition evidence stay unjudged. Of the 227 held-out submissions, 95 lack a resolved single typed intent in this set. That count includes ambiguity, insufficient edition evidence, and failed title or credit joins. It does not establish the number of catalog gaps.
 

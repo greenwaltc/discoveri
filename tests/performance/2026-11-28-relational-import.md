@@ -1,6 +1,6 @@
 # Core relational import comparison
 
-The relational worker published a 68,749-entity sample in **11.37 s** median. A variant with generation partitions and GIN indexes built after loading took **9.48 s** median. Both variants matched the sorted fingerprints for entities, ordered artist credits, search documents, keys and short-prefix winners.
+Relational worker published 68,749 entities in **11.37 s** median. A variant with generation partitions and GIN indexes built after loading took **9.48 s** median. Both variants matched the sorted fingerprints for entities, ordered artist credits, search documents, keys and short-prefix winners.
 
 ## Workload and results
 

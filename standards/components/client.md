@@ -1,11 +1,11 @@
 # Flutter and Dart client
 
-The web, iOS and Android builds share one search interaction in `apps/client/`. Keep platform launch and configuration code at the edges.
+Shared search on web, iOS and Android. Platform setup at the edges.
 
 ## Code and data boundaries
 
 - Use Effective Dart naming, including `UpperCamelCase` types, `lowerCamelCase` members and `lowercase_with_underscores.dart` files. Use null safety and immutable result models. Keep `dynamic` confined to decoding. Run `dart format`, `flutter analyze` and `flutter test` with the pinned SDK. [Effective Dart style](https://dart.dev/effective-dart/style)
-- Widgets render state and dispatch edits, submit, retry and selection. A controller or view model owns input validation and state transitions. Inject a `SearchRepository` with an operation equivalent to `Future<List<SearchHit>> search(String query)`. Bind the search proxy, normalized provider adapter and ranker at startup. [Flutter architecture recommendations](https://docs.flutter.dev/app-architecture/recommendations)
+- Widgets render state and dispatch edits, submit, retry and selection. A controller or view model owns input validation and state transitions. Inject a `SearchRepository` with an operation equivalent to `Future<List<SearchHit>> search(String query)`. Bind the Supabase adapter at startup and preserve server rank. [Flutter architecture recommendations](https://docs.flutter.dev/app-architecture/recommendations)
 - Give session selection its own state owner and operations. Keep it independent of the query, search results and navigation so clearing one view leaves the selection intact. Expose ordered, read-only snapshots and compare entries by stable entity identity. Let the search list and review sheet compose the same result tile with their own actions.
 - Keep thumbnail requests independent of search. Use the provider’s available thumbnails and preserve artwork aspect ratio. Verify unavailable artwork preserves row dimensions, accessible labels and the entity link.
 

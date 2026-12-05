@@ -16,7 +16,7 @@
 
 ## Python across the worker and Pulumi
 
-Use four-space indentation, `snake_case` for modules, functions and variables, `CapWords` for classes and uppercase names for module constants. Group standard library, third-party and local imports. Annotate boundary functions, generators and resource inputs. Express optional values explicitly and validate external JSON before constructing typed records. Use a context manager for owned resources and catch specific exceptions at the level that can act on them. [PEP 8](https://peps.python.org/pep-0008/) · [PEP 484](https://peps.python.org/pep-0484/)
+Four-space indentation, `snake_case` for modules, functions and variables, `CapWords` for classes and uppercase names for module constants. Group standard library, third-party and local imports. Annotate boundary functions, generators and resource inputs. Express optional values explicitly and validate external JSON before constructing typed records. Use a context manager for owned resources and catch specific exceptions at the level that can act on them. [PEP 8](https://peps.python.org/pep-0008/) · [PEP 484](https://peps.python.org/pep-0484/)
 
 Declare supported Python versions, direct dependencies and formatter, lint and type-checker configuration in the relevant package's `pyproject.toml`. Choose and pin a consistent toolset when implementing each Python project. Keep the worker and infrastructure independently installable so a provider upgrade cannot change the import image. [Python packaging guide](https://packaging.python.org/en/latest/guides/writing-pyproject-toml/)
 

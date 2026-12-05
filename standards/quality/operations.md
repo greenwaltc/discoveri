@@ -1,6 +1,6 @@
 # Observability and recovery
 
-Measure search health through request latency, errors, and representative known results once the service is available. Track index build duration, storage, and refresh outcomes separately from query metrics.
+Once search is live, track latency, errors and known-result checks. Track index build duration, storage, and refresh outcomes separately from query metrics.
 
 Use the project event schema to investigate individual failures. For service alerts, measure sustained user-visible errors and latency. [Structured logging](logging.md) · [Google SRE monitoring guidance](https://sre.google/sre-book/monitoring-distributed-systems/)
 

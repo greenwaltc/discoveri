@@ -2,7 +2,7 @@
 
 **Accepted · 2026-11-18**
 
-Run Flutter, native SDKs, browsers and the container engine on the host for native debugging. Run local Supabase in containers.
+Native debugging. Run Flutter, SDKs, browsers and the container engine on the host. Run local Supabase in containers.
 
 Use one mise manifest and artifact lockfile for Apple Silicon macOS and x86-64 Linux. Install mise once. Review pins and checksums together. Task and GitHub Actions use the same tools. Flutter pins its SDK and bundled Dart separately.
 

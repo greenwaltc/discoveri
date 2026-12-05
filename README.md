@@ -1,6 +1,6 @@
 # Discoveri
 
-Search the MusicBrainz catalog for artists, albums and songs and build a selection across queries. Use the plus beside a result to add it, and open **Selected** to review or remove items.
+Search MusicBrainz artists, albums and songs. **+** adds across queries. **Selected** reviews or removes items.
 
 ## Local development
 
@@ -12,8 +12,8 @@ Search the MusicBrainz catalog for artists, albums and songs and build a selecti
 | `task dev:cleanup` | Clear generated Flutter build files. |
 | `task client:build:web` | Build a Flutter web release for local use. |
 
-Flutter uses exported Supabase settings first and falls back to `.local/supabase-flutter.json`. Cold start creates the file when local settings are needed. Use `task dev:shutdown` to stop the local services and keep their data. [Client setup and device instructions](apps/client/README.md)
+Use `task dev:shutdown` to stop services and retain data. [Flutter settings and devices](apps/client/README.md)
 
-Configured debug builds can also analyze selected items through the local Edge Function. [Inference setup](supabase/README.md#preview-selection-inference)
+[Debug inference](supabase/README.md#preview-selection-inference) · [Catalog and migrations](supabase/README.md) · [Elasticsearch roadmap](project_plan/elasticsearch-roadmap.md)
 
-The populated local Supabase project is the MusicBrainz source for the representative development subset. Catalog access and migration instructions are in the [database guide](supabase/README.md). The [Elasticsearch roadmap](project_plan/elasticsearch-roadmap.md) preserves the path to ranked catalog retrieval. Use the [project map](project_plan/README.md), [handoff](project_context/STATUS.md), and [development standards](standards/README.md) for related work.
+[Project map](project_plan/README.md) · [Handoff](project_context/STATUS.md) · [Standards](standards/README.md)

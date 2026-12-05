@@ -2,7 +2,7 @@
 
 **Accepted · 2026-11-22**
 
-Design and test the search interaction on compact phones first, including safe areas, keyboard, touch targets and larger text. Wider layouts preserve interaction and reading order.
+Design and test search on compact phones first. Check safe areas, keyboard, touch targets and larger text. Wider layouts preserve interaction and reading order.
 
 Start with one screen and a labeled search field. Connect search results through `SearchRepository`.
 
